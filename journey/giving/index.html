@@ -881,5 +881,45 @@ function go(){run();var mo=new MutationObserver(function(){requestAnimationFrame
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();</script>
 
+<script id="cta-js">(function(){
+var S='Fifteen questions, about one hour, complimentary.';
+var M={
+'/':['Your next step','Are you ready to lead the people who will carry your legacy?','Begin with a Legacy Snapshot: fifteen questions, about one hour, complimentary.','Begin your Legacy Snapshot'],
+'/about/':['Meet us properly','Start with a conversation, not a commitment.','A Legacy Snapshot is the simplest way to see whether we are the right people to walk alongside your family. '+S,'Book a conversation'],
+'/journey/':['Where every journey starts','See where your family stands today.','Every family begins with a Legacy Snapshot, whichever stage feels most pressing. '+S,'Begin your Legacy Snapshot'],
+'/journey/snapshot/':['Your first step','Fifteen questions. One honest picture of your family.','Nothing to prepare and no obligation to go further. About one hour, complimentary.','Book your Legacy Snapshot'],
+'/journey/discovery/':['Before Discovery','Find out whether Discovery is right for your family.','We start with a Legacy Snapshot so Discovery is shaped around your family, not a template. '+S,'Begin with a Snapshot'],
+'/journey/cornerstone/':['On the way to Cornerstone','Picture your family around one table, agreeing on what matters.','Families reach Cornerstone through Discovery, and every journey starts with a Legacy Snapshot. '+S,'Take the first step'],
+'/journey/blueprint/':['Before the Blueprint','What would your family write down, if it started today?','A Legacy Snapshot shows what is already agreed and what is still unspoken. '+S,'Begin your Legacy Snapshot'],
+'/journey/academy/':['Preparing the next leaders','Who in your family is being prepared to carry what you built?','A Legacy Snapshot is where we first hear who is ready and who is not yet. '+S,'Begin your Legacy Snapshot'],
+'/journey/mantle/':['Handing it on','Hand over responsibility with confidence, not hope.','The Mantle comes later in the journey. The conversation about it can start now with a Legacy Snapshot. '+S,'Start the conversation'],
+'/journey/giving/':['Giving as a family','What would your family give to, if you all agreed?','Giving and Stewardship Discovery begins, like every stage, with a Legacy Snapshot. '+S,'Begin your Legacy Snapshot'],
+'/giving/':['Giving as a family','What would your family give to, if you all agreed?','Giving and Stewardship Discovery begins, like every stage, with a Legacy Snapshot. '+S,'Begin your Legacy Snapshot'],
+'/journey/cadence/':['Year after year','Keep your family connected long after the plan is written.','The Cadence follows the journey. Every family starts with a Legacy Snapshot. '+S,'Begin your Legacy Snapshot'],
+'/questions/':['Still have questions?','Some questions are better answered in person.','Bring them to a Legacy Snapshot. '+S,'Ask us in person'],
+'/insights/preparing-heirs/':['Where to begin','Find out which of your heirs is ready for which role. '+S],
+'/insights/why-family-wealth-transitions-fail/':['Where to begin','See where your own family stands before the transition does. '+S],
+'/insights/values-not-money/':['Where to begin','Start putting your family’s values into words. '+S],
+'/insights/raising-succession-with-adult-children/':['Where to begin','Have the succession conversation with an experienced guide in the room. '+S],
+'/insights/giving-as-a-family/':['Where to begin','See whether your family is ready to give with one voice. '+S],
+'/insights/what-is-a-family-blueprint/':['Where to begin','Find out what your family would write down first. '+S]
+};
+function path(){var p=location.pathname.replace(/index\.html$/,'');return p.slice(-1)==='/'?p:p+'/'}
+function apply(){
+ var c=M[path()];if(!c)return;
+ var pg=document.querySelector('.page:not([hidden])');if(!pg)return;
+ var cl=pg.querySelector('.closer');
+ if(cl&&c.length===4){
+  var l=cl.querySelector('.panel .lbl'),h=cl.querySelector('.panel h2'),p=cl.querySelector('.panel .lead'),b=cl.querySelector('.panel [data-book]');
+  if(l)l.textContent=c[0];if(h)h.textContent=c[1];if(p)p.textContent=c[2];if(b){b.textContent=c[3];b.setAttribute('data-cta',path())}
+ }
+ var ic=pg.querySelector('.ins-cta');
+ if(ic&&c.length===2){var il=ic.querySelector('.lbl'),ip=ic.querySelector('p');if(il)il.textContent=c[0];if(ip)ip.textContent=c[1];var ib=ic.querySelector('[data-book]');if(ib)ib.setAttribute('data-cta',path())}
+}
+['pushState','replaceState'].forEach(function(k){var o=history[k];history[k]=function(){var r=o.apply(this,arguments);setTimeout(apply,0);return r}});
+addEventListener('popstate',function(){setTimeout(apply,0)});addEventListener('hashchange',function(){setTimeout(apply,0)});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
+})();</script>
+
 </body>
 </html>
