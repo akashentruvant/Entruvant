@@ -940,5 +940,18 @@ addEventListener('popstate',function(){setTimeout(apply,0)});addEventListener('h
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
 })();</script>
 
+<script id="trk-js">(function(){
+function page(){var p=location.pathname.replace(/index\.html$/,'');return p.slice(-1)==='/'?p:p+'/'}
+function send(name,props){try{if(window.plausible)window.plausible(name,{props:props});if(window.gtag)window.gtag('event',name.toLowerCase().replace(/\s+/g,'_'),props)}catch(e){}}
+window.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-book],[data-booklink]');
+ if(b){send('Book Snapshot',{page:b.getAttribute('data-cta')||page(),label:(function(t){var h=t.length/2;return (h%1===0&&t.slice(0,h)===t.slice(h))?t.slice(0,h):t})((b.textContent||'').trim()).slice(0,60)});return}
+ var m=e.target.closest&&e.target.closest('a[href^="mailto:"]');
+ if(m){send('Email Click',{page:page(),to:m.getAttribute('href').slice(7)});return}
+ var t=e.target.closest&&e.target.closest('a[href^="tel:"]');
+ if(t)send('Phone Click',{page:page()});
+},true);
+})();</script>
+
 </body>
 </html>
