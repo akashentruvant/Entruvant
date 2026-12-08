@@ -6,6 +6,7 @@ import type {
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
   TwoStepSetup,
+  DeletionRequest,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -209,6 +210,31 @@ export class SupabaseBackend implements PortalApi {
       await this.sb.rpc('record_sign_in');
     }
     return this.currentSession()!;
+  }
+
+  async exportMyData(): Promise<unknown> {
+    this.me();
+    return check(await this.sb.rpc('export_my_data'));
+  }
+
+  async requestDeletion(scope: DeletionRequest['scope'], note: string) {
+    const u = this.me();
+    if (scope === 'family' && u.role !== 'family') throw new AccessDenied();
+    check(await this.sb.from('deletion_requests').insert({ requester_name: u.name, family_id: u.familyId ?? null, scope, note: note.trim() }));
+  }
+
+  async deletionRequests(): Promise<DeletionRequest[]> {
+    this.me();
+    const rows = check(await this.sb.from('deletion_requests').select('*').order('created_at', { ascending: false }));
+    return rows.map((r: Row) => ({
+      id: r.id, requesterName: r.requester_name, familyId: r.family_id ?? undefined, scope: r.scope, note: r.note, status: r.status, createdAt: r.created_at,
+    }));
+  }
+
+  async closeDeletionRequest(id: string, status: 'done' | 'withdrawn') {
+    this.role('advisor');
+    const rows = check(await this.sb.from('deletion_requests').update({ status, closed_at: new Date().toISOString() }).eq('id', id).select('id'));
+    if (!rows.length) throw new AccessDenied();
   }
 
   async requestPasswordReset(email: string) {

@@ -25,6 +25,7 @@ import type {
   User,
   ShareLevel,
   TwoStepSetup,
+  DeletionRequest,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -106,6 +107,46 @@ export class MockBackend implements PortalApi {
     if (factorId) this.twoStep.add(u.id);
     this.pending = undefined;
     return { user: clone(u) };
+  }
+
+  private deletions: DeletionRequest[] = [];
+
+  async exportMyData(): Promise<unknown> {
+    const u = this.me();
+    const fid = u.familyId;
+    const out = {
+      exported_at: nowIso(),
+      about: 'Demo export: everything in the demo portal that you can see.',
+      me: { name: u.name, email: u.email, role: u.role },
+      my_answers: fid ? (await this.answers(fid)).filter((a) => a.userId === u.id) : [],
+      documents: fid ? await this.documents(fid) : [],
+      messages: fid ? await this.messages(fid) : [],
+    };
+    this.audit('exported_data', fid);
+    this.persist();
+    return out;
+  }
+
+  async requestDeletion(scope: DeletionRequest['scope'], note: string) {
+    const u = this.me();
+    this.deletions.unshift({ id: id(), requesterName: u.name, familyId: u.familyId, scope, note, status: 'open', createdAt: nowIso() });
+    this.audit('requested_deletion', u.familyId, scope);
+    this.persist();
+  }
+
+  async deletionRequests(): Promise<DeletionRequest[]> {
+    const u = this.me();
+    const mine = (d: DeletionRequest) => (u.role === 'advisor'
+      ? !!d.familyId && this.db.families.some((f) => f.id === d.familyId && f.advisorId === u.id)
+      : d.requesterName === u.name);
+    return clone(this.deletions.filter(mine));
+  }
+
+  async closeDeletionRequest(rid: string, status: 'done' | 'withdrawn') {
+    this.requireRole('advisor');
+    const d = (await this.deletionRequests()).find((x) => x.id === rid);
+    if (!d) throw new AccessDenied();
+    Object.assign(this.deletions.find((x) => x.id === rid)!, { status });
   }
 
   async requestPasswordReset(_email: string) {

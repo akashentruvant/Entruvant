@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../data';
+import { useUser } from '../auth/AuthContext';
+import { fmtDate } from '../ui/hooks';
+import type { DeletionRequest } from '../data/types';
 import { useLoad } from '../ui/hooks';
 import { Loading, PageHead } from '../ui/bits';
 import TwoStepSetup from './TwoStepSetup';
@@ -8,7 +11,37 @@ import TwoStepSetup from './TwoStepSetup';
 export default function Security() {
   const [n, setN] = useState(0);
   const [setting, setSetting] = useState(false);
-  const { data, error } = useLoad(() => api.twoStepStatus(), [n]);
+  const me = useUser();
+  const [scope, setScope] = useState<DeletionRequest['scope']>('me');
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState('');
+  const { data, error } = useLoad(async () => ({ ...(await api.twoStepStatus()), requests: await api.deletionRequests() }), [n]);
+
+  async function download() {
+    setMsg('');
+    try {
+      const out = await api.exportMyData();
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `entruvant-my-information-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (x) {
+      setMsg((x as Error).message);
+    }
+  }
+
+  async function askDelete() {
+    setMsg('');
+    try {
+      await api.requestDeletion(scope, note);
+      setNote('');
+      setN(n + 1);
+    } catch (x) {
+      setMsg((x as Error).message);
+    }
+  }
   if (!data) return <Loading error={error} />;
 
   return (
@@ -34,6 +67,30 @@ export default function Security() {
         <p>To change your password, we email you a link.</p>
         <Link to="/reset">Change my password</Link>
       </section>
+      {me.role !== 'advisor' && (
+        <section className="card">
+          <p className="lbl">Your information</p>
+          <p>Your information belongs to you and your family. Download a copy of everything you can see in the portal, at any time.</p>
+          <button className="btn" onClick={download}>Download my information</button>
+          <p className="small muted">The download is recorded in your family’s access log.</p>
+          <hr />
+          <p><b>Ask for your information to be deleted.</b> Entruvant will confirm with you before anything is removed, then delete it within 30 days. A record that the request was made is kept.</p>
+          {me.role === 'family' && (
+            <label>What should be deleted
+              <select value={scope} onChange={(e) => setScope(e.target.value as DeletionRequest['scope'])}>
+                <option value="me">My own information</option>
+                <option value="family">Our whole family’s information</option>
+              </select>
+            </label>
+          )}
+          <label>Anything we should know (optional)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+          <button className="btn ghost" onClick={askDelete}>Send deletion request</button>
+          {data.requests.map((r) => (
+            <p key={r.id} className="small">Request of {fmtDate(r.createdAt)} ({r.scope === 'family' ? 'whole family' : 'my information'}): <b>{r.status === 'open' ? 'received, Entruvant will be in touch' : r.status}</b></p>
+          ))}
+          <p className="err" role="alert">{msg}</p>
+        </section>
+      )}
       <section className="card">
         <p className="lbl">Keep in mind</p>
         <p>Entruvant will never ask for your password or a code, and never changes bank or payment details by email or message.</p>

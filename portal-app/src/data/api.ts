@@ -20,6 +20,7 @@ import type {
   User,
   ShareLevel,
   TwoStepSetup,
+  DeletionRequest,
 } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -53,6 +54,14 @@ export interface PortalApi {
   startTwoStepSetup(): Promise<TwoStepSetup>;
   /** Checks a 6-digit code: for a new set-up when factorId is given, otherwise to finish signing in. */
   verifyTwoStep(code: string, factorId?: string): Promise<Session>;
+
+  // Your information
+  /** Everything the signed-in person can see, as one document. Logged. */
+  exportMyData(): Promise<unknown>;
+  requestDeletion(scope: DeletionRequest['scope'], note: string): Promise<void>;
+  /** Your own requests; for advisors, those from the families they advise. */
+  deletionRequests(): Promise<DeletionRequest[]>;
+  closeDeletionRequest(id: string, status: 'done' | 'withdrawn'): Promise<void>;
 
   // Family (members and their advisor)
   myFamily(): Promise<Family>;

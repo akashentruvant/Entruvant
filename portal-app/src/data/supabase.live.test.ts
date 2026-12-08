@@ -84,6 +84,7 @@ describe.skipIf(!run)('live database privacy', () => {
     const { data: objs } = await admin.storage.from('documents').list(ids.fx);
     if (objs?.length) await admin.storage.from('documents').remove(objs.map((o) => `${ids.fx}/${o.name}`));
     await admin.from('password_reset_requests').delete().like('email', `%${tag}%`);
+    await admin.from('deletion_requests').delete().like('requester_name', `%${tag}%`);
     for (const t of ['lesson_progress', 'answers', 'ratings', 'messages', 'tasks', 'documents', 'audit_events']) {
       await admin.from(t).delete().in('family_id', fam);
     }
@@ -266,6 +267,21 @@ describe.skipIf(!run)('live database privacy', () => {
     const b = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
     await expect(b.signIn(mail('r1'), PW)).rejects.toThrow();
     expect((await b.signIn(mail('r1'), 'a-brand-new-password')).user.name).toContain('Reset Member');
+  }, 60_000);
+
+  it('export and deletion: a member downloads only what they may see; requests reach only their advisor', async () => {
+    const m1 = await as('m1');
+    const out = (await m1.exportMyData()) as { my_answers: { answer: string }[] };
+    expect(out.my_answers.map((x) => x.answer)).toContain('only mine');
+    expect(JSON.stringify(out)).not.toContain('Other Family');
+    await m1.requestDeletion('me', `test ${tag}`);
+    expect(await (await as('advB')).deletionRequests()).toEqual([]);
+    const a = await as('advA');
+    const [r] = await a.deletionRequests();
+    expect(r.requesterName).toContain('Member One');
+    await expect(m1.closeDeletionRequest(r.id, 'done')).rejects.toThrow();
+    await a.closeDeletionRequest(r.id, 'withdrawn');
+    expect((await m1.deletionRequests())[0].status).toBe('withdrawn');
   }, 60_000);
 
   it('signed-out visitors and public sign-up get nothing', async () => {

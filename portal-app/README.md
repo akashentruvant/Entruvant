@@ -128,6 +128,17 @@ Work happens on a working branch and reaches `portal` through a pull request. Cl
 root directory `portal-app`, build `npm run build`, output `dist`, `NODE_VERSION=20`.
 Keep `portal-app/` off `main`: GitHub Pages would publish its source on entruvant.com.
 
+## Deleting a member
+
+Families can download their information and ask for it to be deleted from the Security page. Requests
+appear at the top of the advisor's Families page. After confirming with the person:
+
+    scripts/with-live-keys.sh node scripts/delete-member.mjs person@example.com            # shows what will go
+    scripts/with-live-keys.sh node scripts/delete-member.mjs person@example.com --confirm  # deletes it
+
+Use `--family <family id>` for a whole family. The access log is kept (seven-year requirement); the
+person's row stays only as "Former member", with no email and no way to sign in. Then mark the request done.
+
 ## Not built yet
 
 Password reset, two-step verification, files over 2 MB, HubSpot delivery,

@@ -156,6 +156,17 @@ export interface Session {
   pending?: 'two-step' | 'two-step-setup';
 }
 
+export interface DeletionRequest {
+  id: string;
+  requesterName: string;
+  familyId?: string;
+  /** 'me': the requester's own information; 'family': the whole family's. */
+  scope: 'me' | 'family';
+  note: string;
+  status: 'open' | 'done' | 'withdrawn';
+  createdAt: string;
+}
+
 export interface TwoStepSetup {
   factorId: string;
   /** QR code image (data URL) for the authenticator app; empty in the demo. */
@@ -200,7 +211,9 @@ export type AuditAction =
   | 'invited_member'
   | 'changed_stage'
   | 'submitted_assignment'
-  | 'reset_password';
+  | 'reset_password'
+  | 'exported_data'
+  | 'requested_deletion';
 
 // Append-only record of who did what to a family's information.
 export interface AuditEvent {

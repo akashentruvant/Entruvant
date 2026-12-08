@@ -210,5 +210,27 @@ select t.eq('with a code, everything is back', t.n('select * from answers'), 2);
 select t.as_user('anon-nobody');
 select t.raises('nobody can read the reset rate-limit table', 'select * from password_reset_requests');
 
+-- ---------------------------------------------------------------- export and deletion
+select t.as_user('david');
+select t.eq('export holds my own answers', (select jsonb_array_length(export_my_data() -> 'my_answers'))::bigint, 2);
+select t.eq('... only what others chose to share with me', (select jsonb_array_length(export_my_data() -> 'answers_shared_with_me'))::bigint, 1);
+select t.eq('... never another member''s private answer', (select count(*) from jsonb_array_elements(export_my_data() -> 'answers_shared_with_me') x where x->>'answer' = 'Private worry'), 0);
+select t.eq('... and nothing about another family', (select count(*) from jsonb_array_elements(export_my_data() -> 'family_members') x where x->>'name' = 'Peter Okafor'), 0);
+select t.as_user('bob');
+select t.eq('exports are in the family''s access log', t.n('select * from audit_events where action = ''exported_data'''), 4);
+select t.as_user('david');
+insert into deletion_requests (requester_name, family_id, scope, note) values ('David Lau', '00000000-0000-0000-0000-00000000f001', 'me', 'Please delete my answers');
+select t.raises('a member cannot file a request in someone else''s name',
+  'insert into deletion_requests (requester_name, family_id, scope) values (''Margaret Lau'', ''00000000-0000-0000-0000-00000000f001'', ''me'')');
+select t.eq('a member cannot close their own request', t.changed('update deletion_requests set status = ''done'''), 0);
+select t.as_user('margaret');
+select t.eq('other family members do not see the request', t.n('select * from deletion_requests'), 0);
+select t.as_user('heath');
+select t.eq('another advisor does not see it', t.n('select * from deletion_requests'), 0);
+select t.as_user('bob');
+select t.eq('the family''s advisor sees it', t.n('select * from deletion_requests'), 1);
+select t.eq('... and can close it', t.changed('update deletion_requests set status = ''done'', closed_at = now()'), 1);
+select t.eq('the request is in the access log', t.n('select * from audit_events where action = ''requested_deletion'''), 1);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

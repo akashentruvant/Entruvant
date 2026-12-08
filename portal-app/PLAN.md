@@ -30,10 +30,10 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | A2 | Email sending from entruvant.com via Resend (portal@entruvant.com) | **Done 8 Dec**, test invitation delivered |
 | A3 | Password reset (emailed one-hour link, signs out every session, logged) | **Done 8 Dec** |
 | A4 | Two-step verification (authenticator app; required for staff, offered to everyone; enforced by the database) | **Done 8 Dec** |
-| A5 | Google and Microsoft sign-in, matched to the invited email | Claude; you create two app registrations |
+| A5 | Google and Microsoft sign-in, matched to the invited email | **Parked** (8 Dec) |
 | A6 | portal.entruvant.com | You add 1 record; Claude configures |
 | A7 | Separate test database, so tests never touch live | Claude |
-| A8 | Family export ("download everything") and deletion request | Claude |
+| A8 | Download my information; deletion requests to the advisor; deletion script that keeps the 7-year access log | **Done 8 Dec** |
 | A9 | Repository moved to an Entruvant GitHub organisation | You, 5 minutes |
 
 ## Phase B: Release 1 modules (we build, 4 Jan to 13 Feb)

@@ -8,10 +8,17 @@ export default function Families() {
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [err, setErr] = useState('');
+  const [n, setN] = useState(0);
   const { data, error } = useLoad(async () => {
     const fams = await api.myFamilies();
-    return Promise.all(fams.map(async (f) => ({ f, members: await api.familyMembers(f.id), counts: await api.answerCounts(f.id), tasks: await api.tasks(f.id) })));
-  }, []);
+    const rows = await Promise.all(fams.map(async (f) => ({ f, members: await api.familyMembers(f.id), counts: await api.answerCounts(f.id), tasks: await api.tasks(f.id) })));
+    return Object.assign(rows, { requests: (await api.deletionRequests()).filter((r) => r.status === 'open') });
+  }, [n]);
+  const famName = (id?: string) => data?.find((x) => x.f.id === id)?.f.name ?? '';
+  async function close(id: string, status: 'done' | 'withdrawn') {
+    await api.closeDeletionRequest(id, status);
+    setN(n + 1);
+  }
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -27,6 +34,19 @@ export default function Families() {
   return (
     <>
       <PageHead label="Advisor console" title="Your families">Families assigned to you. Other advisors’ families are not visible here.</PageHead>
+      {data.requests.length > 0 && (
+        <section className="card" style={{ borderColor: 'var(--gold)' }}>
+          <p className="lbl">Deletion requests</p>
+          <p className="small muted">Confirm with the person first. Then carry out the deletion (see the portal README, “Deleting a member”) and mark it done.</p>
+          {data.requests.map((r) => (
+            <div key={r.id} className="row">
+              <span style={{ flex: 1 }}><b>{r.requesterName}</b>, {famName(r.familyId)}: {r.scope === 'family' ? 'the whole family' : 'their own information'} · {fmtDate(r.createdAt)}{r.note && <> · “{r.note}”</>}</span>
+              <button className="btn" onClick={() => close(r.id, 'done')}>Mark done</button>{' '}
+              <button className="link" onClick={() => close(r.id, 'withdrawn')}>Withdrawn</button>
+            </div>
+          ))}
+        </section>
+      )}
       <section className="card">
         <div className="tbl">
           <div className="th"><span>Family</span><span>Stage</span><span>Members</span><span>Answers · open tasks</span><span>Since</span></div>
