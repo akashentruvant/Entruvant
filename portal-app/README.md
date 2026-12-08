@@ -94,6 +94,18 @@ Remaining steps:
 5. Change the one line in `src/data/index.ts`.
 6. Supabase Pro ($25/month) for backups before any real family is invited.
 
+## Email (Resend)
+
+Templates are in `supabase/functions/_shared/emails.ts`: invitation, document published, new message.
+Rule for every email: say that something happened, never what. No answers, message text or document
+contents go into an inbox.
+
+Status (8 Dec 2026): Resend account and a send-only API key exist; a test invitation was delivered.
+**entruvant.com is not yet verified in Resend**, so nothing can be sent from an @entruvant.com address.
+To fix: Resend > Domains > Add domain `entruvant.com`, add the DNS records it shows (SPF, DKIM, and
+optionally DMARC) at the domain's DNS host, then click Verify. Sending runs from a Supabase function,
+never the browser, so the key is never exposed.
+
 ## Deploying the preview (Cloudflare Pages)
 
 Project root `portal-app`, build command `npm run build`, output directory `dist`.
