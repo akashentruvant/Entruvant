@@ -95,6 +95,9 @@ function Board({ p, onRefresh, onPick }: { p: Pipeline; onRefresh: () => void; o
   );
 }
 
+/** Switched off until the team agrees who may invite from the pipeline. The server refuses too. */
+const SEND_ACCESS_ON = false;
+
 /** Create the family from this deal and email its contact an invitation, after a confirmation. */
 function SendAccess({ deal, onDone }: { deal: PipelineDeal; onDone: () => void }) {
   const [p, setP] = useState<AccessPreview>();
@@ -124,6 +127,12 @@ function SendAccess({ deal, onDone }: { deal: PipelineDeal; onDone: () => void }
     setBusy(false);
   }
 
+  if (!SEND_ACCESS_ON) return (
+    <span title="Live, but switched off for now. Nobody can send access from here yet." style={{ cursor: 'not-allowed', display: 'inline-block' }}>
+      <button className="btn ghost" style={{ padding: '4px 10px', fontSize: 13, opacity: 0.35, pointerEvents: 'none' }} disabled aria-disabled="true">Send access</button>
+      <span className="small muted" style={{ marginLeft: 6 }}>Live · offline</span>
+    </span>
+  );
   if (msg) return <p className="small" role="status">{msg}</p>;
   if (!p) return (
     <>

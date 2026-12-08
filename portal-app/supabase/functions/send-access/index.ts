@@ -58,6 +58,8 @@ Deno.serve(handler(async (req) => {
     return json({ dealName: d.dealName, contacts: d.contacts, familyName: suggestName(d.dealName, usable[0]) });
   }
   if (body.action !== 'send') throw new UserError('Unknown action.');
+  // Switched off until the function secret SEND_ACCESS_ON is set to "true".
+  if (Deno.env.get('SEND_ACCESS_ON') !== 'true') throw new UserError('Send access is switched off for now.', 403);
 
   const c = d.contacts.find((x) => x.id === String(body.contactId));
   if (!c?.email) throw new UserError('Choose a contact with an email address.');
