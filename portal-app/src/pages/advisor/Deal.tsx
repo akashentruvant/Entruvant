@@ -60,7 +60,7 @@ function View({ d, onRefresh }: { d: DealDetail; onRefresh: () => void }) {
         {d.familyId && <> · <Link to={`/advisor/families/${d.familyId}`}>Open the family in the portal</Link></>}
       </PageHead>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
         <section className="card" style={{ margin: 0 }}>
           <p className="lbl">Deal</p>
           <Fields fields={pick(d.fields, KEY)} />

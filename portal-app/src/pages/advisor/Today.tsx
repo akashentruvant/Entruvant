@@ -49,7 +49,7 @@ function Panel({ title, count, children, to, toLabel }: { title: string; count?:
   );
 }
 const Grid = ({ children }: { children: ReactNode }) => (
-  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 16 }}>{children}</div>
+  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))', gap: 16, marginBottom: 16 }}>{children}</div>
 );
 const Line = ({ children }: { children: ReactNode }) => <div style={{ borderTop: '1px solid var(--line, #E3DBCD)', padding: '8px 0' }}>{children}</div>;
 const Empty = ({ children }: { children: ReactNode }) => <p className="small muted">{children}</p>;

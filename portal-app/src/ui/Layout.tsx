@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
 import type { Role } from '../data/types';
@@ -12,10 +13,74 @@ const NAV: Record<Role, [string, string][]> = {
 
 const ROLE_LABEL: Record<Role, string> = { family: 'Family portal', advisor: 'Advisor console', partner: 'Partner portal', charity: 'Charity portal' };
 
+/** On phones, these sit in the bottom bar; everything else is under More. */
+const PRIMARY: Record<Role, string[]> = {
+  family: ['/family', '/family/tasks', '/family/giving', '/family/messages'],
+  advisor: ['/advisor', '/advisor/families', '/advisor/tasks', '/advisor/inbox'],
+  partner: ['/partner', '/partner/introductions'],
+  charity: ['/charity'],
+};
+
+const ICON: Record<string, string> = {
+  Home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  Today: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
+  Overview: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
+  Families: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5',
+  Tasks: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+  Inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5',
+  Messages: 'M4 5h16v11H9l-5 4z',
+  Giving: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  Introductions: 'M16 11a4 4 0 1 0-8 0M4 20c1-4 4-6 8-6s7 2 8 6',
+  More: 'M4 7h16M4 12h16M4 17h16',
+  Pipeline: 'M3 5h18l-7 8v6l-4 2v-8z',
+  Academy: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
+  Team: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  Security: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  'My answers': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
+  'Ten areas': 'M12 3a9 9 0 1 0 9 9h-9z',
+  Documents: 'M6 3h9l5 5v13H6zM14 3v6h6',
+};
+
+function Icon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICON[name] ?? ICON.More} />
+    </svg>
+  );
+}
+
 export default function Layout() {
   const user = useUser();
   const { signOut } = useAuth();
   const nav = useNavigate();
+  const loc = useLocation();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => {
+    document.body.style.overflow = menu ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [menu]);
+  // On phones, tables become stacked cards: label each cell with its column heading.
+  useEffect(() => {
+    const label = () => document.querySelectorAll('main table.grid').forEach((t) => {
+      const heads = [...t.querySelectorAll('thead th')].map((h) => h.textContent?.trim() ?? '');
+      t.querySelectorAll('tbody tr').forEach((r) => [...r.children].forEach((c, i) => {
+        if (heads[i] && c.getAttribute('data-label') !== heads[i]) c.setAttribute('data-label', heads[i]);
+      }));
+    });
+    label();
+    const m = new MutationObserver(label);
+    const main = document.querySelector('main');
+    if (main) m.observe(main, { childList: true, subtree: true });
+    return () => m.disconnect();
+  }, []);
+  const items = NAV[user.role];
+  const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
+  const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)),
+    ...(user.role === 'advisor' ? [['/advisor/team', 'Team'] as [string, string]] : []), ['/security', 'Security']];
+  const out = async () => { await signOut(); nav('/'); };
+  const end = (to: string) => to.split('/').length < 3;
+
   return (
     <>
       <MockBanner />
@@ -23,18 +88,49 @@ export default function Layout() {
         <div className="in">
           <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}logo-dark.webp`} alt="Entruvant" /></Link>
           <span className="role">{ROLE_LABEL[user.role]}</span>
-          <nav aria-label="Main">
-            {NAV[user.role].map(([to, label]) => (
-              <NavLink key={to} to={to} end={to.split('/').length < 3}>{label}</NavLink>
+          <nav aria-label="Main" className="desk">
+            {items.map(([to, label]) => (
+              <NavLink key={to} to={to} end={end(to)}>{label}</NavLink>
             ))}
           </nav>
-          <span className="who">{user.name}</span>
-          {user.role === 'advisor' && <NavLink to="/advisor/team" className="link">Team</NavLink>}
-          <NavLink to="/security" className="link">Security</NavLink>
-          <button className="link" onClick={async () => { await signOut(); nav('/'); }}>Sign out</button>
+          <span className="who desk">{user.name}</span>
+          {user.role === 'advisor' && <NavLink to="/advisor/team" className="link desk">Team</NavLink>}
+          <NavLink to="/security" className="link desk">Security</NavLink>
+          <button className="link desk" onClick={out}>Sign out</button>
+          <button className="menubtn" aria-expanded={menu} aria-controls="sheet" onClick={() => setMenu(!menu)}>
+            <Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span>
+          </button>
         </div>
       </header>
       <main><Outlet /></main>
+
+      <nav className="tabbar" aria-label="Main (phone)">
+        {primary.map(([to, label]) => (
+          <NavLink key={to} to={to} end={end(to)}><Icon name={label} /><span>{label}</span></NavLink>
+        ))}
+        {extra.length > 0 && (
+          <button className={menu ? 'active' : ''} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="sheet">
+            <Icon name="More" /><span>More</span>
+          </button>
+        )}
+      </nav>
+
+      {menu && (
+        <div className="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
+          <div className="sheet-in">
+            <div className="sheet-who">
+              <b>{user.name}</b>
+              <span>{ROLE_LABEL[user.role]}</span>
+            </div>
+            {[...items, ...extra.filter(([to]) => !items.some(([t]) => t === to))].map(([to, label]) => (
+              <NavLink key={to} to={to} end={end(to)} className="sheet-link">
+                <Icon name={label} /><span>{label}</span><i aria-hidden="true">›</i>
+              </NavLink>
+            ))}
+            <button className="btn ghost sheet-out" onClick={out}>Sign out</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
