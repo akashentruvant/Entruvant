@@ -42,7 +42,7 @@ export default function SignIn() {
       <MockBanner />
       <div className={'login ' + tab}>
         <div className="side">
-          <a href="/"><img src="/logo-light.webp" alt="Entruvant" style={{ height: 36 }} /></a>
+          <Link to="/"><img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" style={{ height: 36 }} /></Link>
           <div>
             <p className="lbl" style={{ color: 'var(--gold2)' }}>{c.label}</p>
             <h1>{c.h1}</h1>

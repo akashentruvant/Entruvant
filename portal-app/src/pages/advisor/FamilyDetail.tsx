@@ -65,7 +65,7 @@ function People({ data, familyId, reload }: { data: Data; familyId: string; relo
     setErr('');
     try {
       const inv = await api.inviteMember(familyId, f.name, f.email, f.relation);
-      setLink(`${location.origin}/invite/${inv.code}`);
+      setLink(inv.code);
       setF({ name: '', email: '', relation: '' });
       reload();
     } catch (x) {
@@ -96,7 +96,7 @@ function People({ data, familyId, reload }: { data: Data; familyId: string; relo
         <label>Relation<input value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} placeholder="Son, Daughter, Parent…" /></label>
         <p className="err" role="alert">{err}</p>
         <button className="btn">Create invitation</button>
-        {link && <p className="ok small">Invitation created. Until email is connected, send this link yourself:<br /><code>{link}</code></p>}
+        {link && <p className="ok small">Invitation created. Until email is connected, send them this code; they enter it under “Accept your invitation” on the sign-in page:<br /><code>{link}</code></p>}
       </form>
     </div>
   );
@@ -166,7 +166,7 @@ function Docs({ familyId, docs, reload }: { familyId: string; docs: Doc[]; reloa
           <div key={x.id} className="row">
             <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{x.kind} · {x.status === 'published' ? `published ${fmtDate(x.publishedAt)}` : 'draft, not visible to family'}</span></div>
             <button className="link" onClick={() => setD(x)}>Edit</button>
-            {x.status === 'draft' && <button className="btn" onClick={async () => { if (confirm(`Publish “${x.title}” to the whole family?`)) { await api.publishDocument(x.id); reload(); } }}>Publish</button>}
+            {x.status === 'draft' && <PublishButton onPublish={async () => { await api.publishDocument(x.id); reload(); }} />}
           </div>
         ))}
       </section>
@@ -213,5 +213,18 @@ function Tasks({ familyId, members, tasks, reload }: { familyId: string; members
         <button className="btn">Add task</button>
       </form>
     </div>
+  );
+}
+
+/** Two clicks to publish: publishing shows a document to the whole family. */
+function PublishButton({ onPublish }: { onPublish: () => void }) {
+  const [armed, setArmed] = useState(false);
+  return armed ? (
+    <span className="qrow">
+      <button className="btn" onClick={onPublish}>Show to whole family</button>
+      <button className="link" onClick={() => setArmed(false)}>Cancel</button>
+    </span>
+  ) : (
+    <button className="btn ghost" onClick={() => setArmed(true)}>Publish…</button>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../data';
 import { MockBanner } from '../ui/Layout';
@@ -37,7 +37,7 @@ export default function AcceptInvite() {
       <MockBanner />
       <div className="login family">
         <div className="side">
-          <a href="/"><img src="/logo-light.webp" alt="Entruvant" style={{ height: 36 }} /></a>
+          <Link to="/"><img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" style={{ height: 36 }} /></Link>
           <div>
             <p className="lbl" style={{ color: 'var(--gold2)' }}>Invitation</p>
             <h1>Welcome. Your advisor has opened a place for you.</h1>

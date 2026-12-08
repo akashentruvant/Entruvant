@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { backend } from '../data';
 import type { Role } from '../data/types';
@@ -21,7 +21,7 @@ export default function Layout() {
       <MockBanner />
       <header className="top">
         <div className="in">
-          <a href="/" className="brand"><img src="/logo-dark.webp" alt="Entruvant" /></a>
+          <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}logo-dark.webp`} alt="Entruvant" /></Link>
           <span className="role">{ROLE_LABEL[user.role]}</span>
           <nav aria-label="Main">
             {NAV[user.role].map(([to, label]) => (
@@ -41,7 +41,7 @@ export function MockBanner() {
   return (
     <div className="demo">
       <b>Build preview.</b> Data is stored in this browser only. Do not enter real client information.{' '}
-      <button className="link" onClick={() => { if (confirm('Reset all demo data?')) { backend.resetDemo(); location.href = '/'; } }}>Reset demo data</button>
+      <button className="link" onClick={() => { backend.resetDemo(); window.location.reload(); }}>Reset demo data</button>
     </div>
   );
 }
