@@ -110,12 +110,21 @@ To fix: Resend > Domains > Add domain `entruvant.com`, add the DNS records it sh
 optionally DMARC) at the domain's DNS host, then click Verify. Sending runs from a Supabase function,
 never the browser, so the key is never exposed.
 
-## Deploying the preview (Cloudflare Pages)
+## Deploying (Cloudflare Pages)
 
-Connect the repository in Cloudflare (Workers & Pages > Create > Pages > Connect to Git), project `entruvant-portal`,
-root directory `portal-app`, environment variable `NODE_VERSION=20`. Every push then redeploys.
-Project root `portal-app`, build command `npm run build`, output directory `dist`.
-`public/_redirects` sends every route to the app. Point `portal.entruvant.com` at it when ready.
+Live: https://entruvant-portal.pages.dev (Cloudflare Pages project `entruvant-portal`).
+
+Branches in this repository:
+
+| Branch | What it is | Published where |
+|---|---|---|
+| `main` | The public website | entruvant.com (GitHub Pages) |
+| `portal` | The portal, as released | entruvant-portal.pages.dev (Cloudflare builds every push) |
+| `claude/...` | Work in progress | Nowhere |
+
+Work happens on a working branch and reaches `portal` through a pull request. Cloudflare settings:
+root directory `portal-app`, build `npm run build`, output `dist`, `NODE_VERSION=20`.
+Keep `portal-app/` off `main`: GitHub Pages would publish its source on entruvant.com.
 
 ## Not built yet
 
