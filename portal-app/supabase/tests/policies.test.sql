@@ -116,6 +116,13 @@ select t.raises('cannot post as someone else',
 
 -- ---------- tasks and stages
 select t.as_user('bob');
+select t.eq('an advisor can create a family and read it back (insert ... returning)',
+  (select count(*) from (select 1) x where (select t.changed($$insert into families (name, advisor_id) values ('Returning test', '00000000-0000-0000-0000-0000000000b0') returning id$$)) = 1), 1);
+select t.as_user('heath');
+select t.eq('another advisor does not see that family', t.n($$select * from families where name = 'Returning test'$$), 0);
+select t.as_user('bob', 'aal1');
+select t.raises('without two-step an advisor cannot create a family', $$insert into families (name, advisor_id) values ('No code', '00000000-0000-0000-0000-0000000000b0') returning id$$);
+select t.as_user('bob');
 update families set stage = 'cornerstone' where name = 'The Lau family';
 select t.eq('stage change creates per-member tasks', t.n('select * from tasks where template_key = ''corn-travel'''), 2);
 update families set stage = 'discovery' where name = 'The Lau family';
