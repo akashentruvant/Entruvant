@@ -112,6 +112,7 @@ never the browser, so the key is never exposed.
 
 ## Deploying the preview (Cloudflare Pages)
 
+Live preview: https://entruvant-portal.pages.dev (project `entruvant-portal`). Redeploy with `scripts/deploy-pages.sh`.
 Project root `portal-app`, build command `npm run build`, output directory `dist`.
 `public/_redirects` sends every route to the app. Point `portal.entruvant.com` at it when ready.
 
