@@ -8,6 +8,7 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
+  TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember,
   AccessPreview,
   DealDetail,
 } from './types';
@@ -26,7 +27,7 @@ const SIGNED_URL_SECONDS = 60 * 60;
 const toUser = (r: Row): User => ({
   id: r.id, email: r.email, name: r.name, role: r.role, status: r.status,
   familyId: r.family_id ?? undefined, partnerId: r.partner_id ?? undefined,
-  charityId: r.charity_id ?? undefined, relation: r.relation ?? undefined,
+  charityId: r.charity_id ?? undefined, relation: r.relation ?? undefined, teamRole: r.team_role ?? undefined,
 });
 const toFamily = (r: Row): Family => ({
   id: r.id, name: r.name, advisorId: r.advisor_id, stage: r.stage,
@@ -42,10 +43,17 @@ const toRating = (r: Row): Rating => ({
 const toMessage = (r: Row): Message => ({
   id: r.id, familyId: r.family_id, privateTo: r.private_to ?? undefined, fromUserId: r.from_user_id, body: r.body, at: r.at,
 });
+const toItem = (r: Row): TaskItem => ({ id: r.id, taskId: r.task_id, title: r.title, done: r.done, position: r.position, createdBy: r.created_by });
 const toTask = (r: Row): Task => ({
   id: r.id, familyId: r.family_id, assigneeId: r.assignee_id ?? undefined, title: r.title, due: r.due ?? undefined,
   done: r.done, createdBy: r.created_by, stage: r.stage ?? undefined, templateKey: r.template_key ?? undefined,
+  status: r.status ?? (r.done ? 'done' : 'todo'), priority: r.priority ?? 'normal', notes: r.notes ?? '', position: r.position ?? 0,
+  doneAt: r.done_at ?? undefined,
+  checklist: ((r.task_items ?? []) as Row[]).map(toItem).sort((a, b) => a.position - b.position),
+  commentCount: r.task_comments?.[0]?.count ?? 0,
 });
+/** A task with its checklist and how many comments it has. */
+const TASK = '*, task_items(*), task_comments(count)';
 const toCourse = (r: Row): Course => ({ id: r.id, stage: r.stage, title: r.title, summary: r.summary });
 const toLesson = (r: Row): Lesson => ({
   id: r.id, courseId: r.course_id, order: r.ord, title: r.title, kind: r.kind, body: r.body,
@@ -374,12 +382,77 @@ export class SupabaseBackend implements PortalApi {
 
   async tasks(familyId: string): Promise<Task[]> {
     this.me();
-    return check(await this.sb.from('tasks').select('*').eq('family_id', familyId)).map(toTask);
+    return check(await this.sb.from('tasks').select(TASK).eq('family_id', familyId)).map(toTask);
+  }
+
+  async updateTask(taskId: string, patch: TaskPatch): Promise<Task> {
+    this.me();
+    const row: Row = {};
+    if (patch.title !== undefined) { if (!patch.title.trim()) throw new Error('Give the task a title.'); row.title = patch.title.trim(); }
+    if (patch.due !== undefined) row.due = patch.due || null;
+    if (patch.assigneeId !== undefined) row.assignee_id = patch.assigneeId || null;
+    if (patch.priority !== undefined) row.priority = patch.priority;
+    if (patch.notes !== undefined) row.notes = patch.notes;
+    if (patch.status !== undefined) row.status = patch.status;
+    if (patch.position !== undefined) row.position = patch.position;
+    const rows = check(await this.sb.from('tasks').update(row).eq('id', taskId).select(TASK));
+    if (!rows.length) throw new AccessDenied('This task belongs to someone else.');
+    return toTask(rows[0]);
+  }
+
+  async addTaskItem(taskId: string, title: string): Promise<TaskItem> {
+    const u = this.me();
+    if (!title.trim()) throw new Error('Write the item first.');
+    return toItem(check(await this.sb.from('task_items').insert({ task_id: taskId, title: title.trim(), created_by: u.id }).select().single()));
+  }
+
+  async setTaskItemDone(itemId: string, done: boolean) {
+    this.me();
+    const rows = check(await this.sb.from('task_items').update({ done }).eq('id', itemId).select('id'));
+    if (!rows.length) throw new AccessDenied('This checklist belongs to someone else’s task.');
+  }
+
+  async deleteTaskItem(itemId: string) {
+    this.me();
+    const rows = check(await this.sb.from('task_items').delete().eq('id', itemId).select('id'));
+    if (!rows.length) throw new AccessDenied('Only the person who added this item, or your advisor, can remove it.');
+  }
+
+  async taskComments(taskId: string): Promise<TaskComment[]> {
+    this.me();
+    const rows = check(await this.sb.from('task_comments').select('*, author:profiles(name)').eq('task_id', taskId).order('at'));
+    return rows.map((r: Row) => ({ id: r.id, taskId: r.task_id, authorId: r.author_id, authorName: r.author?.name ?? 'Someone', body: r.body, at: r.at }));
+  }
+
+  async addTaskComment(taskId: string, body: string): Promise<TaskComment> {
+    const u = this.me();
+    if (!body.trim()) throw new Error('Write a comment first.');
+    const r = check(await this.sb.from('task_comments').insert({ task_id: taskId, author_id: u.id, body: body.trim() }).select().single());
+    return { id: r.id, taskId: r.task_id, authorId: r.author_id, authorName: u.name, body: r.body, at: r.at };
+  }
+
+  async team(): Promise<TeamMember[]> {
+    this.role('advisor');
+    const { data, error } = await this.sb.rpc('team');
+    if (error) fail(error);
+    return ((data ?? []) as Row[]).map((r) => ({
+      id: r.id, name: r.name, email: r.email, teamRole: r.team_role ?? undefined, status: r.status, twoStep: r.two_step, lastSignIn: r.last_sign_in ?? undefined,
+    }));
+  }
+
+  async allMessages(): Promise<Message[]> {
+    this.role('advisor');
+    return check(await this.sb.from('messages').select('*').order('at', { ascending: false }).limit(500)).map(toMessage);
+  }
+
+  async allTasks(): Promise<Task[]> {
+    this.role('advisor');
+    return check(await this.sb.from('tasks').select(TASK).order('due', { nullsFirst: false })).map(toTask);
   }
 
   async setTaskDone(taskId: string, done: boolean): Promise<Task> {
     this.me();
-    const rows = check(await this.sb.from('tasks').update({ done }).eq('id', taskId).select());
+    const rows = check(await this.sb.from('tasks').update({ done }).eq('id', taskId).select(TASK));
     if (!rows.length) throw new AccessDenied('This task belongs to someone else.');
     return toTask(rows[0]);
   }
@@ -389,7 +462,7 @@ export class SupabaseBackend implements PortalApi {
     if (!title.trim()) throw new Error('Give the task a title.');
     const f = await this.myFamily();
     const row = { family_id: f.id, assignee_id: u.id, title: title.trim(), due: due || null, created_by: u.id, stage: f.stage };
-    return toTask(check(await this.sb.from('tasks').insert(row).select().single()));
+    return toTask(check(await this.sb.from('tasks').insert(row).select(TASK).single()));
   }
 
   async userName(userId: string): Promise<string> {
@@ -507,12 +580,12 @@ export class SupabaseBackend implements PortalApi {
     return (await this.toDocs(rows))[0];
   }
 
-  async addTask(familyId: string, title: string, assigneeId?: string, due?: string): Promise<Task> {
+  async addTask(familyId: string, title: string, assigneeId?: string, due?: string, priority: TaskPriority = 'normal'): Promise<Task> {
     const u = this.role('advisor');
     if (!title.trim()) throw new Error('Give the task a title.');
     const f = await this.family(familyId);
-    const row = { family_id: familyId, title: title.trim(), assignee_id: assigneeId || null, due: due || null, created_by: u.id, stage: f.stage };
-    return toTask(check(await this.sb.from('tasks').insert(row).select().single()));
+    const row = { family_id: familyId, title: title.trim(), assignee_id: assigneeId || null, due: due || null, created_by: u.id, stage: f.stage, priority };
+    return toTask(check(await this.sb.from('tasks').insert(row).select(TASK).single()));
   }
 
   async activity(familyId: string): Promise<AuditEvent[]> {

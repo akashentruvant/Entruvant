@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { AREAS, QUESTIONS, STAGES } from '../../content';
-import type { Doc, Family, Invitation, Stage, Task, User } from '../../data/types';
+import type { Doc, Family, Invitation, Stage, TaskPriority, User } from '../../data/types';
+import { useUser } from '../../auth/AuthContext';
+import TaskBoard from '../../ui/TaskBoard';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead, StageTrack } from '../../ui/bits';
 import { FileView, readFile } from '../../ui/files';
@@ -24,7 +26,8 @@ interface Core {
 
 export default function FamilyDetail() {
   const { id = '' } = useParams();
-  const [tab, setTab] = useState<Tab>('people');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(TABS.some(([t]) => t === params.get('tab')) ? (params.get('tab') as Tab) : 'people');
   const { data, error, reload } = useLoad(async (): Promise<Core> => {
     const [family, members, counts, invites] = await Promise.all([api.family(id), api.familyMembers(id), api.answerCounts(id), api.invitations(id)]);
     return { family, members, counts, invites };
@@ -253,40 +256,40 @@ function PublishButton({ onPublish }: { onPublish: () => void }) {
 }
 
 function Tasks({ familyId, members }: { familyId: string; members: User[] }) {
-  const [t, setT] = useState({ title: '', assignee: '', due: '' });
+  const me = useUser();
+  const [t, setT] = useState({ title: '', assignee: '', due: '', priority: 'normal' as TaskPriority });
+  const [err, setErr] = useState('');
   const { data, error, reload } = useLoad(() => api.tasks(familyId), [familyId]);
   if (!data) return <Loading error={error} />;
-  const nameOf = (id?: string) => (id ? members.find((m) => m.id === id)?.name : 'Whole family');
-  const byStage = STAGES.map((s) => ({ s, items: data.filter((x: Task) => (x.stage ?? 'snapshot') === s.id) })).filter((g) => g.items.length).reverse();
   return (
-    <div className="grid2">
-      <div className="stack">
-        {byStage.map(({ s, items }) => (
-          <section key={s.id} className="card">
-            <p className="lbl">{s.name}</p>
-            {items.map((x) => (
-              <div key={x.id} className="row">
-                <span style={{ flex: 1 }} className={x.done ? 'struck' : ''}>{x.title}</span>
-                <span className="muted small">{nameOf(x.assigneeId)}{x.due ? ` · due ${fmtDate(x.due)}` : ''}{x.createdBy === x.assigneeId ? ' · added by them' : ''}</span>
-              </div>
-            ))}
-          </section>
-        ))}
-      </div>
-      <form className="card" onSubmit={async (e) => { e.preventDefault(); if (!t.title.trim()) return; await api.addTask(familyId, t.title, t.assignee, t.due); setT({ title: '', assignee: '', due: '' }); reload(); }}>
+    <>
+      <TaskBoard tasks={data} me={me} membersOf={() => members} onChange={reload} />
+      <form className="card" style={{ marginTop: 16 }} onSubmit={async (e) => {
+        e.preventDefault(); setErr('');
+        try { await api.addTask(familyId, t.title, t.assignee, t.due, t.priority); setT({ title: '', assignee: '', due: '', priority: 'normal' }); reload(); }
+        catch (x) { setErr((x as Error).message); }
+      }}>
         <p className="lbl">Add a task</p>
-        <label>Task<input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
-        <label>For
-          <select value={t.assignee} onChange={(e) => setT({ ...t, assignee: e.target.value })}>
-            <option value="">Whole family</option>
-            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
-        </label>
-        <label>Due<input type="date" value={t.due} onChange={(e) => setT({ ...t, due: e.target.value })} /></label>
-        <button className="btn">Add task</button>
-        <p className="muted small">Each stage’s standard tasks are created automatically when you move the family to it.</p>
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+          <label style={{ flex: 3, minWidth: 220 }}>Task<input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
+          <label style={{ flex: 1, minWidth: 150 }}>For
+            <select value={t.assignee} onChange={(e) => setT({ ...t, assignee: e.target.value })}>
+              <option value="">Whole family</option>
+              {members.filter((m) => m.role === 'family').map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+          </label>
+          <label style={{ flex: 1, minWidth: 140 }}>Due<input type="date" value={t.due} onChange={(e) => setT({ ...t, due: e.target.value })} /></label>
+          <label style={{ flex: 1, minWidth: 120 }}>Priority
+            <select value={t.priority} onChange={(e) => setT({ ...t, priority: e.target.value as TaskPriority })}>
+              <option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option>
+            </select>
+          </label>
+          <button className="btn">Add task</button>
+        </div>
+        <p className="err" role="alert">{err}</p>
+        <p className="muted small">Each stage’s standard tasks are created automatically when you move the family to it. Open a task to add a checklist.</p>
       </form>
-    </div>
+    </>
   );
 }
 

@@ -7,8 +7,8 @@ export function seed(): DB {
   const now = new Date().toISOString();
   return {
     users: [
-      { id: 'u-bob', email: 'bob@entruvant.com', name: 'Bob Embury', role: 'advisor', status: 'active' },
-      { id: 'u-heath', email: 'heath@entruvant.com', name: 'Heath Stone', role: 'advisor', status: 'active' },
+      { id: 'u-bob', email: 'bob@entruvant.com', name: 'Bob Embury', role: 'advisor', status: 'active', teamRole: 'delivery' },
+      { id: 'u-heath', email: 'heath@entruvant.com', name: 'Heath Stone', role: 'advisor', status: 'active', teamRole: 'sales' },
       { id: 'u-margaret', email: 'margaret@lau.family', name: 'Margaret Lau', role: 'family', status: 'active', familyId: 'f-lau', relation: 'Parent' },
       { id: 'u-david', email: 'david@lau.family', name: 'David Lau', role: 'family', status: 'active', familyId: 'f-lau', relation: 'Parent' },
       { id: 'u-grace', email: 'grace@lau.family', name: 'Grace Lau', role: 'family', status: 'invited', familyId: 'f-lau', relation: 'Daughter' },
@@ -54,8 +54,15 @@ export function seed(): DB {
     ],
     tasks: [
       { id: 't1', familyId: 'f-lau', title: 'Read your Legacy Snapshot', done: true, createdBy: 'u-bob', stage: 'discovery' },
-      { id: 't2', familyId: 'f-lau', assigneeId: 'u-david', title: 'Answer the fifteen questions', due: '2026-12-19', done: false, createdBy: 'u-bob', stage: 'snapshot' },
+      { id: 't2', familyId: 'f-lau', assigneeId: 'u-david', title: 'Answer the fifteen questions', due: '2026-12-19', done: false, createdBy: 'u-bob', stage: 'snapshot', status: 'doing', priority: 'high', notes: 'Take your time with question 9. There is no wrong answer.' },
       { id: 't3', familyId: 'f-lau', title: 'Book your first Discovery conversation', due: '2027-01-15', done: false, createdBy: 'u-bob', stage: 'discovery', templateKey: 'disc-book' },
+    ],
+    taskItems: [
+      { id: 'ti1', taskId: 't3', title: 'Pick two dates that suit everyone', done: true, position: 1, createdBy: 'u-bob' },
+      { id: 'ti2', taskId: 't3', title: 'Tell Bob who will join', done: false, position: 2, createdBy: 'u-bob' },
+    ],
+    taskComments: [
+      { id: 'tc1', taskId: 't3', authorId: 'u-margaret', body: 'Thursday afternoons work best for both of us.', at: '2026-12-03T10:00:00Z' },
     ],
     introductions: [
       { id: 'i1', partnerId: 'p-cef', familyName: 'The Lindqvist family', contactName: 'Anna Lindqvist', contactEmail: 'anna@example.com', note: 'Met at the autumn dinner. Interested in the spring cohort.', cohortId: 'co-spring27', status: 'contacted', createdAt: '2026-11-20T00:00:00Z' },

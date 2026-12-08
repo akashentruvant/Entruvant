@@ -4,7 +4,7 @@
 //   scripts/with-live-keys.sh node scripts/delete-member.mjs --family <family id>          (everyone in a family)
 //   ... --confirm
 //
-// Deletes the person's answers, ratings, Academy work, messages, tasks, uploads and files, and
+// Deletes the person's answers, ratings, Academy work, messages, tasks, task comments and checklist items, uploads and files, and
 // their invitation. Keeps the access log (who did what, when), which Entruvant must hold for seven
 // years, and keeps the person's row only as "Former member" with no email and no way to sign in.
 import { createClient } from '@supabase/supabase-js';
@@ -34,7 +34,7 @@ for (const p of people) {
   if (!confirm) continue;
 
   if (files.length) must(await db.storage.from('documents').remove(files));
-  for (const [t, col] of [['answers', 'user_id'], ['ratings', 'user_id'], ['lesson_progress', 'user_id'], ['tasks', 'assignee_id'],
+  for (const [t, col] of [['answers', 'user_id'], ['ratings', 'user_id'], ['lesson_progress', 'user_id'], ['task_comments', 'author_id'], ['task_items', 'created_by'], ['tasks', 'assignee_id'],
     ['messages', 'from_user_id'], ['messages', 'private_to'], ['documents', 'author_id'], ['invitations', 'user_id']]) {
     must(await db.from(t).delete().eq(col, p.id));
   }

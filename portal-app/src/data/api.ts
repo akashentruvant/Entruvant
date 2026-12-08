@@ -22,6 +22,11 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
+  TeamMember,
+  TaskPriority,
+  TaskComment,
+  TaskItem,
+  TaskPatch,
   AccessPreview,
   DealDetail,
 } from './types';
@@ -84,6 +89,13 @@ export interface PortalApi {
   tasks(familyId: string): Promise<Task[]>;
   setTaskDone(taskId: string, done: boolean): Promise<Task>;
   addOwnTask(title: string, due?: string): Promise<Task>;
+  /** Move, re-order or edit a task (the database decides what each person may change). */
+  updateTask(taskId: string, patch: TaskPatch): Promise<Task>;
+  addTaskItem(taskId: string, title: string): Promise<TaskItem>;
+  setTaskItemDone(itemId: string, done: boolean): Promise<void>;
+  deleteTaskItem(itemId: string): Promise<void>;
+  taskComments(taskId: string): Promise<TaskComment[]>;
+  addTaskComment(taskId: string, body: string): Promise<TaskComment>;
   userName(userId: string): Promise<string>;
   /** Who at Entruvant has looked at or changed my family's information. */
   accessLog(): Promise<AuditEvent[]>;
@@ -103,7 +115,13 @@ export interface PortalApi {
   invitations(familyId: string): Promise<(Invitation & { user: User })[]>;
   saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc>;
   publishDocument(docId: string): Promise<Doc>;
-  addTask(familyId: string, title: string, assigneeId?: string, due?: string): Promise<Task>;
+  addTask(familyId: string, title: string, assigneeId?: string, due?: string, priority?: TaskPriority): Promise<Task>;
+  /** The Entruvant team, with roles, two-step and last sign-in (staff only). */
+  team(): Promise<TeamMember[]>;
+  /** Every message in every family this advisor looks after, newest first. */
+  allMessages(): Promise<Message[]>;
+  /** Every task in every family this advisor looks after. */
+  allTasks(): Promise<Task[]>;
   activity(familyId: string): Promise<AuditEvent[]>;
   saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course>;
   saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson>;

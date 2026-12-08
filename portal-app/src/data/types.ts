@@ -16,6 +16,21 @@ export interface User {
   partnerId?: string; // partner users only
   charityId?: string; // charity users only
   relation?: string; // e.g. "Parent", "Daughter" (family members)
+  /** Entruvant staff only: chooses their home page, not their access. */
+  teamRole?: TeamRole;
+}
+
+export type TeamRole = 'ops' | 'giving' | 'sales' | 'delivery';
+export const TEAM_ROLE: Record<TeamRole, string> = { ops: 'Ops & Tech', giving: 'Giving', sales: 'Sales & Relationships', delivery: 'Delivery' };
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  teamRole?: TeamRole;
+  status: 'invited' | 'active';
+  twoStep: boolean;
+  lastSignIn?: string;
 }
 
 export interface Family {
@@ -104,6 +119,9 @@ export interface Message {
   at: string;
 }
 
+export type TaskStatus = 'todo' | 'doing' | 'done';
+export type TaskPriority = 'low' | 'normal' | 'high';
+
 export interface Task {
   id: string;
   familyId: string;
@@ -114,7 +132,37 @@ export interface Task {
   createdBy: string;
   stage?: Stage;
   templateKey?: string; // set when created from the stage's default task list
+  /** Board column. 'done' and done always agree. */
+  status: TaskStatus;
+  priority: TaskPriority;
+  notes: string;
+  /** Order within its column, smallest first. */
+  position: number;
+  doneAt?: string;
+  checklist: TaskItem[];
+  commentCount: number;
 }
+
+export interface TaskItem {
+  id: string;
+  taskId: string;
+  title: string;
+  done: boolean;
+  position: number;
+  createdBy: string;
+}
+
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  at: string;
+}
+
+/** What can be changed on a task. Family members may move and tick; they rewrite only their own. */
+export type TaskPatch = Partial<Pick<Task, 'title' | 'due' | 'assigneeId' | 'priority' | 'notes' | 'status' | 'position'>>;
 
 export interface Introduction {
   id: string;

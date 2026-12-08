@@ -211,6 +211,41 @@ describe.skipIf(!run)('live database privacy', () => {
     expect((await a.activity(ids.fx)).some((e) => e.action === 'changed_stage')).toBe(true);
   });
 
+  it('task board: members move and tick, comment and read checklists; other families and advisors see none of it', async () => {
+    const a = await as('advA');
+    const t = (await a.tasks(ids.fx)).find((x) => x.templateKey === 'disc-book')!;
+    const task = await a.addTask(ids.fx, `Board task ${tag}`, undefined, undefined, 'high');
+    expect(task.priority).toBe('high');
+    const item = await a.addTaskItem(task.id, 'First step');
+    const m1 = await as('m1');
+    const moved = await m1.updateTask(task.id, { status: 'doing', position: 1 });
+    expect(moved.status).toBe('doing');
+    expect(moved.done).toBe(false);
+    expect((await m1.updateTask(task.id, { status: 'done' })).done).toBe(true);
+    await m1.setTaskItemDone(item.id, true);
+    await expect(m1.updateTask(task.id, { priority: 'low' })).rejects.toThrow();
+    await expect(m1.addTaskItem(task.id, 'sneaky')).rejects.toThrow();
+    await m1.addTaskComment(task.id, 'Done, thank you');
+    const m2 = await as('m2');
+    const seen = (await m2.tasks(ids.fx)).find((x) => x.id === task.id)!;
+    expect(seen.checklist.map((i) => i.done)).toEqual([true]);
+    expect(seen.commentCount).toBe(1);
+    expect((await m2.taskComments(task.id))[0].authorName).toContain('Member One');
+    const { error } = await m2.sb.from('task_comments').update({ body: 'changed' }).eq('task_id', task.id);
+    expect(error).not.toBeNull();
+    expect((await a.taskComments(task.id)).length).toBe(1);
+    expect((await a.allTasks()).some((x) => x.id === task.id)).toBe(true);
+    const y1 = await as('y1');
+    expect((await y1.sb.from('task_comments').select('id')).data).toEqual([]);
+    expect((await y1.sb.from('task_items').select('id')).data).toEqual([]);
+    await expect(y1.addTaskComment(t.id, 'x')).rejects.toThrow();
+    const b = await as('advB');
+    expect((await b.sb.from('task_comments').select('id')).data).toEqual([]);
+    expect((await b.allTasks()).some((x) => x.familyId === ids.fx)).toBe(false);
+    expect((await b.team()).length).toBeGreaterThanOrEqual(2);
+    await expect(m1.team()).rejects.toThrow();
+  });
+
   it('partners get totals and stages only', async () => {
     const p = await as('cef');
     const [s] = await p.cohortSummaries();

@@ -21,6 +21,7 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | Files | Private storage, 25 MB limit, 1-hour download links, a file is exactly as private as its record | Live checks |
 | HubSpot | Each family → company + "Family Journey" deal; each member → contact. Stage follows the portal. Names, emails, stages only. Runs every 5 minutes | Tested end to end 8 Dec |
 | Pipeline in the portal | Every HubSpot pipeline as a board (staff only); each deal opens inside the portal with all its fields, people, organisation and activity, read live and never stored; "Send access" turns a deal into a family and emails the invitation | Live checks 8 Dec |
+| Staff console | Today page per role (Akash Ops & Tech, Lawrence Giving, Heath Sales & Relationships, Bob Delivery; roles choose the home page, not access), Inbox across families, Tasks across families, Team page with two-step status | Live 8 Dec |
 | Hosting | Cloudflare Pages, auto-deploys from GitHub; entruvant.com DNS on Cloudflare | Live |
 
 ## Phase A: staff can use it (we build, by 19 Dec)
@@ -39,9 +40,25 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 
 ## Phase B: Release 1 modules (we build, 4 Jan to 13 Feb)
 
+Each module is broken into sub-tasks. B1 was started early (8 Dec).
+
+### B1 Tasks: shared board and list (scoping document: owners, due dates, priority, checklists, comments, drag and drop)
+
+| # | Sub-task | Status |
+|---|---|---|
+| B1.1 | Data: status (to do, in progress, done), priority, notes, order; checklist items; comments | **Done 8 Dec** |
+| B1.2 | Access rules: members move and tick their own and whole-family tasks, edit only what they created; comments readable by the family and advisor, never editable; two-step enforced; included in "Download my information" | **Done 8 Dec**, 30 database checks, 1 live check |
+| B1.3 | Family board and list, with drag and drop and a non-drag way to move cards (phones, keyboards) | **Done 8 Dec** |
+| B1.4 | Task panel: notes, priority, due date, owner, checklist, comments | **Done 8 Dec** |
+| B1.5 | Advisor board per family, with priority and owner on new tasks | **Done 8 Dec** |
+| B1.6 | Advisor tasks across all families (overdue / this week / open) | **Done 8 Dec** |
+| B1.7 | Partner joint-plan tasks | With D1 (partner portal) |
+| B1.8 | Email alerts on new comments and due dates | With B6 (notifications) |
+
+### Other Release 1 modules (to be broken down the same way before each starts)
+
 | # | Module | Missing today |
 |---|---|---|
-| B1 | Tasks | Board with drag and drop, priority, checklists, comments |
 | B2 | Giving | Strategy drafts, comments, approval, suggested split, due diligence requests to Lawrence |
 | B3 | Academy | Private video hosting, notes, knowledge checks, live session booking, certificates |
 | B4 | Documents | Versions, folders, PDF download |
@@ -49,7 +66,7 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | B6 | Notifications | Notification centre and email alerts (no private content in emails) |
 | B7 | Calendar | Calendar files for sessions and gatherings |
 | B8 | Admin console | Create families and members, manage partners and charities, full audit log view |
-| B9 | Home | Week at a glance (chat-first layout ready for C1) |
+| B9 | Home | **Staff side done 8 Dec**: Today page per role (Delivery, Sales, Giving, Ops), Inbox, Team. Family home: week at a glance (chat-first layout ready for C1) |
 | B10 | Accessibility and phone | WCAG 2.1 AA pass of our own, installable on the home screen |
 
 ## Phase C: AI assistant (we build a prototype, TechVision tests it)

@@ -5,7 +5,7 @@ import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
   family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/areas', 'Ten areas'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages']],
-  advisor: [['/advisor', 'Families'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions'], ['/advisor/hubspot', 'HubSpot']],
+  advisor: [['/advisor', 'Today'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
   partner: [['/partner', 'Overview'], ['/partner/introductions', 'Introductions']],
   charity: [['/charity', 'Overview']],
 };
@@ -29,6 +29,7 @@ export default function Layout() {
             ))}
           </nav>
           <span className="who">{user.name}</span>
+          {user.role === 'advisor' && <NavLink to="/advisor/team" className="link">Team</NavLink>}
           <NavLink to="/security" className="link">Security</NavLink>
           <button className="link" onClick={async () => { await signOut(); nav('/'); }}>Sign out</button>
         </div>

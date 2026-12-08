@@ -21,6 +21,10 @@ import AdvisorIntros from './pages/advisor/Introductions';
 import AdvisorAcademy from './pages/advisor/Academy';
 import HubSpot from './pages/advisor/HubSpot';
 import Deal from './pages/advisor/Deal';
+import Today from './pages/advisor/Today';
+import Inbox from './pages/advisor/Inbox';
+import AllTasks from './pages/advisor/AllTasks';
+import Team from './pages/advisor/Team';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
 import CharityOverview from './pages/charity/Overview';
@@ -67,8 +71,12 @@ export default function App() {
         <Route path="messages" element={<Messages />} />
       </Route>
       <Route path="/advisor" element={<Guard role="advisor" />}>
-        <Route index element={<Families />} />
+        <Route index element={<Today />} />
+        <Route path="families" element={<Families />} />
         <Route path="families/:id" element={<FamilyDetail />} />
+        <Route path="tasks" element={<AllTasks />} />
+        <Route path="inbox" element={<Inbox />} />
+        <Route path="team" element={<Team />} />
         <Route path="introductions" element={<AdvisorIntros />} />
         <Route path="academy" element={<AdvisorAcademy />} />
         <Route path="hubspot" element={<HubSpot />} />

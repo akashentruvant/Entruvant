@@ -22,6 +22,11 @@ import type {
   Session,
   Stage,
   Task,
+  TeamMember,
+  TaskComment,
+  TaskItem,
+  TaskPatch,
+  TaskPriority,
   User,
   ShareLevel,
   TwoStepSetup,
@@ -36,6 +41,10 @@ import type {
 // a real family's information. The access rules below are the specification
 // the database's row-level security has to reproduce (supabase/migrations).
 
+/** A task as kept in the demo store; board fields are filled in when read (older demo data lacks them). */
+export type StoredTask = Omit<Task, 'status' | 'priority' | 'notes' | 'position' | 'checklist' | 'commentCount'> &
+  Partial<Pick<Task, 'status' | 'priority' | 'notes' | 'position'>>;
+
 export interface DB {
   users: User[];
   credentials: Record<string, string>;
@@ -47,7 +56,9 @@ export interface DB {
   ratings: Rating[];
   docs: Doc[];
   messages: Message[];
-  tasks: Task[];
+  tasks: StoredTask[];
+  taskItems?: TaskItem[];
+  taskComments?: Omit<TaskComment, 'authorName'>[];
   introductions: Introduction[];
   invitations: Invitation[];
   courses: Course[];
@@ -429,29 +440,120 @@ export class MockBackend implements PortalApi {
     return clone(m);
   }
 
-  async tasks(familyId: string): Promise<Task[]> {
-    this.requireFamily(familyId);
-    return clone(this.db.tasks.filter((t) => t.familyId === familyId));
+  private viewTask(t: StoredTask): Task {
+    const items = (this.db.taskItems ?? []).filter((i) => i.taskId === t.id).sort((a, b) => a.position - b.position);
+    return clone({
+      ...t, status: t.status ?? (t.done ? 'done' : 'todo'), priority: t.priority ?? 'normal', notes: t.notes ?? '',
+      position: t.position ?? 0, checklist: items, commentCount: (this.db.taskComments ?? []).filter((c) => c.taskId === t.id).length,
+    });
   }
 
-  async setTaskDone(taskId: string, done: boolean): Promise<Task> {
+  /** Same rules as the database: advisors manage; members work their own and whole-family tasks. */
+  private taskFor(taskId: string, need: 'read' | 'work' | 'edit') {
     const t = this.db.tasks.find((x) => x.id === taskId);
     if (!t) throw new AccessDenied();
     const u = this.requireFamily(t.familyId);
-    if (u.role === 'family' && t.assigneeId && t.assigneeId !== u.id) throw new AccessDenied('This task belongs to someone else.');
-    t.done = done;
+    const advisor = u.role === 'advisor';
+    if (need === 'work' && !advisor && t.assigneeId && t.assigneeId !== u.id) throw new AccessDenied('This task belongs to someone else.');
+    if (need === 'edit' && !advisor && t.createdBy !== u.id) throw new AccessDenied('Only your advisor can change this task.');
+    return { t, u };
+  }
+
+  async tasks(familyId: string): Promise<Task[]> {
+    this.requireFamily(familyId);
+    return this.db.tasks.filter((t) => t.familyId === familyId).map((t) => this.viewTask(t));
+  }
+
+  async setTaskDone(taskId: string, done: boolean): Promise<Task> {
+    return this.updateTask(taskId, { status: done ? 'done' : 'todo' });
+  }
+
+  async updateTask(taskId: string, patch: TaskPatch): Promise<Task> {
+    const editing = (['title', 'due', 'assigneeId', 'priority', 'notes'] as const).some((k) => patch[k] !== undefined);
+    const { t } = this.taskFor(taskId, editing ? 'edit' : 'work');
+    if (patch.title !== undefined && !patch.title.trim()) throw new Error('Give the task a title.');
+    Object.assign(t, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)));
+    if (patch.title) t.title = patch.title.trim();
+    if (patch.due === '') t.due = undefined;
+    if (patch.assigneeId === '') t.assigneeId = undefined;
+    if (patch.status) {
+      const was = t.done;
+      t.done = patch.status === 'done';
+      t.doneAt = t.done ? (was ? t.doneAt : nowIso()) : undefined;
+    }
     this.persist();
-    return clone(t);
+    return this.viewTask(t);
+  }
+
+  async addTaskItem(taskId: string, title: string): Promise<TaskItem> {
+    const { u } = this.taskFor(taskId, 'edit');
+    if (!title.trim()) throw new Error('Write the item first.');
+    const i: TaskItem = { id: id(), taskId, title: title.trim(), done: false, position: Date.now(), createdBy: u.id };
+    (this.db.taskItems ??= []).push(i);
+    this.persist();
+    return clone(i);
+  }
+
+  async setTaskItemDone(itemId: string, done: boolean) {
+    const i = (this.db.taskItems ?? []).find((x) => x.id === itemId);
+    if (!i) throw new AccessDenied();
+    this.taskFor(i.taskId, 'work');
+    i.done = done;
+    this.persist();
+  }
+
+  async deleteTaskItem(itemId: string) {
+    const i = (this.db.taskItems ?? []).find((x) => x.id === itemId);
+    if (!i) throw new AccessDenied();
+    const { u } = this.taskFor(i.taskId, 'read');
+    if (u.role !== 'advisor' && i.createdBy !== u.id) throw new AccessDenied('Only the person who added this item, or your advisor, can remove it.');
+    this.db.taskItems = this.db.taskItems!.filter((x) => x.id !== itemId);
+    this.persist();
+  }
+
+  async taskComments(taskId: string): Promise<TaskComment[]> {
+    this.taskFor(taskId, 'read');
+    return (this.db.taskComments ?? []).filter((c) => c.taskId === taskId).sort((a, b) => a.at.localeCompare(b.at))
+      .map((c) => ({ ...c, authorName: this.db.users.find((x) => x.id === c.authorId)?.name ?? 'Someone' }));
+  }
+
+  async addTaskComment(taskId: string, body: string): Promise<TaskComment> {
+    const { u } = this.taskFor(taskId, 'read');
+    if (!body.trim()) throw new Error('Write a comment first.');
+    const c = { id: id(), taskId, authorId: u.id, body: body.trim(), at: nowIso() };
+    (this.db.taskComments ??= []).push(c);
+    this.persist();
+    return { ...c, authorName: u.name };
+  }
+
+  async team(): Promise<TeamMember[]> {
+    this.requireRole('advisor');
+    return this.db.users.filter((u) => u.role === 'advisor').map((u) => ({
+      id: u.id, name: u.name, email: u.email, teamRole: u.teamRole, status: u.status, twoStep: u.status === 'active',
+      lastSignIn: this.db.audit.filter((e) => e.actorId === u.id && e.action === 'signed_in').map((e) => e.at).sort().pop(),
+    }));
+  }
+
+  async allMessages(): Promise<Message[]> {
+    const u = this.requireRole('advisor');
+    const mine = new Set(this.db.families.filter((f) => f.advisorId === u.id).map((f) => f.id));
+    return clone(this.db.messages.filter((m) => mine.has(m.familyId)).sort((a, b) => b.at.localeCompare(a.at)));
+  }
+
+  async allTasks(): Promise<Task[]> {
+    const u = this.requireRole('advisor');
+    const mine = new Set(this.db.families.filter((f) => f.advisorId === u.id).map((f) => f.id));
+    return this.db.tasks.filter((t) => mine.has(t.familyId)).map((t) => this.viewTask(t));
   }
 
   async addOwnTask(title: string, due?: string): Promise<Task> {
     const u = this.requireRole('family');
     if (!title.trim()) throw new Error('Give the task a title.');
     const f = this.getFamily(u.familyId!);
-    const t: Task = { id: id(), familyId: f.id, assigneeId: u.id, title: title.trim(), due: due || undefined, done: false, createdBy: u.id, stage: f.stage };
+    const t: StoredTask = { id: id(), familyId: f.id, assigneeId: u.id, title: title.trim(), due: due || undefined, done: false, createdBy: u.id, stage: f.stage, position: Date.now() };
     this.db.tasks.push(t);
     this.persist();
-    return clone(t);
+    return this.viewTask(t);
   }
 
   /** Names of people you share a family with (or your advisor). */
@@ -611,17 +713,17 @@ export class MockBackend implements PortalApi {
     return clone(d);
   }
 
-  async addTask(familyId: string, title: string, assigneeId?: string, due?: string): Promise<Task> {
+  async addTask(familyId: string, title: string, assigneeId?: string, due?: string, priority: TaskPriority = 'normal'): Promise<Task> {
     const u = this.requireAdvisorOf(familyId);
     if (!title.trim()) throw new Error('Give the task a title.');
     if (assigneeId && !this.db.users.some((x) => x.id === assigneeId && x.familyId === familyId)) throw new AccessDenied();
-    const t: Task = {
+    const t: StoredTask = {
       id: id(), familyId, title: title.trim(), assigneeId: assigneeId || undefined, due: due || undefined, done: false,
-      createdBy: u.id, stage: this.getFamily(familyId).stage,
+      createdBy: u.id, stage: this.getFamily(familyId).stage, priority, position: Date.now(),
     };
     this.db.tasks.push(t);
     this.persist();
-    return clone(t);
+    return this.viewTask(t);
   }
 
   async activity(familyId: string): Promise<AuditEvent[]> {

@@ -142,6 +142,53 @@ select t.raises('member cannot rewrite an advisor task', 'update tasks set title
 select t.as_user('david');
 select t.eq('member cannot tick someone else''s task', t.changed('update tasks set done = true where title = ''Call the lawyer'''), 0);
 
+-- ---------- B1 task board: status, priority, checklists, comments
+select t.as_user('margaret');
+select t.eq('member can move a shared task to In progress', t.changed($$update tasks set status = 'doing' where template_key = 'disc-book'$$), 1);
+select t.eq('... which un-ticks it', t.n($$select * from tasks where template_key = 'disc-book' and done$$), 0);
+select t.eq('moving to Done ticks it', t.changed($$update tasks set status = 'done', position = 5 where template_key = 'disc-book'$$), 1);
+select t.eq('... and records when', t.n($$select * from tasks where template_key = 'disc-book' and done and done_at is not null$$), 1);
+select t.raises('member cannot change the priority of an advisor''s task', $$update tasks set priority = 'high' where template_key = 'disc-book'$$);
+select t.raises('member cannot rewrite the notes of an advisor''s task', $$update tasks set notes = 'x' where template_key = 'disc-book'$$);
+select t.eq('member can set priority and notes on their own task', t.changed($$update tasks set priority = 'high', notes = 'Before Friday' where title = 'Call the lawyer'$$), 1);
+select t.raises('member cannot add a checklist to an advisor''s task',
+  $$insert into task_items (task_id, title) select id, 'x' from tasks where template_key = 'disc-book'$$);
+insert into task_items (task_id, title) select id, 'Find the number' from tasks where title = 'Call the lawyer';
+select t.as_user('bob');
+insert into task_items (task_id, title) select id, 'Pick two dates' from tasks where template_key = 'disc-book';
+insert into task_comments (task_id, body) select id, 'Thursday works for us' from tasks where template_key = 'disc-book';
+select t.eq('advisor reads both checklist items', t.n('select * from task_items'), 2);
+select t.as_user('margaret');
+select t.eq('member can tick an advisor''s checklist item on a shared task', t.changed($$update task_items set done = true where title = 'Pick two dates'$$), 1);
+select t.raises('... but cannot reword it', $$update task_items set title = 'changed' where title = 'Pick two dates'$$);
+select t.raises('a checklist item cannot be moved to another task',
+  $$update task_items set task_id = (select id from tasks where title = 'Call the lawyer') where title = 'Pick two dates'$$);
+insert into task_comments (task_id, body) select id, 'Thursday morning please' from tasks where template_key = 'disc-book';
+select t.raises('member cannot comment as someone else',
+  $$insert into task_comments (task_id, author_id, body) select id, '00000000-0000-0000-0000-0000000000a2', 'forged' from tasks where template_key = 'disc-book'$$);
+select t.raises('comments cannot be edited', $$update task_comments set body = 'changed'$$);
+select t.raises('comments cannot be deleted', $$delete from task_comments$$);
+select t.as_user('david');
+select t.eq('other family members read the comments', t.n('select * from task_comments'), 2);
+select t.eq('... and the checklists', t.n('select * from task_items'), 2);
+select t.eq('member cannot move someone else''s task', t.changed($$update tasks set status = 'doing' where title = 'Call the lawyer'$$), 0);
+select t.eq('member cannot tick items on someone else''s task', t.changed($$update task_items set done = true where title = 'Find the number'$$), 0);
+select t.eq('member cannot delete another person''s checklist item', t.changed($$delete from task_items where title = 'Find the number'$$), 0);
+select t.eq('export holds the comments I can see', (select jsonb_array_length(export_my_data() -> 'task_comments'))::bigint, 2);
+select t.as_user('peter');
+select t.eq('another family reads no checklists', t.n('select * from task_items'), 0);
+select t.eq('... and no comments', t.n('select * from task_comments'), 0);
+select t.raises('another family cannot comment on this family''s task',
+  $$insert into task_comments (task_id, body) values ((select id from tasks where template_key = 'disc-book' limit 1), 'x')$$);
+select t.as_user('heath');
+select t.eq('another advisor reads no comments', t.n('select * from task_comments'), 0);
+select t.as_user('cef');
+select t.eq('partners read no comments', t.n('select * from task_comments'), 0);
+select t.as_user('bob', 'aal1');
+select t.eq('staff without two-step read no comments', t.n('select * from task_comments'), 0);
+select t.eq('... and no checklists', t.n('select * from task_items'), 0);
+
+
 -- ---------- Academy
 select t.as_user('peter');
 select t.eq('Snapshot family sees only the Snapshot course', t.n('select * from courses'), 1);
@@ -226,7 +273,7 @@ select t.eq('... only what others chose to share with me', (select jsonb_array_l
 select t.eq('... never another member''s private answer', (select count(*) from jsonb_array_elements(export_my_data() -> 'answers_shared_with_me') x where x->>'answer' = 'Private worry'), 0);
 select t.eq('... and nothing about another family', (select count(*) from jsonb_array_elements(export_my_data() -> 'family_members') x where x->>'name' = 'Peter Okafor'), 0);
 select t.as_user('bob');
-select t.eq('exports are in the family''s access log', t.n('select * from audit_events where action = ''exported_data'''), 4);
+select t.eq('exports are in the family''s access log', t.n('select * from audit_events where action = ''exported_data'''), 5);
 select t.as_user('david');
 insert into deletion_requests (requester_name, family_id, scope, note) values ('David Lau', '00000000-0000-0000-0000-00000000f001', 'me', 'Please delete my answers');
 select t.raises('a member cannot file a request in someone else''s name',
@@ -240,6 +287,18 @@ select t.as_user('bob');
 select t.eq('the family''s advisor sees it', t.n('select * from deletion_requests'), 1);
 select t.eq('... and can close it', t.changed('update deletion_requests set status = ''done'', closed_at = now()'), 1);
 select t.eq('the request is in the access log', t.n('select * from audit_events where action = ''requested_deletion'''), 1);
+
+-- ---------------------------------------------------------------- team roles
+select t.as_user('bob');
+select t.eq('staff see the whole team', t.n('select * from team()'), 2);
+select t.as_user('bob', 'aal1');
+select t.raises('... but not before two-step', 'select * from team()');
+select t.as_user('margaret');
+select t.raises('families cannot list the team', 'select * from team()');
+select t.as_user('cef');
+select t.raises('partners cannot list the team', 'select * from team()');
+select t.as_user('margaret');
+select t.eq('a member cannot give themselves a team role', t.changed($$update profiles set team_role = 'ops' where id = auth.uid()$$), 0);
 
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED
