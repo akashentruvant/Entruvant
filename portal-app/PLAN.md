@@ -26,8 +26,8 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 
 | # | Work | Who |
 |---|---|---|
-| A1 | Staff accounts for Bob, Lawrence, Heath | Claude, on your go |
-| A2 | Email sending from entruvant.com (Resend records in Cloudflare) | You add 3 records; Claude guides |
+| A1 | Staff accounts for Akash, Bob, Lawrence, Heath | **Done 8 Dec** (codes handed out by Akash) |
+| A2 | Email sending from entruvant.com via Resend (portal@entruvant.com) | **Done 8 Dec**, test invitation delivered |
 | A3 | Password reset | Claude |
 | A4 | Two-step verification (authenticator app; required for staff, offered to families) | Claude |
 | A5 | Google and Microsoft sign-in, matched to the invited email | Claude; you create two app registrations |
@@ -103,7 +103,7 @@ TechVision works on the test database. No standing access to live family data.
 ## Data residency, honestly
 
 The database and files are in Canada. Server functions run on Supabase's global edge network, and
-Resend and HubSpot are US services. None of those three hold private content: emails only invite
+Resend sends from Ireland (eu-west-1) and HubSpot is a US service. None of those three hold private content: emails only invite
 people to sign in, and HubSpot receives names, emails and stages. TechVision should confirm this in E10.
 
 ## Running costs
