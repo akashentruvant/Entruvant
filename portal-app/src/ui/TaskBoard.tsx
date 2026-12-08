@@ -181,7 +181,7 @@ function Card({ t, owner, family, movable, onOpen, onDragStart, onDragEnd, onDro
   );
 }
 
-function Drawer({ t, me, owner, members, family, canWork, canEdit, advisor, onClose, onChange }: {
+export function Drawer({ t, me, owner, members, family, canWork, canEdit, advisor, onClose, onChange }: {
   t: Task; me: User; owner: string; members: User[]; family?: string; canWork: boolean; canEdit: boolean; advisor: boolean;
   onClose: () => void; onChange: () => void;
 }) {

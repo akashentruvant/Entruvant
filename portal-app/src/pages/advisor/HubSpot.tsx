@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { DealBody } from './Deal';
+import { Peek, Seg, Toolbar, useListKeys } from '../../ui/lin';
 import { api } from '../../data';
 import { fmtDate, useLoad } from '../../ui/hooks';
-import { Loading, PageHead } from '../../ui/bits';
+import { Loading } from '../../ui/bits';
 import type { AccessPreview, Pipeline, PipelineDeal } from '../../data/types';
 
 const money = (n: number) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
@@ -15,12 +17,10 @@ export default function HubSpot() {
 
   return (
     <>
-      <PageHead label="Advisor console" title="Pipeline">
-        Live from HubSpot, read-only. Click a name for everything HubSpot holds about it. Every Entruvant team member sees every pipeline. The Family Journey pipeline also follows the portal: stages move there when an advisor moves a family.
-      </PageHead>
+      <div className="lx-head"><h1>Pipeline</h1><span className="rm-count">read-only, live from HubSpot</span></div>
       {pipe.data ? <Board p={pipe.data} onRefresh={() => setN(n + 1)} onPick={setPid} /> : <Loading error={pipe.error} />}
-      <section className="card">
-        <p className="lbl">Sent from the portal to HubSpot</p>
+      <details className="card">
+        <summary className="lbl" style={{ cursor: 'pointer' }}>Sent from the portal to HubSpot</summary>
         <p className="small muted">Updates go out every five minutes: names, emails and journey stages only. Families named “TEST …” are never sent.</p>
         {!log.data ? <Loading error={log.error} /> : (
           <div className="scroll">
@@ -40,7 +40,7 @@ export default function HubSpot() {
             {log.data.length === 0 && <p className="muted">Nothing sent yet.</p>}
           </div>
         )}
-      </section>
+      </details>
     </>
   );
 }
@@ -48,49 +48,103 @@ export default function HubSpot() {
 const CLOSED = /closed|lost|won|paused/i;
 
 function Board({ p, onRefresh, onPick }: { p: Pipeline; onRefresh: () => void; onPick: (id: string) => void }) {
+  const [view, setView] = useState<'board' | 'list'>(() => (localStorage.getItem('pipe_view') as 'board' | 'list') || 'board');
+  const [hideClosed, setHideClosed] = useState(true);
+  const [peek, setPeek] = useState<string | null>(null);
   const closedIds = new Set(p.stages.filter((s) => CLOSED.test(s.label)).map((s) => s.id));
   const open = p.deals.filter((d) => !closedIds.has(d.stageId));
   const total = open.reduce((a, d) => a + (d.amount ?? 0), 0);
+  const stages = p.stages.filter((s) => !hideClosed || !closedIds.has(s.id));
+  const groups = stages.map((s) => ({ s, deals: p.deals.filter((d) => d.stageId === s.id) }));
+  const flat = groups.flatMap((g) => g.deals);
+  const [cursor, setCursor] = useListKeys(flat.length, (i) => flat[i] && setPeek(flat[i].id), {
+    onEscape: () => setPeek(null), onMove: (i) => peek && flat[i] && setPeek(flat[i].id),
+  });
+  const pick = (id: string) => (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey) return; // let a new tab open the full page
+    e.preventDefault();
+    setCursor(flat.findIndex((d) => d.id === id));
+    setPeek(id);
+  };
+  const setV = (v: 'board' | 'list') => { setView(v); localStorage.setItem('pipe_view', v); };
+  const current = p.deals.find((d) => d.id === peek);
+
   return (
     <>
-      <section className="card">
-        <div className="row" style={{ flexWrap: 'wrap', gap: 24 }}>
-          {p.pipelines.length > 1 && (
-            <label className="small">Pipeline{' '}
-              <select value={p.pipelineId} onChange={(e) => onPick(e.target.value)}>
-                {p.pipelines.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.count})</option>)}
-              </select>
-            </label>
-          )}
-          <span><b style={{ fontSize: 28 }}>{open.length}</b> open deals</span>
-          {total > 0 && <span><b style={{ fontSize: 28 }}>{money(total)}</b> in open deals</span>}
-          <span className="muted small" style={{ marginLeft: 'auto' }}>From HubSpot at {new Date(p.fetchedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}</span>
-          <button className="btn ghost" onClick={onRefresh}>Refresh</button>
-          <a className="btn ghost" href={`https://app.hubspot.com/contacts/52372476/objects/0-3/views/all/board?pipeline=${p.pipelineId}`} target="_blank" rel="noreferrer">Open HubSpot</a>
+      <Toolbar>
+        <Seg label="View" value={view} onChange={setV} options={[['board', 'Board'], ['list', 'List']]} />
+        {p.pipelines.length > 1 && (
+          <select className="lx-select" value={p.pipelineId} onChange={(e) => onPick(e.target.value)} aria-label="Pipeline">
+            {p.pipelines.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.count})</option>)}
+          </select>
+        )}
+        <label className="lx-toggle"><input type="checkbox" checked={hideClosed} onChange={(e) => setHideClosed(e.target.checked)} /> Hide closed</label>
+        <span className="lx-stat"><b>{open.length}</b>&nbsp;open</span>
+        {total > 0 && <span className="lx-stat"><b>{money(total)}</b>&nbsp;open value</span>}
+        <span className="small muted">Live from HubSpot {new Date(p.fetchedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}</span>
+        <button className="lx-btn" onClick={onRefresh}>Refresh</button>
+        <a className="lx-btn" href={`https://app.hubspot.com/contacts/52372476/objects/0-3/views/all/board?pipeline=${p.pipelineId}`} target="_blank" rel="noreferrer">HubSpot ↗</a>
+      </Toolbar>
+
+      {view === 'board' ? (
+        <div className="rm-board lx-pipe" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(220px, 1fr))` }}>
+          {groups.map(({ s, deals }) => (
+            <section key={s.id} className="rm-col">
+              <header><b>{s.label}</b><span className="rm-count">{deals.length}</span></header>
+              {deals.map((d) => {
+                const i = flat.indexOf(d);
+                return (
+                  <a key={d.id} href={`/advisor/hubspot/${d.id}`} onClick={pick(d.id)} className={`rm-card ${i === cursor ? 'cur' : ''} ${peek === d.id ? 'sel' : ''}`}>
+                    <span className="rm-title">{d.name.replace(/: journey$/, '')}</span>
+                    <span className="rm-meta">
+                      {d.amount ? <span className="lx-stat">{money(d.amount)}</span> : null}
+                      {d.familyId && <span className="rm-tag t-family">In portal</span>}
+                      <span className="rm-date">{fmtDate(d.updated)}</span>
+                    </span>
+                  </a>
+                );
+              })}
+              {deals.length === 0 && <p className="rm-empty">No deals.</p>}
+            </section>
+          ))}
         </div>
-      </section>
-      <div className="scroll">
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${p.stages.length}, minmax(170px, 1fr))`, gap: 12, marginBottom: 24 }}>
-          {p.stages.map((s) => {
-            const ds = p.deals.filter((d) => d.stageId === s.id);
-            return (
-              <section key={s.id} className="card" style={{ margin: 0, padding: 12, minHeight: 120 }}>
-                <p className="lbl" style={{ display: 'flex', justifyContent: 'space-between' }}><span>{s.label}</span><span>{ds.length}</span></p>
-                {ds.map((d) => (
-                  <div key={d.id} style={{ borderTop: '1px solid var(--line, #E3DBCD)', padding: '8px 0' }}>
-                    <Link to={`/advisor/hubspot/${d.id}`}><b>{d.name.replace(/: journey$/, '')}</b></Link>
-                    <p className="small muted" style={{ margin: '2px 0' }}>
-                      {d.owner && <>{d.owner} · </>}{d.amount ? money(d.amount) + ' · ' : ''}updated {fmtDate(d.updated)} · <a href={d.url} target="_blank" rel="noreferrer">HubSpot ↗</a>
-                    </p>
-                    {d.familyId ? <Link className="small" to={`/advisor/families/${d.familyId}`}>Open in portal</Link> : <SendAccess deal={d} onDone={onRefresh} />}
-                  </div>
-                ))}
-              </section>
-            );
-          })}
+      ) : (
+        <div className="rm-list">
+          {groups.filter((g) => g.deals.length).map(({ s, deals }) => (
+            <section key={s.id} className="rm-group">
+              <header><b>{s.label}</b><span className="rm-count">{deals.length}</span>
+                {deals.some((d) => d.amount) && <span className="rm-sub">{money(deals.reduce((a, d) => a + (d.amount ?? 0), 0))}</span>}</header>
+              {deals.map((d) => {
+                const i = flat.indexOf(d);
+                return (
+                  <a key={d.id} data-i={i} href={`/advisor/hubspot/${d.id}`} onClick={pick(d.id)} onMouseMove={() => i !== cursor && setCursor(i)}
+                    className={`rm-row ${i === cursor ? 'cur' : ''} ${peek === d.id ? 'sel' : ''}`}>
+                    <span className="rm-title">{d.name.replace(/: journey$/, '')}</span>
+                    <span className="rm-meta">
+                      {d.familyId && <span className="rm-tag t-family">In portal</span>}
+                      {d.owner && <span className="small muted">{d.owner}</span>}
+                      {d.amount ? <span className="lx-stat">{money(d.amount)}</span> : null}
+                      <span className="rm-date">{fmtDate(d.updated)}</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </section>
+          ))}
         </div>
-      </div>
+      )}
       {!p.ownersShown && <p className="small muted">Deal owners are hidden: the portal’s HubSpot key does not have permission to read owner names.</p>}
+
+      {current && (
+        <Peek label={`Deal · ${p.stages.find((s) => s.id === current.stageId)?.label ?? ''}`} onClose={() => setPeek(null)} wide>
+          <div className="lx-actions">
+            <Link className="lx-btn" to={`/advisor/hubspot/${current.id}`}>Open full page</Link>
+            <a className="lx-btn" href={current.url} target="_blank" rel="noreferrer">HubSpot ↗</a>
+            {current.familyId ? <Link className="lx-btn primary" to={`/advisor/families/${current.familyId}`}>Open family</Link> : <SendAccess deal={current} onDone={onRefresh} />}
+          </div>
+          <DealBody dealId={current.id} />
+        </Peek>
+      )}
     </>
   );
 }

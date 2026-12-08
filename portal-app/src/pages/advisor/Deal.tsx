@@ -47,20 +47,28 @@ export default function Deal() {
   return <View d={d} onRefresh={() => setN(n + 1)} />;
 }
 
-function View({ d, onRefresh }: { d: DealDetail; onRefresh: () => void }) {
+/** The deal inside a side panel (Pipeline page). */
+export function DealBody({ dealId }: { dealId: string }) {
+  const [n, setN] = useState(0);
+  const { data: d, error } = useLoad(() => api.deal(dealId), [dealId, n]);
+  if (!d) return <Loading error={error} />;
+  return <View d={d} onRefresh={() => setN(n + 1)} panel />;
+}
+
+function View({ d, onRefresh, panel }: { d: DealDetail; onRefresh: () => void; panel?: boolean }) {
   const [kind, setKind] = useState('All');
   const kinds = ['All', ...new Set(d.activity.map((a) => a.kind))];
   const shown = d.activity.filter((a) => kind === 'All' || a.kind === kind);
   return (
     <>
-      <p><Link to="/advisor/hubspot">← Pipeline</Link></p>
+      {!panel && <p><Link to="/advisor/hubspot">← Pipeline</Link></p>}
       <PageHead label={`${d.pipeline} · ${d.stage}`} title={d.name.replace(/: journey$/, '')}>
         {d.amount ? <>{money(d.amount)} · </> : null}Live from HubSpot at {new Date(d.fetchedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}.{' '}
         <button className="link" onClick={onRefresh}>Refresh</button> · <a href={d.url} target="_blank" rel="noreferrer">Open in HubSpot ↗</a>
         {d.familyId && <> · <Link to={`/advisor/families/${d.familyId}`}>Open the family in the portal</Link></>}
       </PageHead>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: panel ? '1fr' : 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
         <section className="card" style={{ margin: 0 }}>
           <p className="lbl">Deal</p>
           <Fields fields={pick(d.fields, KEY)} />

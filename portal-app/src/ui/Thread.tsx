@@ -4,7 +4,7 @@ import { api } from '../data';
 import { useLoad } from './hooks';
 import { Initials, Loading } from './bits';
 
-export default function Thread({ familyId, privateTo, note }: { familyId: string; privateTo?: string; note?: string }) {
+export default function Thread({ familyId, privateTo, note, onSent }: { familyId: string; privateTo?: string; note?: string; onSent?: () => void }) {
   const me = useUser();
   const [body, setBody] = useState('');
   const { data, error, reload } = useLoad(async () => {
@@ -20,6 +20,7 @@ export default function Thread({ familyId, privateTo, note }: { familyId: string
     await api.sendMessage(familyId, body, privateTo);
     setBody('');
     reload();
+    onSent?.();
   }
 
   if (!data) return <Loading error={error} />;
