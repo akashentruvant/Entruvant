@@ -438,5 +438,30 @@ select t.eq('partners see no tasks', t.n('select * from tasks'), 0);
 select t.as_user('heath', 'aal1');
 select t.eq('no team tasks without two-step', t.n('select * from tasks'), 0);
 
+-- tasks follow the family's stage
+reset role;
+update families set stage = 'discovery' where id = '00000000-0000-0000-0000-00000000f001';
+set role authenticated;
+select t.as_user('bob');
+insert into tasks (family_id, title, created_by, stage) values
+ ('00000000-0000-0000-0000-00000000f001', 'Pack for the Cornerstone weekend', '00000000-0000-0000-0000-0000000000b0', 'cornerstone'),
+ ('00000000-0000-0000-0000-00000000f001', 'Read your Snapshot again', '00000000-0000-0000-0000-0000000000b0', 'snapshot');
+select t.eq('the advisor prepares a later stage''s task', t.n($$select * from tasks where stage = 'cornerstone' and title like 'Pack%'$$), 1);
+insert into task_comments (task_id, body) select id, 'Bring boots' from tasks where title like 'Pack%';
+select t.as_user('margaret');
+select t.eq('the family does not see a later stage''s task', t.n($$select * from tasks where title like 'Pack%'$$), 0);
+select t.eq('... or its comments', t.n($$select * from task_comments where body = 'Bring boots'$$), 0);
+select t.eq('... but sees an earlier stage''s task', t.n($$select * from tasks where title = 'Read your Snapshot again'$$), 1);
+select t.eq('... and cannot tick a later stage''s task', t.changed($$update tasks set status = 'done' where title like 'Pack%'$$), 0);
+select t.raises('... nor add one for a later stage', $$insert into tasks (family_id, title, created_by, assignee_id, stage) values ('00000000-0000-0000-0000-00000000f001', 'x', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', 'mantle')$$);
+select t.eq('... nor download it', (select count(*) from jsonb_array_elements(export_my_data() -> 'tasks') x where x ->> 'title' like 'Pack%'), 0);
+reset role;
+update families set stage = 'cornerstone' where id = '00000000-0000-0000-0000-00000000f001';
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('once the family reaches the stage, they see it', t.n($$select * from tasks where title like 'Pack%'$$), 1);
+reset role;
+update families set stage = 'discovery' where id = '00000000-0000-0000-0000-00000000f001';
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

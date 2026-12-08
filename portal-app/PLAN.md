@@ -84,6 +84,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B11 | What's new and Roadmap | **Done 8 Dec**: changelog and roadmap pages; the team sees everything, families and partners only what affects them, without dates. Update src/changelog.ts and src/roadmap.ts with every release |
 | B12 | Faster staff console | **Done 8 Dec**: compact lists with a side panel on Families, Tasks, Inbox and Pipeline; ⌘K command menu and g-shortcuts (src/ui/lin.tsx, src/ui/CommandMenu.tsx). Family side unchanged on purpose. Next: Roadmap timeline view, once owners and target months are confirmed |
 | B13 | Team tasks and the New task form | **Built 8 Dec**: tasks between staff and to families from one form; team-only visibility (migration 0013, 23 new database checks, 218 in all). No email notification yet: assignees see tasks on Tasks (Mine) and Today |
+| B13a | Tasks follow the stage | **Built 8 Dec**: families see a task only once they reach its stage (migration 0014, 7 more checks, 226 in all); stage names and blurbs from entruvant.com/journey |
 | B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen |
 
 ## Phase C: AI assistant (we build a prototype, TechVision tests it)

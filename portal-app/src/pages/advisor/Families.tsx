@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
-import { QUESTIONS, STAGES, stageIndex } from '../../content';
+import { QUESTIONS, STAGES } from '../../content';
 import type { Family, Task, User } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, StagePill, StageTrack } from '../../ui/bits';
@@ -101,7 +101,7 @@ export default function Families() {
       <div className="rm-list">
         {groups.map((g) => (
           <section key={g.s.id} className="rm-group">
-            <header><b>{g.s.name}</b><span className="rm-count">{g.rows.length}</span><span className="rm-sub">Stage {stageIndex(g.s.id) + 1}</span></header>
+            <header><b>{g.s.name}</b><span className="rm-count">{g.rows.length}</span><span className="rm-sub">{g.s.step}</span></header>
             {g.rows.map((r) => {
               const i = flat.indexOf(r);
               const open_ = r.tasks.filter((t) => !t.done);

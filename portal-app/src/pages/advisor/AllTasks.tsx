@@ -8,6 +8,7 @@ import { Drawer } from '../../ui/TaskBoard';
 import { Avatar, PriorityIcon, Seg, TaskIcon, Toolbar, typing, useListKeys } from '../../ui/lin';
 import { openNewTask, useTasksChanged, useTeam } from '../../ui/team';
 import { myFamiliesWithMembers } from './staff';
+import { STAGES, stageIndex } from '../../content';
 
 const day = (n = 0) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 type Show = 'mine' | 'open' | 'all';
@@ -91,6 +92,8 @@ export default function AllTasks() {
                     {t.checklist.length > 0 && <span className="lx-stat">☑ {t.checklist.filter((x) => x.done).length}/{t.checklist.length}</span>}
                     {t.commentCount > 0 && <span className="lx-stat">💬 {t.commentCount}</span>}
                     {t.visibility === 'team' && <span className="rm-tag t-team" title="Only the Entruvant team sees this">🔒 Team</span>}
+                    {t.visibility === 'family' && t.stage && (() => { const fs = data.families.find((x) => x.id === t.familyId)?.stage; return fs && stageIndex(t.stage!) > stageIndex(fs); })()
+                      && <span className="rm-tag" title="The family sees this when they reach that stage">⏳ {STAGES.find((s) => s.id === t.stage)?.name}</span>}
                     {t.familyId && <span className="rm-tag">{data.familyName(t.familyId)}</span>}
                     <Avatar name={owner(t)} />
                     <span className={`rm-date ${!t.done && t.due && t.due < day() ? 'lx-late-t' : ''}`}>{t.due ? fmtDate(t.due) : '—'}</span>

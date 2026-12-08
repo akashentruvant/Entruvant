@@ -453,3 +453,4 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;backg
   header.top .in{gap:8px}
   .searchbtn{width:40px;height:40px;border-radius:999px}
 }
+.nt-grid .nt-wide{grid-column:1/-1}

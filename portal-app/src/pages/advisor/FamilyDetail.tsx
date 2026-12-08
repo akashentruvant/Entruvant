@@ -61,7 +61,7 @@ export default function FamilyDetail() {
       {tab === 'people' && <People core={data} reload={reload} />}
       {tab === 'answers' && <Answers familyId={id} members={members} />}
       {tab === 'documents' && <Docs familyId={id} members={members} />}
-      {tab === 'tasks' && <Tasks familyId={id} members={members} />}
+      {tab === 'tasks' && <Tasks familyId={id} members={members} stage={data.family.stage} />}
       {tab === 'giving' && <GivingWorkspace familyId={id} />}
       {tab === 'academy' && <AcademyProgress familyId={id} members={members} />}
       {tab === 'messages' && <Messages familyId={id} members={members} />}
@@ -260,7 +260,7 @@ function PublishButton({ onPublish }: { onPublish: () => void }) {
   );
 }
 
-function Tasks({ familyId, members }: { familyId: string; members: User[] }) {
+function Tasks({ familyId, members, stage }: { familyId: string; members: User[]; stage: Stage }) {
   const me = useUser();
   const { data, error, reload } = useLoad(() => api.tasks(familyId), [familyId]);
   useTasksChanged(reload);
@@ -268,10 +268,10 @@ function Tasks({ familyId, members }: { familyId: string; members: User[] }) {
   return (
     <>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
-        <p className="muted small" style={{ margin: 0 }}>Each stage’s standard tasks are created automatically when you move the family on. Team-only tasks are marked 🔒 and never shown to the family.</p>
+        <p className="muted small" style={{ margin: 0 }}>Each stage’s standard tasks are created automatically when you move the family on. Team-only tasks (🔒) are never shown to the family, and tasks for a later stage stay hidden until the family reaches it.</p>
         <button className="lx-btn primary" onClick={() => openNewTask({ familyId })}>New task</button>
       </div>
-      <TaskBoard tasks={data} me={me} membersOf={() => members} onChange={reload} />
+      <TaskBoard tasks={data} me={me} membersOf={() => members} onChange={reload} familyStage={stage} />
     </>
   );
 }

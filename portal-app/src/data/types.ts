@@ -180,6 +180,8 @@ export interface NewTask {
   due?: string;
   priority?: TaskPriority;
   visibility: TaskVisibility;
+  /** The journey stage the task belongs to; the family sees it only once they reach that stage. Defaults to the current one. */
+  stage?: Stage;
 }
 
 export interface Introduction {

@@ -461,7 +461,9 @@ export class MockBackend implements PortalApi {
       if (t.familyId && this.getFamily(t.familyId).advisorId === u.id) return true;
       return !t.familyId || t.assigneeId === u.id || t.createdBy === u.id;
     }
-    return u.role === 'family' && (t.visibility ?? 'family') === 'family' && !!t.familyId && u.familyId === t.familyId;
+    // Families see a task only once they reach its stage (each stage is paid for before it begins).
+    return u.role === 'family' && (t.visibility ?? 'family') === 'family' && !!t.familyId && u.familyId === t.familyId
+      && (!t.stage || stageIndex(t.stage) <= stageIndex(this.getFamily(t.familyId).stage));
   }
 
   /** Same rules as the database: advisors manage; members work their own and whole-family tasks. */
@@ -961,7 +963,7 @@ export class MockBackend implements PortalApi {
     }
     const t: StoredTask = {
       id: id(), familyId: n.familyId || undefined, title: n.title.trim(), notes: n.notes?.trim() ?? '', assigneeId: n.assigneeId || undefined,
-      due: n.due || undefined, done: false, createdBy: u.id, stage: n.familyId ? this.getFamily(n.familyId).stage : undefined,
+      due: n.due || undefined, done: false, createdBy: u.id, stage: n.familyId ? n.stage ?? this.getFamily(n.familyId).stage : undefined,
       priority: n.priority ?? 'normal', visibility, position: Date.now(),
     };
     this.db.tasks.push(t);

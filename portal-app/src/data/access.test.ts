@@ -245,3 +245,21 @@ describe('team tasks', () => {
     expect((await api.allTasks()).map((t) => t.id)).toContain(a.id);
   });
 });
+
+describe('tasks follow the family’s stage', () => {
+  it('the family sees a later stage’s task only once they reach it', async () => {
+    await as('bob@entruvant.com');
+    const later = await api.createTask({ title: 'Pack for the Cornerstone weekend', familyId: 'f-lau', visibility: 'family', stage: 'cornerstone' });
+    const now = await api.createTask({ title: 'Read your Snapshot again', familyId: 'f-lau', visibility: 'family', stage: 'snapshot' });
+    await as('margaret@lau.family');
+    let seen = (await api.tasks('f-lau')).map((t) => t.id);
+    expect(seen).toContain(now.id);
+    expect(seen).not.toContain(later.id);
+    await expect(api.taskComments(later.id)).rejects.toThrow();
+    await as('bob@entruvant.com');
+    await api.setStage('f-lau', 'cornerstone');
+    await as('margaret@lau.family');
+    seen = (await api.tasks('f-lau')).map((t) => t.id);
+    expect(seen).toContain(later.id);
+  });
+});

@@ -3,14 +3,16 @@ import type { Stage } from './data/types';
 // Fixed programme content. Taken from the existing demo portal.
 
 // Order agreed on the TechVision initial call (8 Dec 2026).
-export const STAGES: { id: Stage; name: string; blurb: string }[] = [
-  { id: 'snapshot', name: 'Legacy Snapshot', blurb: 'Free. Fifteen questions and your ten areas, reflected back.' },
-  { id: 'discovery', name: 'Discovery', blurb: 'Private conversations with each member, ending in your foundational document.' },
-  { id: 'cornerstone', name: 'Cornerstone', blurb: 'An in-person gathering where the family aligns.' },
-  { id: 'blueprint', name: 'Family Blueprint', blurb: 'Your direction, roles, standards and priorities, written down.' },
-  { id: 'academy', name: 'Academy', blurb: 'Learning paths for each person, linked to the Blueprint.' },
-  { id: 'mantle', name: 'Mantle', blurb: 'The annual review: scorecard, revision and celebration.' },
-  { id: 'cadence', name: 'Cadence', blurb: 'Your rhythm of family meetings, at the pace you choose.' },
+// The Entruvant Journey, in entruvant.com's own words (entruvant.com/journey). Keep in step with the site.
+// Each stage is paid in full before it begins, so families see a stage's work only once they reach it.
+export const STAGES: { id: Stage; name: string; step: string; blurb: string }[] = [
+  { id: 'snapshot', name: 'Legacy Snapshot', step: 'Start here', blurb: 'Fifteen questions, about one hour, complimentary. A written Snapshot in your own words.' },
+  { id: 'discovery', name: 'Discovery', step: 'Stage 1', blurb: 'Confidential conversations: 100 questions across 10 areas of life. Your own Discovery Report.' },
+  { id: 'cornerstone', name: 'Cornerstone', step: 'Stage 2', blurb: 'A weekend of prayer, shared adventure and real work that brings your family together.' },
+  { id: 'blueprint', name: 'Blueprint', step: 'After Stage 2', blurb: 'Roughed out at Cornerstone, finalized within two weeks: roles, responsibilities and an action calendar.' },
+  { id: 'academy', name: 'Entruvant Academy', step: 'Stage 3', blurb: 'Every person growing into their role, month by month, around their Blueprint objectives.' },
+  { id: 'mantle', name: 'The Mantle', step: 'Stage 4', blurb: 'Where the year is celebrated, Blueprints are reviewed, and the next one begins.' },
+  { id: 'cadence', name: 'The Entruvant Cadence', step: 'Year two', blurb: 'An annual review that keeps your family connected and moves your Blueprint to its next version.' },
 ];
 
 // Default tasks created for a family when it enters a stage.

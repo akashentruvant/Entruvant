@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../data';
 import { useTeam } from './team';
-import { STAGES } from '../content';
+import { STAGES, stageIndex } from '../content';
 import { fmtDate, useLoad } from './hooks';
-import type { Task, TaskComment, TaskPriority, TaskStatus, User } from '../data/types';
+import type { Stage, Task, TaskComment, TaskPriority, TaskStatus, User } from '../data/types';
 
 // The shared task board (scoping document, Release 1): board and list, owners, due dates, priority,
 // checklists, comments and drag and drop. Used by families and advisors alike; the database decides
@@ -29,9 +29,11 @@ type Props = {
   /** Shown on cards when the board spans several families. */
   familyName?: (familyId?: string) => string;
   view?: 'board' | 'list';
+  /** The family's current stage: tasks for later stages are marked as hidden from the family. */
+  familyStage?: Stage;
 };
 
-export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, view: initial = 'board' }: Props) {
+export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, view: initial = 'board', familyStage }: Props) {
   const advisor = me.role === 'advisor';
   const [view, setView] = useState<'board' | 'list'>(initial);
   const [who, setWho] = useState<'all' | 'mine'>('all');
@@ -100,7 +102,7 @@ export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, 
                 onDrop={(e) => { e.preventDefault(); drop(c.id); }}>
                 <p className="lbl" style={{ display: 'flex', justifyContent: 'space-between' }}><span>{c.label}</span><span>{inCol(c.id).length}</span></p>
                 {inCol(c.id).map((t) => (
-                  <Card key={t.id} t={t} owner={nameOf(t)} family={familyName?.(t.familyId)} movable={canWork(t)}
+                  <Card key={t.id} t={t} owner={nameOf(t)} family={familyName?.(t.familyId)} movable={canWork(t)} ahead={advisor && !!familyStage && !!t.stage && stageIndex(t.stage) > stageIndex(familyStage)}
                     onOpen={() => setOpen(t.id)}
                     onDragStart={() => setDragging(t.id)} onDragEnd={() => { setDragging(undefined); setOver(undefined); }}
                     onDropBefore={() => drop(c.id, t)} />
@@ -159,8 +161,8 @@ function Priority({ p }: { p: TaskPriority }) {
   );
 }
 
-function Card({ t, owner, family, movable, onOpen, onDragStart, onDragEnd, onDropBefore }: {
-  t: Task; owner: string; family?: string; movable: boolean;
+function Card({ t, owner, family, movable, ahead, onOpen, onDragStart, onDragEnd, onDropBefore }: {
+  t: Task; owner: string; family?: string; movable: boolean; ahead?: boolean;
   onOpen: () => void; onDragStart: () => void; onDragEnd: () => void; onDropBefore: () => void;
 }) {
   const ticked = t.checklist.filter((i) => i.done).length;
@@ -173,6 +175,7 @@ function Card({ t, owner, family, movable, onOpen, onDragStart, onDragEnd, onDro
       </button>
       {family && <p className="small muted" style={{ margin: '2px 0 0' }}>{family}</p>}
       {t.visibility === 'team' && <p className="small" style={{ margin: '2px 0 0', color: 'var(--goldtx)', fontWeight: 600 }}>🔒 Team only</p>}
+      {ahead && t.visibility !== 'team' && <p className="small" style={{ margin: '2px 0 0', color: 'var(--mute)', fontWeight: 600 }}>⏳ Family sees this at {STAGES.find((s) => s.id === t.stage)?.name}</p>}
       <p className="small muted" style={{ margin: '4px 0 0', display: 'flex', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'center' }}>
         <span>{owner}</span>
         {t.due && <span style={overdue(t) ? LATE : undefined}>{overdue(t) ? 'overdue · ' : 'due '}{fmtDate(t.due)}</span>}

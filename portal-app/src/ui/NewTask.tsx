@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../data';
 import { useUser } from '../auth/AuthContext';
-import type { Family, TaskPriority, TaskVisibility, User } from '../data/types';
+import type { Family, Stage, TaskPriority, TaskVisibility, User } from '../data/types';
+import { STAGES, stageIndex } from '../content';
 import { Seg } from './lin';
 import { loadTeam, tasksChanged, type NewTaskPreset } from './team';
 import type { TeamMember } from '../data/types';
@@ -12,7 +13,7 @@ import type { TeamMember } from '../data/types';
 
 const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
-const EMPTY = { title: '', notes: '', familyId: '', assigneeId: '', due: '', priority: 'normal' as TaskPriority, visibility: 'team' as TaskVisibility };
+const EMPTY = { title: '', notes: '', familyId: '', assigneeId: '', due: '', priority: 'normal' as TaskPriority, visibility: 'team' as TaskVisibility, stage: '' as Stage | '' };
 
 export default function NewTask() {
   const me = useUser();
@@ -69,18 +70,22 @@ export default function NewTask() {
     if (f.familyId && !f.assigneeId && visibility === 'team') { setErr('Choose who it is for, or let the family see it.'); return; }
     setBusy(true); setErr('');
     try {
-      const t = await api.createTask({ title: f.title, notes: f.notes, familyId: f.familyId || undefined, assigneeId: f.assigneeId || undefined, due: f.due || undefined, priority: f.priority, visibility });
+      const t = await api.createTask({ title: f.title, notes: f.notes, familyId: f.familyId || undefined, assigneeId: f.assigneeId || undefined, due: f.due || undefined, priority: f.priority, visibility, stage: f.stage || undefined });
       tasksChanged();
       if (more) { setF({ ...f, title: '', notes: '' }); setMade(`Created “${t.title}”.`); title.current?.focus(); }
       else setOpen(false);
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
 
+  const current = families.find((x) => x.id === f.familyId)?.stage;
+  const later = !!current && !!f.stage && stageIndex(f.stage) > stageIndex(current);
   const who = f.assigneeId === me.id ? 'you' : team.find((m) => m.id === f.assigneeId)?.name ?? members.find((m) => m.id === f.assigneeId)?.name;
   const fam = families.find((x) => x.id === f.familyId)?.name;
   const summary = !f.familyId
     ? `${who ? `For ${who}` : 'Nobody yet'} · team only`
-    : visibility === 'team' ? `For ${who ?? '…'} · about ${fam} · the family won’t see it` : `For ${who ?? `the whole family`} · ${fam} can see it`;
+    : visibility === 'team' ? `For ${who ?? '…'} · about ${fam} · the family won’t see it`
+    : later ? `For ${who ?? 'the whole family'} · ${fam} will see it when they reach ${STAGES.find((s) => s.id === f.stage)?.name}`
+    : `For ${who ?? 'the whole family'} · ${fam} can see it`;
 
   return (
     <div className="cmdk-scrim" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
@@ -92,7 +97,7 @@ export default function NewTask() {
 
         <div className="nt-grid">
           <label>About
-            <select value={f.familyId} onChange={(e) => setF({ ...f, familyId: e.target.value, assigneeId: team.some((m) => m.id === f.assigneeId) ? f.assigneeId : '', visibility: e.target.value ? (toColleague ? 'team' : 'family') : 'team' })}>
+            <select value={f.familyId} onChange={(e) => setF({ ...f, stage: '', familyId: e.target.value, assigneeId: team.some((m) => m.id === f.assigneeId) ? f.assigneeId : '', visibility: e.target.value ? (toColleague ? 'team' : 'family') : 'team' })}>
               <option value="">No family (team task)</option>
               {families.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
@@ -110,6 +115,15 @@ export default function NewTask() {
           <div className="nt-field"><span>Priority</span>
             <Seg label="Priority" value={f.priority} onChange={(p) => setF({ ...f, priority: p })} options={[['high', 'High'], ['normal', 'Normal'], ['low', 'Low']]} />
           </div>
+          {f.familyId && current && (
+            <label className="nt-wide">Stage
+              <select value={f.stage || current} onChange={(e) => setF({ ...f, stage: e.target.value === current ? '' : (e.target.value as Stage) })}>
+                {STAGES.map((s) => (
+                  <option key={s.id} value={s.id}>{s.step} · {s.name}{s.id === current ? ' (current)' : stageIndex(s.id) > stageIndex(current) ? ' (hidden until they reach it)' : ''}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <div className="nt-chips" aria-label="Quick due dates">
           {[['Today', day(0)], ['Tomorrow', day(1)], ['Next Monday', nextMonday()], ['In 2 weeks', day(14)]].map(([l, d]) => (
@@ -130,7 +144,7 @@ export default function NewTask() {
           <label className="nt-more"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} /> Create more</label>
           <button className="lx-btn primary" disabled={!f.title.trim() || busy}>{busy ? 'Creating…' : 'Create task'} <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}↵</kbd></button>
         </div>
-        {toFamily && visibility === 'family' && <p className="nt-note">The family will see this on their Tasks page.</p>}
+        {toFamily && visibility === 'family' && !later && <p className="nt-note">The family will see this on their Tasks page.</p>}
       </form>
     </div>
   );

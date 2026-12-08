@@ -736,7 +736,7 @@ export class SupabaseBackend implements PortalApi {
   async createTask(t: NewTask): Promise<Task> {
     const u = this.role('advisor');
     if (!t.title.trim()) throw new Error('Give the task a title.');
-    const stage = t.familyId ? (await this.family(t.familyId)).stage : null;
+    const stage = t.familyId ? t.stage ?? (await this.family(t.familyId)).stage : null;
     const row = {
       family_id: t.familyId || null, title: t.title.trim(), notes: t.notes?.trim() ?? '', assignee_id: t.assigneeId || null, due: t.due || null,
       created_by: u.id, stage, priority: t.priority ?? 'normal', visibility: t.familyId ? t.visibility : 'team',

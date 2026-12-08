@@ -25,6 +25,9 @@ export const CHANGELOG: Release[] = [
       { audience: 'team', text: 'New task, from the + button top right, from ⌘K, or press c on Tasks: one form to give a task to a colleague, to someone in a family, or to the whole family, with details, a due date and a priority.' },
       { audience: 'team', text: 'Team-only tasks (🔒): about a family, but never shown to them, with comments kept inside the team. A task with no family is always team-only. A colleague you give a task to sees that task and the family’s name, nothing else of the family.' },
       { audience: 'team', text: 'Tasks page: “Mine” shows what is on your plate, and a filter for team tasks.' },
+      { audience: 'team', text: 'Families see a task only once they reach its stage: each stage is paid for before it begins. Prepare a later stage’s tasks in advance from New task (Stage); they show ⏳ until the family gets there.' },
+      { audience: 'team', text: 'Stage names and descriptions now match entruvant.com: Legacy Snapshot (start here), 1 Discovery, 2 Cornerstone, Blueprint, 3 Academy, 4 The Mantle, and the Cadence from year two.' },
+      { audience: 'family', text: 'Your journey now uses the same words as entruvant.com, and your tasks show only the stage you are in and the ones before it.' },
     ],
   },
   {
