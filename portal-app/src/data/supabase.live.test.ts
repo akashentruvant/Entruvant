@@ -60,6 +60,8 @@ async function as(key: string) {
 
 describe.skipIf(!run)('live database privacy', () => {
   beforeAll(async () => {
+    // Run only through scripts/test-live.sh, which pauses the HubSpot sync for the whole run.
+    if (process.env.LIVE_SYNC_PAUSED !== '1') throw new Error('Run the live tests with scripts/test-live.sh: it pauses the HubSpot sync first.');
     admin = createClient(URL_!, SERVICE!, { auth: { persistSession: false } });
     await user('advA', { name: `Advisor A ${tag}`, role: 'advisor' });
     await user('advB', { name: `Advisor B ${tag}`, role: 'advisor' });
@@ -67,8 +69,8 @@ describe.skipIf(!run)('live database privacy', () => {
     ids.partner = partner.id;
     const cohort = (await admin.from('cohorts').insert({ partner_id: partner.id, name: `Cohort ${tag}`, season: 'Test', seats: 10 }).select().single()).data!;
     ids.cohort = cohort.id;
-    const fx = (await admin.from('families').insert({ name: `Family X ${tag}`, advisor_id: ids.advA, partner_id: partner.id, cohort_id: cohort.id }).select().single()).data!;
-    const fy = (await admin.from('families').insert({ name: `Family Y ${tag}`, advisor_id: ids.advB }).select().single()).data!;
+    const fx = (await admin.from('families').insert({ name: `TEST Family X ${tag}`, advisor_id: ids.advA, partner_id: partner.id, cohort_id: cohort.id }).select().single()).data!;
+    const fy = (await admin.from('families').insert({ name: `TEST Family Y ${tag}`, advisor_id: ids.advB }).select().single()).data!;
     ids.fx = fx.id;
     ids.fy = fy.id;
     await user('m1', { name: `Member One ${tag}`, role: 'family', family_id: fx.id });
@@ -296,7 +298,7 @@ describe.skipIf(!run)('live database privacy', () => {
     const fams = await p.partnerFamilies();
     expect(fams).toHaveLength(1);
     expect(Object.keys(fams[0]).sort()).toEqual(['familyName', 'since', 'stage']);
-    const intro = await p.submitIntroduction({ familyName: `Intro ${tag}`, contactName: 'C', contactEmail: mail('c'), note: '', cohortId: ids.cohort });
+    const intro = await p.submitIntroduction({ familyName: `TEST Intro ${tag}`, contactName: 'C', contactEmail: mail('c'), note: '', cohortId: ids.cohort });
     expect(intro.status).toBe('received');
   });
 
