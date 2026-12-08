@@ -1,6 +1,6 @@
 # Entruvant portal: build plan
 
-Last updated 8 December 2026. Owner: Akash Thakrar.
+Last updated 8 December 2026 (dates re-estimated after two build sessions). Owner: Akash Thakrar.
 Source of scope: *Entruvant Platform Scoping Document* (14 pages).
 
 **Who builds what (decided 8 Dec 2026).** Entruvant builds as much as possible in-house. TechVision is
@@ -8,13 +8,39 @@ engaged for a fixed list of finishing and security work (Phase E), priced separa
 penetration test priced on its own. The scoping document's "What exists today" section must be
 updated before it goes to TechVision, so they price the gap and not a rebuild.
 
+## Realistic dates (re-estimated 8 Dec 2026)
+
+Two sessions delivered Phase A, B1, B2, the staff console, team tasks and F1: roughly what the original
+plan gave to January and February. So build dates below are pulled in hard. What is now slow is not
+code: TechVision's review (E), Bob's Academy content (B3), the team agreeing the Giving path (B2.8–B2.10),
+people actually using it, and the break from 24 Dec to 2 Jan. Those dates move much less.
+
+Confidence: **High** = only our build; **Medium** = needs a decision or content from the team;
+**Low** = depends on someone outside Entruvant.
+
+| When | What | Confidence |
+|---|---|---|
+| 9–12 Dec | A7 test database; B6 notifications (task and message alerts, notification centre) | High |
+| 15–19 Dec | B4 documents (versions, folders, PDF, incl. B2.6); B5 ten areas over time; B7 calendar files; B8 admin console | High |
+| 15–19 Dec | Team using it daily: every staff member signed in with two-step, real tasks and pipeline | Medium |
+| 22–23 Dec | B10 our own WCAG 2.1 AA pass, home-screen install; scoping document updated and sent to TechVision | High / Medium |
+| 24 Dec–2 Jan | Break. Nothing planned | – |
+| 5–9 Jan | F2 write to HubSpot from the portal; B2.8–B2.10 Giving journey, if the path is agreed by then | High / Medium |
+| 5–16 Jan | B3 Academy platform (video, notes, checks, booking, certificates); content as Bob delivers it | High (platform) / Medium (content) |
+| 12–23 Jan | C1–C3 AI assistant prototype | High (build) / Low (provider terms) |
+| 19–30 Jan | D1 partner portal, in time for CEF follow-up after 9 Jan | Medium |
+| mid-Jan–end Feb | E TechVision: quote, penetration test, fixes (criticals 7 days, highs 30) | Low |
+| Feb | D2 charity portal; F3–F4 own records and relationship views | Medium |
+| early March | **First real family signs in**, once E1 criticals and highs are fixed and E5 backups are on | Low |
+| March | D3 community, D4 insights; F5 HubSpot cut-over decision | Medium |
+
 ## Done
 
 | Area | What exists | Proof |
 |---|---|---|
 | Demo portal | Every family, advisor and partner screen, on invented data | entruvant-portal.pages.dev |
-| Live database | Supabase, Canada region (ca-central-1), row-level security on every table | 79 database checks |
-| Sign-in | Invitation only, no public sign-up; one-time codes; advisor sends invitations from the console | 13 live checks |
+| Live database | Supabase, Canada region (ca-central-1), row-level security on every table | 226 database checks |
+| Sign-in | Invitation only, no public sign-up; one-time codes; advisor sends invitations from the console | 19 live checks |
 | Privacy | Families never see each other; private member–advisor threads; drafts hidden until published | Live checks |
 | Answer sharing | Three levels per answer: only me / me and my advisor / my family and advisor. "Only me" hidden from advisors in the database | Live checks |
 | Access log | Advisor reads of answers, document views, uploads, publishing, invitations, stage changes, sign-ins. Families see who viewed their information. Nobody can edit or forge it | Live checks |
@@ -24,7 +50,7 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | Staff console | Today page per role (Akash Ops & Tech, Lawrence Giving, Heath Sales & Relationships, Bob Delivery; roles choose the home page, not access), Inbox across families, Tasks across families, Team page with two-step status | Live 8 Dec |
 | Hosting | Cloudflare Pages, auto-deploys from GitHub; entruvant.com DNS on Cloudflare | Live |
 
-## Phase A: staff can use it (we build, by 19 Dec)
+## Phase A: staff can use it (we build; finish by 12 Dec)
 
 | # | Work | Who |
 |---|---|---|
@@ -33,12 +59,12 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | A3 | Password reset (emailed one-hour link, signs out every session, logged) | **Done 8 Dec** |
 | A4 | Two-step verification (authenticator app; required for staff, offered to everyone; enforced by the database) | **Done 8 Dec** |
 | A5 | Google and Microsoft sign-in, matched to the invited email | **Parked** (8 Dec) |
-| A6 | portal.entruvant.com | You add 1 record; Claude configures |
-| A7 | Separate test database, so tests never touch live | Claude |
+| A6 | portal.entruvant.com | **Done 8 Dec** |
+| A7 | Separate test database, so tests never touch live | Claude, by 12 Dec |
 | A8 | Download my information; deletion requests to the advisor; deletion script that keeps the 7-year access log | **Done 8 Dec** |
-| A9 | Repository moved to an Entruvant GitHub organisation | You, 5 minutes |
+| A9 | Repository moved to an Entruvant GitHub organisation | You, 5 minutes, by 12 Dec |
 
-## Phase B: Release 1 modules (we build, 4 Jan to 13 Feb)
+## Phase B: Release 1 modules (we build; was 4 Jan–13 Feb, now 9 Dec–16 Jan)
 
 Each module is broken into sub-tasks. B1 was started early (8 Dec).
 
@@ -66,28 +92,28 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B2.5 | Giving console and Today's Giving tab for Lawrence | **Done 8 Dec** |
 | B2.6 | PDF of the final strategy | With B4 (documents, PDF download) |
 | B2.7 | Email alerts when a draft is shared or a report is ready | With B6 (notifications) |
-| B2.8 | Giving journey inside the family's journey (from Lawrence's critical path, 8 Dec): a Giving strand at each stage (Overview, Discovery 1 principal, Discovery 2 other generations, Cornerstone presentation, Blueprint strategy, Cadence check-ins, Mantle) with stage tasks for Lawrence | Proposed, after the team agrees the path |
-| B2.9 | Giving Discovery questions per member, with the existing sharing levels; summaries sent back for corrections; "no attribution" option for the Cornerstone presentation | Proposed |
-| B2.10 | Cadence: the family's giving self-checklist, rated each quarter or half-year, shown over time | Proposed |
+| B2.8 | Giving journey inside the family's journey (from Lawrence's critical path, 8 Dec): a Giving strand at each stage (Overview, Discovery 1 principal, Discovery 2 other generations, Cornerstone presentation, Blueprint strategy, Cadence check-ins, Mantle) with stage tasks for Lawrence | Proposed; build 5–9 Jan if the path is agreed by 2 Jan |
+| B2.9 | Giving Discovery questions per member, with the existing sharing levels; summaries sent back for corrections; "no attribution" option for the Cornerstone presentation | Proposed; with B2.8 |
+| B2.10 | Cadence: the family's giving self-checklist, rated each quarter or half-year, shown over time | Proposed; with B2.8 |
 
 ### Other Release 1 modules (to be broken down the same way before each starts)
 
-| # | Module | Missing today |
+| # | Module | Missing today / target |
 |---|---|---|
-| B3 | Academy | Private video hosting, notes, knowledge checks, live session booking, certificates |
-| B4 | Documents | Versions, folders, PDF download |
-| B5 | Ten areas | Today vs in a year shown over time; answers save as you type |
-| B6 | Notifications | Notification centre and email alerts (no private content in emails) |
-| B7 | Calendar | Calendar files for sessions and gatherings |
-| B8 | Admin console | Create families and members, manage partners and charities, full audit log view |
+| B3 | Academy | Private video hosting, notes, knowledge checks, live session booking, certificates. Platform 5–16 Jan; content depends on Bob |
+| B4 | Documents | Versions, folders, PDF download. 15–17 Dec |
+| B5 | Ten areas | Today vs in a year shown over time; answers save as you type. 18 Dec |
+| B6 | Notifications | Notification centre and email alerts (no private content in emails). 9–12 Dec: first, because team tasks have no alerts yet |
+| B7 | Calendar | Calendar files for sessions and gatherings. 18 Dec |
+| B8 | Admin console | Create families and members, manage partners and charities, full audit log view. 19 Dec |
 | B9 | Home | **Staff side done 8 Dec**: Today page per role (Delivery, Sales, Giving, Ops), Inbox, Team. Family home: week at a glance (chat-first layout ready for C1) |
 | B11 | What's new and Roadmap | **Done 8 Dec**: changelog and roadmap pages; the team sees everything, families and partners only what affects them, without dates. Update src/changelog.ts and src/roadmap.ts with every release |
 | B12 | Faster staff console | **Done 8 Dec**: compact lists with a side panel on Families, Tasks, Inbox and Pipeline; ⌘K command menu and g-shortcuts (src/ui/lin.tsx, src/ui/CommandMenu.tsx). Family side unchanged on purpose. Next: Roadmap timeline view, once owners and target months are confirmed |
 | B13 | Team tasks and the New task form | **Built 8 Dec**: tasks between staff and to families from one form; team-only visibility (migration 0013, 23 new database checks, 218 in all). No email notification yet: assignees see tasks on Tasks (Mine) and Today |
 | B13a | Tasks follow the stage | **Built 8 Dec**: families see a task only once they reach its stage (migration 0014, 7 more checks, 226 in all); stage names and blurbs from entruvant.com/journey |
-| B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen |
+| B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen. 22–23 Dec |
 
-## Phase C: AI assistant (we build a prototype, TechVision tests it)
+## Phase C: AI assistant (we build a prototype 12–23 Jan, TechVision tests it)
 
 | # | Work |
 |---|---|
@@ -95,16 +121,16 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | C2 | Provider with no training and no retention on our data; terms named in the subprocessor register |
 | C3 | Every answer logged; defences against instructions hidden in documents and messages |
 
-## Phase D: Release 2 (we build, March onward)
+## Phase D: Release 2 (we build; was March onward, now from 19 Jan)
 
 | # | Module |
 |---|---|
-| D1 | Partner portal: opportunity, cohorts, joint plan, impact, agreement outline, co-branded documents |
-| D2 | Charity portal: gifts and pledges, volunteer rota, due diligence documents, updates to donors; families choose whether to be named |
-| D3 | Community: moderated forum, groups, family-only posts, gatherings |
-| D4 | Insights and specialists: website articles in the portal, vetted specialist directory |
+| D1 | Partner portal: opportunity, cohorts, joint plan, impact, agreement outline, co-branded documents. 19–30 Jan |
+| D2 | Charity portal: gifts and pledges, volunteer rota, due diligence documents, updates to donors; families choose whether to be named. February |
+| D3 | Community: moderated forum, groups, family-only posts, gatherings. March; needs a moderation policy and someone to moderate first |
+| D4 | Insights and specialists: website articles in the portal, vetted specialist directory. March |
 
-## Phase F: our own CRM (scoping only; decide by end of March)
+## Phase F: our own CRM (F2 in January; decide F5 by end of March)
 
 **The honest position.** HubSpot today does four jobs: records (people, organisations, deals), pipeline
 stages, activity logging (notes, calls, meetings, tasks) and email (inbox sync, logging, sequences). The
@@ -115,17 +141,17 @@ replace HubSpot in steps, and only for as long as each step pays for itself.
 | # | Step | What it means | Size |
 |---|---|---|---|
 | F1 | Read everything in the portal | Pipeline board and deal page, live from HubSpot | **Done 8 Dec** |
-| F2 | Write from the portal | Move a deal's stage, add a note, log a call or meeting, create a task, edit key fields: saved to HubSpot, so HubSpot stays the record | 1–2 weeks |
-| F3 | Our own records, mirrored | People, organisations and deals in our database (Canada), synced both ways with HubSpot; portal search across families, partners, charities and prospects; owner per role (Sales, Delivery, Giving, Ops) | 3–4 weeks |
-| F4 | Relationship views HubSpot cannot give | One timeline per family joining CRM activity with the portal journey (stage, sessions, tasks, giving), partner and charity relationships, introductions by source, cohort reporting for partners | 2–3 weeks |
-| F5 | Cut-over decision | If F2–F4 cover daily work: drop to HubSpot's free tier or keep it only for email; export and archive the rest | decision |
-| F6 | Email (only if F5 says so) | Gmail/Outlook sync, logging and templates; sequences last, if ever | 6+ weeks |
+| F2 | Write from the portal | Move a deal's stage, add a note, log a call or meeting, create a task, edit key fields: saved to HubSpot, so HubSpot stays the record | 3–5 days, 5–9 Jan |
+| F3 | Our own records, mirrored | People, organisations and deals in our database (Canada), synced both ways with HubSpot; portal search across families, partners, charities and prospects; owner per role (Sales, Delivery, Giving, Ops) | about 1.5 weeks, February |
+| F4 | Relationship views HubSpot cannot give | One timeline per family joining CRM activity with the portal journey (stage, sessions, tasks, giving), partner and charity relationships, introductions by source, cohort reporting for partners | about 1 week, February |
+| F5 | Cut-over decision | If F2–F4 cover daily work: drop to HubSpot's free tier or keep it only for email; export and archive the rest | decision, March |
+| F6 | Email (only if F5 says so) | Gmail/Outlook sync, logging and templates; sequences last, if ever | 6+ weeks: deliverability, not code, is the risk |
 
 Rules that carry over: prospects' data stays separate from family journey content; nothing a family
 writes goes into the CRM side; every read of a record is in the access log; partners see only their
 own introductions. Decide F3 onward after Release 1 ships, with costs from TechVision for the review.
 
-## Phase E: TechVision (finishing and security, before any real family signs in)
+## Phase E: TechVision (finishing and security, before any real family signs in; realistic: mid-January to end of February)
 
 | # | Work | Evidence the scoping document asks for |
 |---|---|---|
@@ -149,12 +175,12 @@ TechVision works on the test database. No standing access to live family data.
 | Item | By |
 |---|---|
 | HubSpot: turn on two-step sign-in; review seats | 16 Dec |
-| Resend records in Cloudflare (A2) | when ready |
-| Move repository to a GitHub organisation (A9) | 19 Dec |
+| Resend records in Cloudflare (A2) | **Done**: portal@entruvant.com sends (Heath's invitation, 8 Dec) |
+| Move repository to a GitHub organisation (A9) | 12 Dec |
 | Delete branch claude/portal-phase1 and the unused Cloudflare tokens | any time |
-| Bob's fifteen questions; first Academy course | 19 Dec |
-| Update the scoping document and send to TechVision | after Phase A |
-| Supabase Pro ($25/month) | before first real family |
+| Bob's fifteen questions; first Academy course | 19 Dec (B3 needs the course by 16 Jan) |
+| Update the scoping document and send to TechVision | 23 Dec (they cannot start before January anyway) |
+| Supabase Pro ($25/month) | before first real family (early March) |
 | CEF Scotland date | 9 Jan |
 
 ## Data residency, honestly
