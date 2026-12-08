@@ -263,3 +263,26 @@ describe('tasks follow the family’s stage', () => {
     expect(seen).toContain(later.id);
   });
 });
+
+describe('family usage', () => {
+  it('records a family member’s sections, for them and their advisor only', async () => {
+    await as('margaret@lau.family');
+    const before = (await api.usage()).length;
+    await api.logUsage('tasks');
+    await api.logUsage('tasks');
+    const mine = await api.usage();
+    expect(mine.length).toBe(before + 1);
+    expect(mine.every((e) => e.userId === 'u-margaret')).toBe(true);
+    await as('david@lau.family');
+    expect((await api.usage()).some((e) => e.userId === 'u-margaret')).toBe(false);
+    await as('bob@entruvant.com');
+    await api.logUsage('home');
+    const fam = await api.usage('f-lau');
+    expect(fam.some((e) => e.userId === 'u-margaret' && e.area === 'tasks')).toBe(true);
+    expect(fam.some((e) => e.userId === 'u-bob')).toBe(false);
+    await as('heath@entruvant.com');
+    expect(await api.usage('f-lau')).toEqual([]);
+    await as('cef@partners.entruvant.com');
+    await expect(api.usage('f-lau')).rejects.toThrow();
+  });
+});

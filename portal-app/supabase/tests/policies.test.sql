@@ -463,5 +463,32 @@ select t.eq('once the family reaches the stage, they see it', t.n($$select * fro
 reset role;
 update families set stage = 'discovery' where id = '00000000-0000-0000-0000-00000000f001';
 
+-- family usage
+set role authenticated;
+select t.as_user('margaret');
+select log_usage('sign_in'); select log_usage('tasks'); select log_usage('tasks'); select log_usage('giving');
+select t.eq('a family member''s sign-in and sections are recorded', t.n($$select * from usage_events where user_id = auth.uid()$$), 3);
+select t.eq('... the same section twice in ten minutes counts once', t.n($$select * from usage_events where user_id = auth.uid() and area = 'tasks'$$), 1);
+select log_usage('anything-else');
+select t.eq('... only known sections are accepted', t.n($$select * from usage_events where area not in ('sign_in','tasks','giving')$$), 0);
+select t.raises('... nobody can write rows directly', $$insert into usage_events (user_id, family_id, area) values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001', 'home')$$);
+select t.raises('... nor change them', $$update usage_events set area = 'home'$$);
+select t.raises('... nor delete them', $$delete from usage_events$$);
+select t.eq('... and it is in her download', jsonb_array_length(export_my_data() -> 'my_portal_use'), 3);
+select t.as_user('david');
+select t.eq('another member of the same family does not see Margaret''s activity', t.n('select * from usage_events'), 0);
+select t.as_user('bob');
+select t.eq('the family''s advisor sees it', t.n($$select * from usage_events where family_id = '00000000-0000-0000-0000-00000000f001'$$), 3);
+select log_usage('home');
+select t.eq('... and staff are not tracked', t.n($$select * from usage_events where user_id = auth.uid()$$), 0);
+select t.as_user('bob', 'aal1');
+select t.eq('... not without two-step', t.n('select * from usage_events'), 0);
+select t.as_user('heath');
+select t.eq('another family''s advisor does not see it', t.n('select * from usage_events'), 0);
+select t.as_user('peter');
+select t.eq('another family does not see it', t.n('select * from usage_events'), 0);
+select t.as_user('cef');
+select t.eq('partners do not see it', t.n('select * from usage_events'), 0);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

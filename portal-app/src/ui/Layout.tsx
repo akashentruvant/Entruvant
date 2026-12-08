@@ -4,6 +4,7 @@ import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
 import { hasNewChanges } from '../pages/Updates';
 import { ShareBar, WheelNav } from './motion';
+import { useUsageLog } from './usage';
 import CommandMenu, { openCommandMenu } from './CommandMenu';
 import NewTask from './NewTask';
 import { openNewTask } from './team';
@@ -62,6 +63,7 @@ export default function Layout() {
   const nav = useNavigate();
   const loc = useLocation();
   const [menu, setMenu] = useState(false);
+  useUsageLog(user);
   const [fresh, setFresh] = useState(() => hasNewChanges(user.role));
   useEffect(() => {
     const f = () => setFresh(hasNewChanges(user.role));

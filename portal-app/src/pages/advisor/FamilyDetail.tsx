@@ -1,4 +1,5 @@
 import { Status } from '../../ui/motion';
+import { FamilyUsage } from '../../ui/usage';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
@@ -14,9 +15,9 @@ import Thread from '../../ui/Thread';
 import GivingWorkspace from './Giving';
 import { openNewTask, useTasksChanged } from '../../ui/team';
 
-type Tab = 'people' | 'answers' | 'documents' | 'tasks' | 'giving' | 'academy' | 'messages' | 'activity';
+type Tab = 'people' | 'usage' | 'answers' | 'documents' | 'tasks' | 'giving' | 'academy' | 'messages' | 'activity';
 const TABS: [Tab, string][] = [
-  ['people', 'People'], ['answers', 'Answers'], ['documents', 'Documents'], ['tasks', 'Tasks'], ['giving', 'Giving'],
+  ['people', 'People'], ['usage', 'Usage'], ['answers', 'Answers'], ['documents', 'Documents'], ['tasks', 'Tasks'], ['giving', 'Giving'],
   ['academy', 'Academy'], ['messages', 'Messages'], ['activity', 'Activity'],
 ];
 
@@ -60,6 +61,7 @@ export default function FamilyDetail() {
         ))}
       </div>
       {tab === 'people' && <People core={data} reload={reload} />}
+      {tab === 'usage' && <Usage familyId={id} members={members} />}
       {tab === 'answers' && <Answers familyId={id} members={members} />}
       {tab === 'documents' && <Docs familyId={id} members={members} />}
       {tab === 'tasks' && <Tasks familyId={id} members={members} stage={data.family.stage} />}
@@ -336,6 +338,17 @@ function Messages({ familyId, members }: { familyId: string; members: User[] }) 
         privateTo={thread || undefined}
         note={thread ? `Private between you and ${members.find((m) => m.id === thread)?.name}. Nobody else in the family sees this.` : 'The whole family reads this thread.'}
       />
+    </>
+  );
+}
+
+function Usage({ familyId, members }: { familyId: string; members: User[] }) {
+  const { data, error } = useLoad(() => api.usage(familyId), [familyId]);
+  if (!data) return <Loading error={error} />;
+  return (
+    <>
+      <p className="muted small" style={{ margin: 0 }}>When each person opens the portal and which sections they use. Only the section and the time are kept, never what they typed or read, for 12 months. The family is told this on their Security page.</p>
+      <FamilyUsage events={data} members={members} />
     </>
   );
 }

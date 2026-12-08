@@ -35,6 +35,8 @@ import type {
   Pipeline,
   AccessPreview,
   DealDetail,
+  UsageArea,
+  UsageEvent,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
@@ -68,6 +70,7 @@ export interface DB {
   lessons: Lesson[];
   progress: LessonProgress[];
   audit: AuditEvent[];
+  usage?: UsageEvent[];
   outbox: OutboxEvent[];
   givingStrategies?: Omit<GivingStrategy, 'areas'>[];
   givingAreas?: GivingArea[];
@@ -91,7 +94,7 @@ export const browserKV = (store: Storage): KV => ({
   set: (k, v) => (v === null ? store.removeItem(k) : store.setItem(k, v)),
 });
 
-const DB_KEY = 'entruvant_mock_db_v4';
+const DB_KEY = 'entruvant_mock_db_v5';
 const SESSION_KEY = 'entruvant_mock_session_v1';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -791,6 +794,24 @@ export class MockBackend implements PortalApi {
       (u.role === 'advisor' && me.familyId && [this.getFamily(me.familyId).advisorId, this.getFamily(me.familyId).givingAdvisorId].includes(u.id));
     if (!sharesFamily) throw new AccessDenied();
     return u.name;
+  }
+
+  async logUsage(area: UsageArea): Promise<void> {
+    let u: User;
+    try { u = this.me(); } catch { return; }
+    if (u.role !== 'family' || !u.familyId) return;
+    const list = (this.db.usage ??= []);
+    if (area !== 'sign_in' && list.some((e) => e.userId === u.id && e.area === area && Date.now() - Date.parse(e.at) < 600000)) return;
+    list.push({ id: id(), userId: u.id, familyId: u.familyId, area, at: nowIso() });
+    this.persist();
+  }
+
+  async usage(familyId?: string): Promise<UsageEvent[]> {
+    const u = this.requireRole('family', 'advisor');
+    const list = this.db.usage ?? [];
+    const mine = u.role === 'family' ? list.filter((e) => e.userId === u.id)
+      : list.filter((e) => e.familyId === familyId && this.getFamily(e.familyId).advisorId === u.id);
+    return clone([...mine].sort((a, b) => b.at.localeCompare(a.at)));
   }
 
   async accessLog(): Promise<AuditEvent[]> {

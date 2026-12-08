@@ -31,6 +31,8 @@ import type {
   NewTask,
   AccessPreview,
   DealDetail,
+  UsageArea,
+  UsageEvent,
   CallDay,
 } from './types';
 
@@ -102,6 +104,10 @@ export interface PortalApi {
   userName(userId: string): Promise<string>;
   /** Who at Entruvant has looked at or changed my family's information. */
   accessLog(): Promise<AuditEvent[]>;
+  /** Record that a family member opened the portal or a section of it. Does nothing for anyone else. */
+  logUsage(area: UsageArea): Promise<void>;
+  /** Portal use: a family's, for its advisor; your own, for a family member. Last 12 months, newest first. */
+  usage(familyId?: string): Promise<UsageEvent[]>;
 
   // Academy
   courses(familyId?: string): Promise<Course[]>;

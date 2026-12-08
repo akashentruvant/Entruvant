@@ -11,6 +11,8 @@ import type {
   TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember, NewTask,
   AccessPreview,
   DealDetail,
+  UsageArea,
+  UsageEvent,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
@@ -620,6 +622,18 @@ export class SupabaseBackend implements PortalApi {
     if (!r) throw new AccessDenied();
     this.names.set(userId, r.name);
     return r.name;
+  }
+
+  async logUsage(area: UsageArea): Promise<void> {
+    if (this.user?.role !== 'family') return;
+    await this.sb.rpc('log_usage', { a: area });
+  }
+
+  async usage(familyId?: string): Promise<UsageEvent[]> {
+    const u = this.role('family', 'advisor');
+    let q = this.sb.from('usage_events').select('*').order('at', { ascending: false }).limit(2000);
+    q = u.role === 'family' ? q.eq('user_id', u.id) : q.eq('family_id', familyId!);
+    return check(await q).map((r: Row) => ({ id: String(r.id), userId: r.user_id, familyId: r.family_id, area: r.area, at: r.at }));
   }
 
   async accessLog(): Promise<AuditEvent[]> {

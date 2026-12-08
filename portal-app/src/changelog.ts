@@ -23,6 +23,8 @@ export const CHANGELOG: Release[] = [
     title: 'A livelier portal',
     changes: [
       { audience: 'family', text: 'Your journey as cards: tap a stage to open it. A fresh greeting each visit, charts for your ten areas and your giving split, and a quick way to reach your advisor, our LinkedIn and our website.' },
+      { audience: 'family', text: 'So your advisor can help, we now record when you open the portal and which sections you use, never what you type or read. See it, and what we have recorded, under Security.' },
+      { audience: 'team', text: 'Usage: on each family, a Usage tab shows when each person signed in and which sections they opened in the last 30 days; Today shows it for all your families. Only sections and times are kept, for 12 months; families are told on their Security page.' },
       { audience: 'partner', text: 'Cohort progress as a chart, and WhatsApp or email Heath straight from the overview.' },
       { audience: 'team', text: 'Delivery: Heath’s calls today, and everyone else’s, live from HubSpot. Calls show once Heath’s Google Calendar is connected to HubSpot.' },
       { audience: 'team', text: 'Status badges everywhere (active, invited, due diligence pending, two-step off, last online), with a gentle pulse while something is live.' },

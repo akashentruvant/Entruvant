@@ -1,4 +1,5 @@
 import type { DB } from './mock';
+import type { UsageArea } from './types';
 
 // Demo data. Every account's password is "demo2027". Mock backend only.
 export const DEMO_PASSWORD = 'demo2027';
@@ -95,6 +96,20 @@ export function seed(): DB {
       { userId: 'u-margaret', familyId: 'f-lau', lessonId: 'l2', completedAt: '2026-11-21T10:00:00Z' },
       { userId: 'u-margaret', familyId: 'f-lau', lessonId: 'l3', completedAt: '2026-11-21T10:30:00Z', response: 'Eating Sunday dinner together, and still arguing about the business with love.' },
     ],
+    usage: (() => {
+      // Two weeks of believable use for the Lau family; Grace has not signed in.
+      const out: { id: string; userId: string; familyId: string; area: UsageArea; at: string }[] = [];
+      const day = (d: number, h: number) => new Date(Date.UTC(2026, 11, 8 - d, h, 10)).toISOString();
+      const add = (userId: string, d: number, h: number, areas: UsageArea[]) => {
+        out.push({ id: `ue${out.length}`, userId, familyId: 'f-lau', area: 'sign_in', at: day(d, h) });
+        areas.forEach((a, i) => out.push({ id: `ue${out.length}`, userId, familyId: 'f-lau', area: a, at: day(d, h).replace(':10:', `:${12 + i * 4}:`) }));
+      };
+      add('u-margaret', 0, 9, ['home', 'tasks', 'giving']); add('u-margaret', 2, 19, ['home', 'answers', 'answers', 'areas']);
+      add('u-margaret', 5, 8, ['home', 'academy']); add('u-margaret', 9, 20, ['home', 'giving', 'documents']);
+      add('u-david', 3, 21, ['home', 'giving', 'messages']); add('u-david', 12, 7, ['home', 'documents']);
+      add('u-peter', 15, 18, ['home']);
+      return out.map((e) => ({ ...e, familyId: e.userId === 'u-peter' ? 'f-okafor' : e.familyId }));
+    })(),
     audit: [
       { id: 'e1', at: '2026-12-01T14:55:00Z', actorId: 'u-bob', actorName: 'Bob Embury', familyId: 'f-lau', action: 'published_document', target: 'Legacy Snapshot: Margaret', targetId: 'd1' },
     ],

@@ -249,6 +249,10 @@ export interface Pipeline {
   fetchedAt: string;
 }
 
+/** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
+export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
+export interface UsageEvent { id: string; userId: string; familyId: string; area: UsageArea; at: string }
+
 /** A call or meeting booked in HubSpot (staff only, read live). */
 export interface Call {
   id: string;

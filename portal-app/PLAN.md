@@ -20,7 +20,7 @@ Confidence: **High** = only our build; **Medium** = needs a decision or content 
 
 | When | What | Confidence |
 |---|---|---|
-| 9–12 Dec | A7 test database; B6 notifications (task and message alerts, notification centre) | High |
+| 9–12 Dec | A7 test database; B6 notifications (task and message alerts, notification centre). Added 9 Dec: B14 motion kit, B15 family usage, F1a calls today (built) | High |
 | 15–19 Dec | B4 documents (versions, folders, PDF, incl. B2.6); B5 ten areas over time; B7 calendar files; B8 admin console | High |
 | 15–19 Dec | Team using it daily: every staff member signed in with two-step, real tasks and pipeline | Medium |
 | 22–23 Dec | B10 our own WCAG 2.1 AA pass, home-screen install; scoping document updated and sent to TechVision | High / Medium |
@@ -39,7 +39,7 @@ Confidence: **High** = only our build; **Medium** = needs a decision or content 
 | Area | What exists | Proof |
 |---|---|---|
 | Demo portal | Every family, advisor and partner screen, on invented data | entruvant-portal.pages.dev |
-| Live database | Supabase, Canada region (ca-central-1), row-level security on every table | 226 database checks |
+| Live database | Supabase, Canada region (ca-central-1), row-level security on every table | 243 database checks |
 | Sign-in | Invitation only, no public sign-up; one-time codes; advisor sends invitations from the console | 19 live checks |
 | Privacy | Families never see each other; private member–advisor threads; drafts hidden until published | Live checks |
 | Answer sharing | Three levels per answer: only me / me and my advisor / my family and advisor. "Only me" hidden from advisors in the database | Live checks |
@@ -111,6 +111,8 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B12 | Faster staff console | **Done 8 Dec**: compact lists with a side panel on Families, Tasks, Inbox and Pipeline; ⌘K command menu and g-shortcuts (src/ui/lin.tsx, src/ui/CommandMenu.tsx). Family side unchanged on purpose. Next: Roadmap timeline view, once owners and target months are confirmed |
 | B13 | Team tasks and the New task form | **Built 8 Dec**: tasks between staff and to families from one form; team-only visibility (migration 0013, 23 new database checks, 218 in all). No email notification yet: assignees see tasks on Tasks (Mine) and Today |
 | B13a | Tasks follow the stage | **Built 8 Dec**: families see a task only once they reach its stage (migration 0014, 7 more checks, 226 in all); stage names and blurbs from entruvant.com/journey |
+| B14 | Motion and status kit | **Built 9 Dec** (src/ui/motion.tsx): pulsing status badges (active, invited, due diligence pending, two-step off, last online), typewriter greeting, charts that draw themselves (Today, pipeline, ten areas, Giving split, partner cohort), journey stage cards, What's new as expanding cards, scroll-synced words on family Home, wheel menu on phones, share bar (WhatsApp Heath for partners and on sign-in; families get "Message your advisor"). Our own code, matching eight Framer components whose licences (Single-Use / Limited) do not allow use outside Framer. Reduce-motion respected. Not yet released |
+| B15 | Family usage | **Built 9 Dec** (migration 0015, 17 new database checks, 243 in all): each family member's visits and the sections they open (never what they type or read), seen by their advisor (Usage tab, Today panel) and by the person themselves on Security, where they are told we record it. Kept 12 months, deleted nightly; in "Download my information". Staff and partners are not tracked. Not yet applied live |
 | B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen. 22–23 Dec |
 
 ## Phase C: AI assistant (we build a prototype 12–23 Jan, TechVision tests it)
@@ -141,6 +143,7 @@ replace HubSpot in steps, and only for as long as each step pays for itself.
 | # | Step | What it means | Size |
 |---|---|---|---|
 | F1 | Read everything in the portal | Pipeline board and deal page, live from HubSpot | **Done 8 Dec** |
+| F1a | Calls today on Delivery | Today's HubSpot meetings, Heath's first, for the whole team (server function hubspot-calls, read-only, staff only) | **Built and deployed 9 Dec**; shows Heath's calls once he connects Google Calendar in HubSpot (Profile and preferences › Calendar) |
 | F2 | Write from the portal | Move a deal's stage, add a note, log a call or meeting, create a task, edit key fields: saved to HubSpot, so HubSpot stays the record | 3–5 days, 5–9 Jan |
 | F3 | Our own records, mirrored | People, organisations and deals in our database (Canada), synced both ways with HubSpot; portal search across families, partners, charities and prospects; owner per role (Sales, Delivery, Giving, Ops) | about 1.5 weeks, February |
 | F4 | Relationship views HubSpot cannot give | One timeline per family joining CRM activity with the portal journey (stage, sessions, tasks, giving), partner and charity relationships, introductions by source, cohort reporting for partners | about 1 week, February |

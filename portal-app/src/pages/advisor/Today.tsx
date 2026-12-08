@@ -9,7 +9,8 @@ import { TEAM_ROLE, type TeamRole } from '../../data/types';
 import { ago, myFamiliesWithMembers, threads } from './staff';
 import { GivingOverview } from './Giving';
 import { Chart, Greeting, Status } from '../../ui/motion';
-import type { Call } from '../../data/types';
+import type { Call, Family, User } from '../../data/types';
+import { AREA_LABEL, LastActive } from '../../ui/usage';
 
 // The staff home page. Each role opens on its own view; every view is open to everyone.
 
@@ -116,6 +117,7 @@ function Delivery() {
           })}
         </Panel>
       </Grid>
+      <PortalUse families={data.families} membersOf={data.membersOf} />
       <Panel title="Your families by stage" count={data.families.length} to="/advisor/families" toLabel="Families">
         <StageCounts stages={data.families.map((f) => f.stage)} />
       </Panel>
@@ -126,6 +128,34 @@ function Delivery() {
 function StageCounts({ stages }: { stages: string[] }) {
   if (!stages.length) return <Empty>No families yet.</Empty>;
   return <Chart type="bar" title="Families by stage" data={STAGES.map((s) => ({ label: s.name.replace(/^Stage \d+: /, ''), value: stages.filter((x) => x === s.id).length }))} height={200} />;
+}
+
+/** Who in each of your families is using the portal, and what they open most. */
+function PortalUse({ families, membersOf }: { families: Family[]; membersOf: (id: string) => User[] }) {
+  const { data, error } = useLoad(async () => Object.fromEntries(await Promise.all(families.map(async (f) => [f.id, await api.usage(f.id)] as const))), [families.map((f) => f.id).join()]);
+  return (
+    <Panel title="How your families use the portal (30 days)">
+      {!data ? <Loading error={error} /> : families.length === 0 ? <Empty>No families yet.</Empty> : families.map((f) => {
+        const ev = data[f.id] ?? [];
+        const recent = ev.filter((e) => Date.parse(e.at) > Date.now() - 30 * DAY);
+        const counts = new Map<string, number>();
+        for (const e of recent) if (e.area !== 'sign_in') counts.set(e.area, (counts.get(e.area) ?? 0) + 1);
+        const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => AREA_LABEL[a as keyof typeof AREA_LABEL]);
+        const people = membersOf(f.id).filter((m) => m.role === 'family');
+        return (
+          <Line key={f.id}>
+            <span className="call">
+              <Link to={`/advisor/families/${f.id}?tab=usage`}><b>{f.name}</b></Link>
+              <span className="small muted">{recent.filter((e) => e.area === 'sign_in').length} visits{top.length ? ` · mostly ${top.join(', ')}` : ''}</span>
+            </span>
+            <span className="call" style={{ marginTop: 6 }}>
+              {people.map((m) => <span key={m.id} className="call" style={{ gap: 6 }}><span className="small">{m.name.split(' ')[0]}</span><LastActive events={ev.filter((e) => e.userId === m.id)} invited={m.status === 'invited'} /></span>)}
+            </span>
+          </Line>
+        );
+      })}
+    </Panel>
+  );
 }
 
 const SALES = 'Heath Stone';

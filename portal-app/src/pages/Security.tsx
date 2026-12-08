@@ -6,6 +6,7 @@ import { fmtDate } from '../ui/hooks';
 import type { DeletionRequest } from '../data/types';
 import { useLoad } from '../ui/hooks';
 import { Loading, PageHead } from '../ui/bits';
+import { AREA_LABEL } from '../ui/usage';
 import TwoStepSetup from './TwoStepSetup';
 
 export default function Security() {
@@ -73,6 +74,7 @@ export default function Security() {
           <p>Your information belongs to you and your family. Download a copy of everything you can see in the portal, at any time.</p>
           <button className="btn" onClick={download}>Download my information</button>
           <p className="small muted">The download is recorded in your family’s access log.</p>
+          {me.role === 'family' && <YourUse />}
           <hr />
           <p><b>Ask for your information to be deleted.</b> Entruvant will confirm with you before anything is removed, then delete it within 30 days. A record that the request was made is kept.</p>
           {me.role === 'family' && (
@@ -95,6 +97,28 @@ export default function Security() {
         <p className="lbl">Keep in mind</p>
         <p>Entruvant will never ask for your password or a code, and never changes bank or payment details by email or message.</p>
       </section>
+    </>
+  );
+}
+
+/** Tells a family member what we record about their use of the portal, and shows them it. */
+function YourUse() {
+  const { data } = useLoad(() => api.usage(), []);
+  return (
+    <>
+      <hr />
+      <p><b>How you use the portal.</b> So your advisor can help you, we record when you open the portal and which sections you open (for example Tasks or Academy), and when. We never record what you type or read. Your advisor sees this; nobody else in your family does. We keep it for 12 months, and it is included in your download.</p>
+      {data && data.length > 0 && (
+        <details>
+          <summary className="small">See what we have recorded ({data.length})</summary>
+          {data.slice(0, 30).map((e) => (
+            <div key={e.id} className="row small" style={{ padding: '6px 0' }}>
+              <span style={{ flex: 1 }}>{AREA_LABEL[e.area]}</span>
+              <span className="muted">{new Date(e.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+            </div>
+          ))}
+        </details>
+      )}
     </>
   );
 }
