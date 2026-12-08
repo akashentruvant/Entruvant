@@ -65,13 +65,17 @@ async function ensureFamily(db: Db, fam: { id: string; name: string; stage: stri
   return { company, deal };
 }
 
+/** Families named "TEST ..." are for trying the portal out and never go to HubSpot. */
+const isTest = (name?: string) => /^test\b/i.test((name ?? '').trim());
+
 async function deliver(db: Db, row: Row) {
   const p = row.payload;
+  if (isTest(p.family)) return;
   switch (row.kind) {
     case 'family.created':
     case 'family.stage_changed': {
       const fam = await familyOf(db, p);
-      if (!fam) return; // family since deleted: nothing to send
+      if (!fam || isTest(fam.name)) return; // deleted or a test family: nothing to send
       const { deal } = await ensureFamily(db, fam);
       // Always the family's current stage, so late or repeated deliveries cannot move it backwards.
       await hs('PATCH', `/crm/v3/objects/deals/${deal}`, { properties: { dealstage: STAGE[fam.stage] } });
@@ -80,6 +84,8 @@ async function deliver(db: Db, row: Row) {
     case 'member.invited':
     case 'member.joined': {
       if (!p.email) return;
+      const owner = await familyOf(db, p);
+      if (owner && isTest(owner.name)) return;
       const contact = await upsertContact(p.email, p.name);
       const fam = await familyOf(db, p);
       if (!fam) return;
