@@ -82,6 +82,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B8 | Admin console | Create families and members, manage partners and charities, full audit log view |
 | B9 | Home | **Staff side done 8 Dec**: Today page per role (Delivery, Sales, Giving, Ops), Inbox, Team. Family home: week at a glance (chat-first layout ready for C1) |
 | B11 | What's new and Roadmap | **Done 8 Dec**: changelog and roadmap pages; the team sees everything, families and partners only what affects them, without dates. Update src/changelog.ts and src/roadmap.ts with every release |
+| B12 | Faster staff console | **Done 8 Dec**: compact lists with a side panel on Families, Tasks, Inbox and Pipeline; ⌘K command menu and g-shortcuts (src/ui/lin.tsx, src/ui/CommandMenu.tsx). Family side unchanged on purpose. Next: Roadmap timeline view, once owners and target months are confirmed |
 | B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen |
 
 ## Phase C: AI assistant (we build a prototype, TechVision tests it)

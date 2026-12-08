@@ -16,7 +16,7 @@ export default function HubSpot() {
   const log = useLoad(() => api.outbox(), [n]);
 
   return (
-    <>
+    <div className="rm">
       <div className="lx-head"><h1>Pipeline</h1><span className="rm-count">read-only, live from HubSpot</span></div>
       {pipe.data ? <Board p={pipe.data} onRefresh={() => setN(n + 1)} onPick={setPid} /> : <Loading error={pipe.error} />}
       <details className="card">
@@ -41,7 +41,7 @@ export default function HubSpot() {
           </div>
         )}
       </details>
-    </>
+    </div>
   );
 }
 

@@ -20,6 +20,15 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: '2026-12-08',
+    title: 'A faster console',
+    changes: [
+      { audience: 'team', text: 'Families, Tasks, Inbox and Pipeline are now compact lists. Click a row to open it in a side panel without leaving the page; double-click (or Open family) for the full page.' },
+      { audience: 'team', text: 'Press ⌘K (Ctrl+K on Windows), or the magnifying glass top right, to jump to any family, a family’s messages, tasks or giving, or any page. “g” then a letter jumps too: g h Today, g f Families, g t Tasks, g i Inbox, g g Giving, g p Pipeline.' },
+      { audience: 'team', text: 'Keyboard: j and k (or arrows) move, Enter opens, Esc closes; c adds a family on Families. Tick tasks done straight from the Tasks list. The Inbox shows the conversation beside the list on wide screens.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
     title: 'The roadmap',
     changes: [
       { audience: 'family', text: 'A Roadmap page: what we are building for families now, next and later. Open any item to read more.' },

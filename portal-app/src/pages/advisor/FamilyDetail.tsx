@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { AREAS, QUESTIONS, STAGES } from '../../content';
@@ -28,7 +28,9 @@ interface Core {
 export default function FamilyDetail() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(TABS.some(([t]) => t === params.get('tab')) ? (params.get('tab') as Tab) : 'people');
+  const asked = TABS.some(([t]) => t === params.get('tab')) ? (params.get('tab') as Tab) : null;
+  const [tab, setTab] = useState<Tab>(asked ?? 'people');
+  useEffect(() => { if (asked) setTab(asked); }, [asked, id]); // the command menu can jump straight to a tab
   const { data, error, reload } = useLoad(async (): Promise<Core> => {
     const [family, members, counts, invites] = await Promise.all([api.family(id), api.familyMembers(id), api.answerCounts(id), api.invitations(id)]);
     return { family, members, counts, invites };

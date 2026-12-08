@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
 import { hasNewChanges } from '../pages/Updates';
+import CommandMenu, { openCommandMenu } from './CommandMenu';
 import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
@@ -102,6 +103,12 @@ export default function Layout() {
               <NavLink key={to} to={to} end={end(to)}>{label}</NavLink>
             ))}
           </nav>
+          {user.role === 'advisor' && (
+            <button className="searchbtn" onClick={openCommandMenu} aria-label="Search or jump (Ctrl+K)" title="Search or jump (⌘K / Ctrl+K)">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+              <span className="sb-text">Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
+          )}
           <button className="menubtn" aria-expanded={menu} aria-controls="sheet" onClick={() => setMenu(!menu)}>
             <span className="mb-phone"><Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span></span>
             <span className="mb-desk"><span className="mb-av">{user.name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()}</span><span>{user.name}</span><span aria-hidden="true">▾</span></span>
@@ -110,6 +117,7 @@ export default function Layout() {
         </div>
       </header>
       <main><Outlet /></main>
+      {user.role === 'advisor' && <CommandMenu />}
 
       <nav className="tabbar" aria-label="Main (phone)">
         {primary.map(([to, label]) => (
