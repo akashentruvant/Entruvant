@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { ShareBar } from '../ui/motion';
 import { MockBanner } from '../ui/Layout';
 import { landing } from '../App';
 import { mock } from '../data';
@@ -49,7 +50,10 @@ export default function SignIn() {
             <h1>{c.h1}</h1>
             <p>{c.p}</p>
           </div>
-          <p className="small"><a href="https://www.entruvant.com/">← Back to entruvant.com</a></p>
+          <div className="side-foot">
+            <p className="small"><a href="https://www.entruvant.com/">← Back to entruvant.com</a></p>
+            <ShareBar dark show={['whatsapp', 'linkedin', 'website', 'email']} />
+          </div>
         </div>
         <div className="form">
           <form onSubmit={submit} noValidate>

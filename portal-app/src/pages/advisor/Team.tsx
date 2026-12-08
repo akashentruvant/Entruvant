@@ -1,5 +1,7 @@
+import { Status } from '../../ui/motion';
+import { seen } from './Today';
 import { api } from '../../data';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { TEAM_ROLE } from '../../data/types';
 
@@ -19,9 +21,9 @@ export default function Team() {
                   <td><b>{m.name}</b></td>
                   <td>{m.teamRole ? TEAM_ROLE[m.teamRole] : <span className="muted">Not set</span>}</td>
                   <td className="small"><a href={`mailto:${m.email}`}>{m.email}</a></td>
-                  <td>{m.status === 'active' ? 'Active' : <span className="muted">Not signed in yet</span>}</td>
-                  <td>{m.twoStep ? <span className="pill p-done">On</span> : <span className="pill" style={{ background: '#F6DCD5', color: '#8A2E1F' }}>Off</span>}</td>
-                  <td className="small">{m.lastSignIn ? fmtDate(m.lastSignIn) : '—'}</td>
+                  <td>{m.status === 'active' ? <Status tone="green" pulse={false}>Active</Status> : <Status tone="amber">Invited</Status>}</td>
+                  <td>{m.twoStep ? <Status tone="green" pulse={false}>On</Status> : <Status tone="red">Off</Status>}</td>
+                  <td className="small">{seen(m.lastSignIn)}</td>
                 </tr>
               ))}
             </tbody>

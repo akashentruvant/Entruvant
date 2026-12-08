@@ -249,6 +249,19 @@ export interface Pipeline {
   fetchedAt: string;
 }
 
+/** A call or meeting booked in HubSpot (staff only, read live). */
+export interface Call {
+  id: string;
+  title: string;
+  start: string;
+  end?: string;
+  owner: string;
+  outcome?: string;
+  fromCalendar: boolean;
+  url: string;
+}
+export interface CallDay { calls: Call[]; calendarsSynced: string[]; fetchedAt: string }
+
 /** Everything HubSpot holds about one deal, read live (staff only). */
 export interface DealDetail {
   id: string;

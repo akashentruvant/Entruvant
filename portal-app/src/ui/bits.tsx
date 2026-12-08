@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { STAGES, stageIndex } from '../content';
 import type { Stage } from '../data/types';
 
-export function PageHead({ label, title, children }: { label: string; title: string; children?: ReactNode }) {
+export function PageHead({ label, title, children }: { label: string; title: ReactNode; children?: ReactNode }) {
   return (
     <div className="phead">
       <p className="lbl">{label}</p>

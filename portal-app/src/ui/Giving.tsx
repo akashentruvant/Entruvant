@@ -1,3 +1,4 @@
+import { Chart, Status } from './motion';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '../data';
 import {
@@ -24,28 +25,11 @@ export function strategyLine(s: GivingStrategy) {
 }
 
 export function Donut({ areas, split }: { areas: GivingArea[]; split?: Record<string, number> }) {
-  let at = 0;
   const pct = (a: GivingArea) => split?.[a.id] ?? a.percent;
   const sum = areas.reduce((n, a) => n + pct(a), 0);
-  const stops = areas.map((a, i) => {
-    const from = at;
-    at += pct(a);
-    return `${colour(i)} ${from}% ${at}%`;
-  });
-  if (at < 100) stops.push(`var(--sand) ${at}% 100%`);
-  return (
-    <div className="gdonut-wrap">
-      <div className="gdonut" style={{ background: `conic-gradient(${stops.join(',')})` }} role="img"
-        aria-label={areas.map((a) => `${a.name} ${pct(a)} percent`).join(', ')}>
-        <div><b>{sum}%</b><span>of family giving</span></div>
-      </div>
-      <div className="gleg">
-        {areas.map((a, i) => (
-          <div key={a.id}><i style={{ background: colour(i) }} /><span>{a.name}</span><b>{pct(a)}%</b></div>
-        ))}
-      </div>
-    </div>
-  );
+  const data = areas.map((a, i) => ({ label: a.name, value: pct(a), colour: colour(i) }));
+  if (sum < 100) data.push({ label: 'Not yet given a place', value: 100 - sum, colour: '#F2ECE2' });
+  return <Chart type="donut" title="Giving split" data={data} suffix="%" centre={`${sum}%`} centreLabel="of family giving" />;
 }
 
 /** The strategy as the family reads it: purpose, principles, split and focus areas. */
@@ -124,8 +108,8 @@ export function Reviews({ members, reviews }: { members: User[]; reviews: Giving
         return (
           <div key={m.id} className="row" style={{ padding: '8px 0' }}>
             <span style={{ flex: 1 }}>{m.name}</span>
-            {r ? <span className={`pill ${r.decision === 'agreed' ? 'p-done' : 'p-now'}`}>{r.decision === 'agreed' ? 'Agreed' : 'Asked for changes'}</span>
-              : <span className="pill p-later">Not yet</span>}
+            {r ? (r.decision === 'agreed' ? <Status tone="green" pulse={false}>Agreed</Status> : <Status tone="amber">Asked for changes</Status>)
+              : <Status tone="grey">Not yet</Status>}
           </div>
         );
       })}
@@ -236,9 +220,8 @@ export function DDCard({ r, who, advisor, actions }: { r: DDRequest; who?: strin
             {[r.location, r.considering, `Requested ${fmtDate(r.createdAt)}`, who && `by ${who}`, r.timing === 'priority' && 'Priority'].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <span className={`pill ${withdrawn ? 'p-later' : r.stage === 'report_ready' ? 'p-done' : 'p-now'}`}>
-          {withdrawn ? 'Withdrawn' : DD_STAGES[at]?.label}
-        </span>
+        {withdrawn ? <Status tone="grey">Withdrawn</Status> : r.stage === 'report_ready' ? <Status tone="green" pulse={false}>{DD_STAGES[at]?.label}</Status>
+          : r.stage === 'requested' ? <Status tone="amber">Due diligence pending · {DD_STAGES[at]?.label}</Status> : <Status tone="blue">{DD_STAGES[at]?.label}</Status>}
       </div>
       {!withdrawn && (
         <ol className="ddsteps">
@@ -255,7 +238,7 @@ export function DDCard({ r, who, advisor, actions }: { r: DDRequest; who?: strin
         <div className="tbl">
           {r.findings.map((f, i) => (
             <div key={i} className="row" style={{ alignItems: 'flex-start', padding: '8px 0' }}>
-              <span className={`pill ${RATING[f.rating][1]}`} style={{ minWidth: 120, textAlign: 'center' }}>{RATING[f.rating][0]}</span>
+              <span style={{ minWidth: 150 }}><Status tone={RATING[f.rating][1] === 'p-done' ? 'green' : RATING[f.rating][1] === 'p-next' ? 'amber' : RATING[f.rating][1] === 'p-now' ? 'blue' : 'red'} pulse={RATING[f.rating][1] !== 'p-done'}>{RATING[f.rating][0]}</Status></span>
               <span><b>{f.area}</b><br /><span className="small">{f.note}</span></span>
             </div>
           ))}

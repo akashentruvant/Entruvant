@@ -8,20 +8,21 @@ import { Loading, PageHead, StagePill } from '../../ui/bits';
 import { TEAM_ROLE, type TeamRole } from '../../data/types';
 import { ago, myFamiliesWithMembers, threads } from './staff';
 import { GivingOverview } from './Giving';
+import { Chart, Greeting, Status } from '../../ui/motion';
+import type { Call } from '../../data/types';
 
 // The staff home page. Each role opens on its own view; every view is open to everyone.
 
 const ROLES: TeamRole[] = ['delivery', 'sales', 'giving', 'ops'];
 const DAY = 86400000;
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString().slice(0, 10);
-const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 
 export default function Today() {
   const me = useUser();
   const [role, setRole] = useState<TeamRole>(me.teamRole ?? 'delivery');
   return (
     <>
-      <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={`${hello()}, ${me.name.split(' ')[0]}`}>
+      <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={<Greeting name={me.name.split(' ')[0]} staff />}>
         What needs your attention today.
       </PageHead>
       <div className="tabs wide" role="tablist" aria-label="View" style={{ marginBottom: 16 }}>
@@ -77,6 +78,7 @@ function Delivery() {
   const quiet = data.families.filter((f) => f.createdAt < iso(-14) && (lastHeard(f.id) ?? '') < iso(-14));
   return (
     <>
+      <CallsToday />
       <Grid>
         <Panel title="Waiting for your reply" count={waiting.length} to="/advisor/inbox" toLabel="Inbox">
           {waiting.length === 0 && <Empty>Nobody is waiting on you.</Empty>}
@@ -123,10 +125,66 @@ function Delivery() {
 
 function StageCounts({ stages }: { stages: string[] }) {
   if (!stages.length) return <Empty>No families yet.</Empty>;
+  return <Chart type="bar" title="Families by stage" data={STAGES.map((s) => ({ label: s.name.replace(/^Stage \d+: /, ''), value: stages.filter((x) => x === s.id).length }))} height={200} />;
+}
+
+const SALES = 'Heath Stone';
+/** Last online, from the last sign-in: green today, amber this week, grey before that. */
+export function seen(at?: string) {
+  if (!at) return <Status tone="grey">Never signed in</Status>;
+  const d = Date.now() - Date.parse(at);
+  if (d < DAY) return <Status tone="green">Online today</Status>;
+  return <Status tone={d < 7 * DAY ? 'amber' : 'grey'} pulse={false}>Last online {ago(at)}</Status>;
+}
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** Calls booked in HubSpot today, Heath's first. Everyone on the team sees them. */
+function CallsToday() {
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  const from = day.toISOString(), to = new Date(day.getTime() + DAY).toISOString();
+  const { data, error } = useLoad(() => api.calls(from, to), [from]);
+  const now = Date.now();
+  const heath = data?.calls.filter((c) => c.owner === SALES) ?? [];
+  const others = data?.calls.filter((c) => c.owner !== SALES) ?? [];
+  const synced = data?.calendarsSynced.includes(SALES);
+  const state = (c: Call) => {
+    const s = Date.parse(c.start), e = c.end ? Date.parse(c.end) : s + 30 * 60000;
+    if (/cancel|no.?show/i.test(c.outcome ?? '')) return <Status tone="red" pulse={false}>{c.outcome}</Status>;
+    if (now >= s && now < e) return <Status tone="green">On a call now</Status>;
+    if (now < s) return <Status tone="blue">{s - now < 3600000 ? `In ${Math.max(1, Math.round((s - now) / 60000))} min` : 'Booked'}</Status>;
+    return <Status tone="grey">Done</Status>;
+  };
+  const row = (c: Call) => (
+    <Line key={c.id}>
+      <span className="call">
+        <b className="call-t">{hhmm(c.start)}</b>
+        <a href={c.url} target="_blank" rel="noopener noreferrer">{c.title}</a>
+        {state(c)}
+      </span>
+    </Line>
+  );
   return (
-    <div className="row" style={{ flexWrap: 'wrap', gap: 16 }}>
-      {STAGES.map((s) => <span key={s.id}><b style={{ fontSize: 22 }}>{stages.filter((x) => x === s.id).length}</b> <span className="small muted">{s.name}</span></span>)}
-    </div>
+    <Grid>
+      <Panel title="Heath’s calls today" count={data ? heath.length : undefined} to="/advisor/hubspot" toLabel="Pipeline">
+        {!data ? <Loading error={error} /> : (
+          <>
+            {heath.length === 0 && <Empty>{synced ? 'No calls booked today.' : 'No calls in HubSpot today.'}</Empty>}
+            {heath.map(row)}
+            {!synced && (
+              <p className="hint small" style={{ margin: '8px 0 0' }}>
+                Heath’s Google Calendar is not connected to HubSpot yet, so only calls booked or logged in HubSpot show here.
+                Heath connects it in HubSpot: Profile and preferences › Calendar › Connect calendar.
+              </p>
+            )}
+          </>
+        )}
+      </Panel>
+      <Panel title="Everyone else’s calls today" count={data ? others.length : undefined}>
+        {!data ? <Loading error={error} /> : others.length === 0 ? <Empty>No other calls in HubSpot today.</Empty> : others.map((c) => (
+          <div key={c.id}>{row(c)}<p className="small muted" style={{ margin: '-6px 0 4px' }}>{c.owner}</p></div>
+        ))}
+      </Panel>
+    </Grid>
   );
 }
 
@@ -141,19 +199,7 @@ function Sales() {
       <Grid>
         <Panel title={p ? `Pipeline · ${p.pipelines.find((x) => x.id === p.pipelineId)?.label ?? ''}` : 'Pipeline'} count={p?.deals.length} to="/advisor/hubspot" toLabel="Open the pipeline">
           {!p ? <Loading error={pipe.error} /> : (
-            p.stages.map((s) => {
-              const n = p.deals.filter((d) => d.stageId === s.id).length;
-              const max = Math.max(1, ...p.stages.map((x) => p.deals.filter((d) => d.stageId === x.id).length));
-              return (
-                <div key={s.id} className="row small" style={{ gap: 8, margin: '4px 0' }}>
-                  <span style={{ width: 170 }}>{s.label}</span>
-                  <span style={{ flex: 1, background: 'var(--sand, #F1EBE0)', borderRadius: 3, height: 10 }}>
-                    <span style={{ display: 'block', width: `${(n / max) * 100}%`, background: 'var(--gold, #C08A2B)', height: 10, borderRadius: 3 }} />
-                  </span>
-                  <b style={{ width: 28, textAlign: 'right' }}>{n}</b>
-                </div>
-              );
-            })
+            <Chart type="hbar" title="Deals by stage" data={p.stages.map((s) => ({ label: s.label, value: p.deals.filter((d) => d.stageId === s.id).length }))} />
           )}
         </Panel>
         <Panel title="New partner introductions" count={fresh.length} to="/advisor/introductions" toLabel="Introductions">
@@ -206,14 +252,14 @@ function Ops() {
               {noCode.length === 0 ? <p className="small">Everyone has two-step on.</p> : (
                 <p className="small"><b style={{ color: '#A33A2A' }}>{noCode.length} without two-step:</b> {noCode.map((m) => m.name).join(', ')}. They cannot see family information until they turn it on.</p>
               )}
-              {team.data.map((m) => <Line key={m.id}><b>{m.name}</b><span className="small muted"> · {m.teamRole ? TEAM_ROLE[m.teamRole] : 'no role'} · {m.lastSignIn ? `signed in ${ago(m.lastSignIn)}` : 'never signed in'}</span></Line>)}
+              {team.data.map((m) => <Line key={m.id}><span className="call"><b>{m.name}</b><span className="small muted">{m.teamRole ? TEAM_ROLE[m.teamRole] : 'no role'}</span>{seen(m.lastSignIn)}{m.twoStep ? <Status tone="green" pulse={false}>Two-step on</Status> : <Status tone="red">Two-step off</Status>}</span></Line>)}
             </>
           )}
         </Panel>
         <Panel title="HubSpot sync" to="/advisor/hubspot" toLabel="Sync log">
           {!out.data ? <Loading error={out.error} /> : (
             <>
-              <p className="small">{failed.length === 0 ? 'No failures.' : <b style={{ color: '#A33A2A' }}>{failed.length} failed to send.</b>} {pending.length} waiting for the next run (every 5 minutes).</p>
+              <p className="small call">{failed.length === 0 ? <Status tone="green">Syncing</Status> : <Status tone="red">{failed.length} failed</Status>}{pending.length > 0 && <Status tone="amber">{pending.length} waiting</Status>}<span className="muted">Runs every 5 minutes.</span></p>
               <p className="small muted">{lastSent ? `Last sent ${ago(lastSent.at)}.` : 'Nothing sent yet.'}</p>
             </>
           )}

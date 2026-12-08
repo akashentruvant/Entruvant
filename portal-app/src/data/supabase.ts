@@ -11,6 +11,7 @@ import type {
   TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember, NewTask,
   AccessPreview,
   DealDetail,
+  CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
 
@@ -774,6 +775,11 @@ export class SupabaseBackend implements PortalApi {
   async pipeline(pipelineId?: string): Promise<Pipeline> {
     this.role('advisor');
     return this.callFunction<Pipeline>('hubspot-pipeline', { pipelineId });
+  }
+
+  async calls(from: string, to: string): Promise<CallDay> {
+    this.role('advisor');
+    return this.callFunction<CallDay>('hubspot-calls', { from, to });
   }
 
   async deal(dealId: string): Promise<DealDetail> {

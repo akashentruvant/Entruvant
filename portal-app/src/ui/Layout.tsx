@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
 import { hasNewChanges } from '../pages/Updates';
+import { ShareBar, WheelNav } from './motion';
 import CommandMenu, { openCommandMenu } from './CommandMenu';
 import NewTask from './NewTask';
 import { openNewTask } from './team';
@@ -124,6 +125,11 @@ export default function Layout() {
         </div>
       </header>
       <main><Outlet /></main>
+      <footer className="foot">
+        <span>Entruvant</span>
+        <ShareBar show={user.role === 'family' ? ['message', 'linkedin', 'website'] : ['linkedin', 'website', 'copy']}
+          messageTo={user.role === 'family' ? '/family/messages' : undefined} />
+      </footer>
       {user.role === 'advisor' && <><CommandMenu /><NewTask /></>}
 
       <nav className="tabbar" aria-label="Main (phone)">
@@ -144,11 +150,10 @@ export default function Layout() {
               <b>{user.name}</b>
               <span>{ROLE_LABEL[user.role]}</span>
             </div>
-            {[...items, ...extra.filter(([to]) => !items.some(([t]) => t === to))].map(([to, label]) => (
-              <NavLink key={to} to={to} end={end(to)} className={items.some(([t]) => t === to) ? 'sheet-link sheet-nav' : 'sheet-link'}>
-                <Icon name={label} /><span>{label}{to === '/updates' && fresh && <i className="newdot" aria-label="(new)" />}</span><i aria-hidden="true">›</i>
-              </NavLink>
-            ))}
+            <WheelNav onGo={() => setMenu(false)} items={[...items, ...extra.filter(([to]) => !items.some(([t]) => t === to))].map(([to, label]) => ({
+              to, label: to === '/updates' && fresh ? `${label} •` : label, icon: <Icon name={label} />,
+              current: end(to) ? loc.pathname === to : loc.pathname.startsWith(to),
+            }))} />
             <button className="btn ghost sheet-out" onClick={out}>Sign out</button>
           </div>
         </div>

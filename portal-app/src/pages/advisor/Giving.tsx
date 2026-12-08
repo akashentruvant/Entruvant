@@ -1,3 +1,4 @@
+import { Status } from '../../ui/motion';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
@@ -50,7 +51,7 @@ export function GivingOverview({ families, dd, strategies }: { families: Family[
                   <Link to={`/advisor/giving/${r.familyId}`}><b>{r.organisation}</b></Link>
                   <span className="small muted"> · {fam(r.familyId)?.name ?? 'A family'}{r.timing === 'priority' && ' · Priority'}</span>
                 </span>
-                <span className="pill p-now">{DD_STAGES.find((s) => s.id === r.stage)?.label}</span>
+                <Status tone={r.stage === 'requested' ? 'amber' : 'blue'}>{DD_STAGES.find((s) => s.id === r.stage)?.label}</Status>
                 <span className="small muted nowrap">{r.due ? `Due ${fmtDate(r.due)}` : 'No due date'}</span>
               </div>
             ))}
@@ -68,9 +69,9 @@ export function GivingOverview({ families, dd, strategies }: { families: Family[
               <div key={f.id} className="row" style={{ padding: '8px 0', flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 200 }}><Link to={`/advisor/giving/${f.id}`}><b>{f.name}</b></Link></span>
                 <StagePill stage={f.stage} />
-                <span className={`pill ${!s ? 'p-later' : s.status === 'final' ? 'p-done' : s.status === 'shared' ? 'p-next' : 'p-later'}`}>
+                <Status tone={!s ? 'grey' : s.status === 'final' ? 'green' : s.status === 'shared' ? 'amber' : 'blue'} pulse={!!s && s.status !== 'final'}>
                   {s ? `${STATUS_LABEL[s.status]}${s.status !== 'final' ? ` (v${s.version})` : ''}` : 'No strategy yet'}
-                </span>
+                </Status>
                 <span className="small muted nowrap" style={{ width: 120, textAlign: 'right' }}>{ddOpen ? `${ddOpen} open request${ddOpen > 1 ? 's' : ''}` : ''}</span>
               </div>
             );

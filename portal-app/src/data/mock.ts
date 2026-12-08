@@ -35,6 +35,7 @@ import type {
   Pipeline,
   AccessPreview,
   DealDetail,
+  CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
 
@@ -1016,6 +1017,19 @@ export class MockBackend implements PortalApi {
     return {
       pipelines, pipelineId: pipelineId ?? 'default', stages, ownersShown: true, fetchedAt: nowIso(),
       deals: [d('The Lau family', 2, 'Bob Embury', 48000, lau), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
+    };
+  }
+
+  async calls(from: string, to: string): Promise<CallDay> {
+    this.requireRole('advisor');
+    const at = (h: number, m = 0) => { const d = new Date(from); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    const c = (id: string, title: string, h: number, m: number, owner: string, outcome?: string) =>
+      ({ id, title, start: at(h, m), end: at(h, m + 30), owner, outcome, fromCalendar: true, url: 'https://app.hubspot.com/' });
+    void to;
+    return {
+      calls: [c('m1', 'Intro call: the Okafor family', 9, 30, 'Heath Stone', 'Completed'), c('m2', 'Discovery follow-up: Haddad', 11, 0, 'Heath Stone', 'Scheduled'),
+        c('m3', 'CEF partner check-in', 14, 0, 'Heath Stone', 'Scheduled'), c('m4', 'Lau family: Cornerstone prep', 15, 30, 'Bob Embury', 'Scheduled')],
+      calendarsSynced: ['Heath Stone', 'Bob Embury'], fetchedAt: nowIso(),
     };
   }
 

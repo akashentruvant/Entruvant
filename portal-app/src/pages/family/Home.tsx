@@ -3,7 +3,9 @@ import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import { QUESTIONS, stageName } from '../../content';
 import { fmtDate, useLoad } from '../../ui/hooks';
-import { Loading, PageHead, StageTrack } from '../../ui/bits';
+import { Loading, PageHead } from '../../ui/bits';
+import { Greeting, Highlights, ScrollWords, type Highlight } from '../../ui/motion';
+import { STAGES, stageIndex } from '../../content';
 import { ACTION_LABEL } from '../../ui/audit';
 
 export default function FamilyHome() {
@@ -22,12 +24,12 @@ export default function FamilyHome() {
 
   return (
     <>
-      <PageHead label={family.name} title={`Welcome back, ${me.name.split(' ')[0]}.`}>
+      <PageHead label={family.name} title={<Greeting name={me.name.split(' ')[0]} />}>
         You are in {stageName(family.stage)}. Here is what is next for you.
       </PageHead>
       <section className="card">
         <p className="lbl">Your journey</p>
-        <StageTrack stage={family.stage} />
+        <Highlights label="Your journey" items={journey(family.stage)} start={stageIndex(family.stage)} />
       </section>
       <div className="grid2">
         <section className="card">
@@ -54,6 +56,7 @@ export default function FamilyHome() {
           {docs.length === 0 && <p className="muted small">Your advisor will publish your Snapshot here.</p>}
         </section>
       </div>
+      <ScrollWords prefix="Together, we" words={['listen to your family', 'write down what matters', 'prepare the people you love', 'give with purpose', 'carry your legacy forward']} />
       <section className="card">
         <p className="lbl">Who has seen your family’s information</p>
         <p className="muted small" style={{ margin: 0 }}>Every time someone at Entruvant opens your family’s answers or documents, it is recorded here.</p>
@@ -67,4 +70,21 @@ export default function FamilyHome() {
       </section>
     </>
   );
+}
+
+/** The journey as highlight cards: done, where you are, what is next; later stages stay closed. */
+function journey(stage: Parameters<typeof stageIndex>[0]): Highlight[] {
+  const at = stageIndex(stage);
+  const shown = STAGES.slice(0, at + 2);
+  const hidden = STAGES.length - shown.length;
+  const items: Highlight[] = shown.map((s, i) => ({
+    id: s.id, short: s.name.replace(/^Stage \d+: /, ''), title: s.name.replace(/^Stage \d+: /, ''),
+    kicker: i < at ? `${s.step} · Done` : i === at ? `${s.step} · You are here` : `${s.step} · Next`,
+    body: s.blurb, mark: String(i + 1).padStart(2, '0'),
+    tone: i < at ? 'green' : i === at ? 'gold' : 'navy',
+    link: i === at ? { to: '/family/tasks', label: 'What is next for you' } : undefined,
+  }));
+  if (hidden > 0) items.push({ id: 'more', short: `${hidden} more`, title: `${hidden} more stage${hidden === 1 ? '' : 's'}`, kicker: 'Later',
+    body: 'Each opens when you reach it. You only ever pay for the stage you are in.', tone: 'locked', mark: '…' });
+  return items;
 }

@@ -19,6 +19,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: '2026-12-09',
+    title: 'A livelier portal',
+    changes: [
+      { audience: 'family', text: 'Your journey as cards: tap a stage to open it. A fresh greeting each visit, charts for your ten areas and your giving split, and a quick way to reach your advisor, our LinkedIn and our website.' },
+      { audience: 'partner', text: 'Cohort progress as a chart, and WhatsApp or email Heath straight from the overview.' },
+      { audience: 'team', text: 'Delivery: Heath’s calls today, and everyone else’s, live from HubSpot. Calls show once Heath’s Google Calendar is connected to HubSpot.' },
+      { audience: 'team', text: 'Status badges everywhere (active, invited, due diligence pending, two-step off, last online), with a gentle pulse while something is live.' },
+      { audience: 'team', text: 'Charts that draw themselves on Today and in Giving; What’s new as expanding cards; the phone menu is now a wheel.' },
+    ],
+  },
+  {
     date: '2026-12-08',
     title: 'Give anyone a task',
     changes: [

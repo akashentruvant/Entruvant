@@ -31,6 +31,7 @@ import type {
   NewTask,
   AccessPreview,
   DealDetail,
+  CallDay,
 } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -153,6 +154,8 @@ export interface PortalApi {
   outbox(): Promise<OutboxEvent[]>;
   /** A HubSpot deal pipeline (Entruvant team only); with no id, the busiest one. */
   pipeline(pipelineId?: string): Promise<Pipeline>;
+  /** Calls booked in HubSpot between two times (Entruvant team only). */
+  calls(from: string, to: string): Promise<CallDay>;
   /** Everything HubSpot holds about one deal (Entruvant team only). */
   deal(dealId: string): Promise<DealDetail>;
   /** Who would be invited from this HubSpot deal. */

@@ -1,3 +1,4 @@
+import { Status } from '../../ui/motion';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
@@ -96,7 +97,7 @@ function People({ core, reload }: { core: Core; reload: () => void }) {
             <div key={m.id} className="row">
               <div style={{ flex: 1 }}><b>{m.name}</b> <span className="muted small">{m.relation} · {m.email}</span></div>
               {m.status === 'invited'
-                ? <span className="pill p-next">Invited{inv ? ` · ${inv.code}` : ''}</span>
+                ? <Status tone="amber">Invited{inv ? ` · ${inv.code}` : ''}</Status>
                 : <span className="pill p-done">{core.counts[m.id] ?? 0}/{QUESTIONS.length} answered</span>}
             </div>
           );
