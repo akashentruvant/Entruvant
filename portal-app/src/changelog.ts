@@ -1,0 +1,75 @@
+// What's new in the portal. Newest first. Each change says who it affects:
+// the Entruvant team sees every entry; families see only 'family' changes;
+// partner organisations see only 'partner' changes. Write family and partner
+// lines for them: what they can now do, never how it was built.
+// Add an entry with every release to portal.entruvant.com.
+
+export type Audience = 'team' | 'family' | 'partner';
+
+export interface Change {
+  audience: Audience;
+  text: string;
+}
+
+export interface Release {
+  date: string; // YYYY-MM-DD
+  title: string;
+  changes: Change[];
+}
+
+export const CHANGELOG: Release[] = [
+  {
+    date: '2026-12-08',
+    title: 'Giving, and the portal on your phone',
+    changes: [
+      { audience: 'family', text: 'A new Giving page. When your Giving advisor shares a draft of your family’s Giving Strategy, you can read it, comment, suggest a different split, and tell us whether you are happy with it.' },
+      { audience: 'family', text: 'Ask Entruvant to look into an organisation before you give (due diligence), and follow its progress from request to report. You choose whether your family sees the request or only you do.' },
+      { audience: 'family', text: 'The portal now works properly on a phone: a tab bar at the bottom for the main pages, and a menu for everything else.' },
+      { audience: 'partner', text: 'The portal now works properly on a phone.' },
+      { audience: 'team', text: 'Giving workspace on every family’s page (Giving tab) and a Giving page for the whole team: write drafts, preview them as the family sees them, share, make final and start new versions. Drafts are never visible to the family.' },
+      { audience: 'team', text: 'Each family has a Giving advisor (Lawrence by default). They see the family’s giving work and members’ names only, nothing else. The family’s advisor can change or remove them.' },
+      { audience: 'team', text: 'Due diligence requests arrive on Today’s Giving tab and the Giving page, with stages, findings and your view for the family.' },
+      { audience: 'team', text: 'Phone layout for the console: bottom tab bar (Today, Families, Tasks, Inbox, More), tables shown as cards, tabs you swipe sideways.' },
+      { audience: 'team', text: 'This What’s new page. Families and partners see only the changes that affect them.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    title: 'Tasks you can work together, and a home page per role',
+    changes: [
+      { audience: 'family', text: 'Tasks now have a board and a list. Move tasks between To do, In progress and Done, tick off checklists, and comment on a task with your family and advisor.' },
+      { audience: 'team', text: 'Today page for each role: Delivery, Sales & Relationships, Giving, and Ops & Tech. Anyone can open any role’s view.' },
+      { audience: 'team', text: 'Inbox across all your families, Tasks across all your families (overdue, this week, open), and a Team page showing roles and two-step status.' },
+      { audience: 'team', text: 'Fixed: advisors could not add a new family.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    title: 'The HubSpot pipeline inside the portal',
+    changes: [
+      { audience: 'team', text: 'Pipeline page showing every HubSpot pipeline live. Click a deal to see everything HubSpot holds about it, its people and activity, without leaving the portal.' },
+      { audience: 'team', text: '“Send access” on a deal is built but switched off, so nobody can send an invitation by mistake.' },
+      { audience: 'team', text: 'Families and journey stages are kept in step with HubSpot automatically. Names, emails and stages only: never answers, documents or messages. Test families are never sent.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    title: 'Security and your information',
+    changes: [
+      { audience: 'family', text: 'Reset your password from the sign-in page, and turn on two-step verification under Security for extra protection.' },
+      { audience: 'family', text: 'Download everything the portal holds about you, or ask for it to be deleted, from Security.' },
+      { audience: 'family', text: 'Each answer can be kept to yourself, shared with your advisor, or shared with your family.' },
+      { audience: 'team', text: 'Two-step verification is required for all staff before any family information can be seen.' },
+      { audience: 'partner', text: 'Reset your password from the sign-in page, and turn on two-step verification under Security.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
+    title: 'The portal opens',
+    changes: [
+      { audience: 'family', text: 'Your family’s portal: your journey, tasks, the Academy, your fifteen questions, your ten areas, documents and messages with your advisor.' },
+      { audience: 'partner', text: 'Your partner portal: the families you introduced and the stage each is at, cohort totals, and a way to introduce new families. You never see what a family says.' },
+      { audience: 'team', text: 'Advisor console with families, answers, documents, tasks, Academy progress, messages and an activity log every family can see.' },
+    ],
+  },
+];

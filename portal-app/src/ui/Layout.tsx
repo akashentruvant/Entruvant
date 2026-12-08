@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
+import { hasNewChanges } from '../pages/Updates';
 import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
@@ -39,6 +40,7 @@ const ICON: Record<string, string> = {
   'My answers': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
   'Ten areas': 'M12 3a9 9 0 1 0 9 9h-9z',
   Documents: 'M6 3h9l5 5v13H6zM14 3v6h6',
+  'What’s new': 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',
 };
 
 function Icon({ name }: { name: string }) {
@@ -55,7 +57,13 @@ export default function Layout() {
   const nav = useNavigate();
   const loc = useLocation();
   const [menu, setMenu] = useState(false);
-  useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  const [fresh, setFresh] = useState(() => hasNewChanges(user.role));
+  useEffect(() => {
+    const f = () => setFresh(hasNewChanges(user.role));
+    window.addEventListener('entruvant-seen', f);
+    return () => window.removeEventListener('entruvant-seen', f);
+  }, [user.role]);
+  useEffect(() => { setMenu(false); window.scrollTo(0, 0); setFresh(hasNewChanges(user.role)); }, [loc.pathname, user.role]);
   useEffect(() => {
     document.body.style.overflow = menu ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
@@ -77,7 +85,7 @@ export default function Layout() {
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
   const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)),
-    ...(user.role === 'advisor' ? [['/advisor/team', 'Team'] as [string, string]] : []), ['/security', 'Security']];
+    ...(user.role === 'advisor' ? [['/advisor/team', 'Team'] as [string, string]] : []), ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
 
@@ -95,10 +103,11 @@ export default function Layout() {
           </nav>
           <span className="who desk">{user.name}</span>
           {user.role === 'advisor' && <NavLink to="/advisor/team" className="link desk">Team</NavLink>}
+          <NavLink to="/updates" className="link desk">What’s new{fresh && <i className="newdot" aria-label="(new)" />}</NavLink>
           <NavLink to="/security" className="link desk">Security</NavLink>
           <button className="link desk" onClick={out}>Sign out</button>
           <button className="menubtn" aria-expanded={menu} aria-controls="sheet" onClick={() => setMenu(!menu)}>
-            <Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span>
+            <Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span>{fresh && !menu && <i className="newdot" aria-label="(new)" />}
           </button>
         </div>
       </header>
@@ -110,7 +119,7 @@ export default function Layout() {
         ))}
         {extra.length > 0 && (
           <button className={menu ? 'active' : ''} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="sheet">
-            <Icon name="More" /><span>More</span>
+            <Icon name="More" /><span>More{fresh && <i className="newdot" aria-label="(new)" />}</span>
           </button>
         )}
       </nav>
@@ -124,7 +133,7 @@ export default function Layout() {
             </div>
             {[...items, ...extra.filter(([to]) => !items.some(([t]) => t === to))].map(([to, label]) => (
               <NavLink key={to} to={to} end={end(to)} className="sheet-link">
-                <Icon name={label} /><span>{label}</span><i aria-hidden="true">›</i>
+                <Icon name={label} /><span>{label}{to === '/updates' && fresh && <i className="newdot" aria-label="(new)" />}</span><i aria-hidden="true">›</i>
               </NavLink>
             ))}
             <button className="btn ghost sheet-out" onClick={out}>Sign out</button>

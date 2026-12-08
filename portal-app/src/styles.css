@@ -219,3 +219,25 @@ main>*,.stack>*,.card>*{min-width:0;max-width:100%}
   .track li.next{border-left-color:var(--gold2);border-left-style:dashed}.track li.locked{border-left-style:dotted}
   .track li.done small{display:none}
 }
+.changes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.changes li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.changes li:first-child{border-top:0}
+.changes .pill{flex:none;min-width:86px;text-align:center;font-size:11px}
+.newdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:5px;vertical-align:middle}
+@media (max-width:760px){.changes li{flex-direction:column;gap:6px}}
+@media (max-width:1400px){header.top .who{display:none}header.top .in{gap:12px}header nav a{padding:8px 7px}}
+/* small laptops and tablets: Menu button instead of a wrapped row; no bottom bar */
+@media (min-width:761px) and (max-width:1180px){
+  header.top .desk{display:none!important}
+  header.top .in{flex-wrap:nowrap;justify-content:space-between}
+  header.top .role{margin-right:auto}
+  .menubtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
+  .sheet{display:block;position:fixed;inset:0;z-index:50;background:rgba(7,27,51,.35);animation:fade .15s ease}
+  .sheet-in{position:absolute;top:0;right:0;bottom:0;width:360px;overflow:auto;background:var(--ivory);padding:20px;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(7,27,51,.15)}
+  .sheet-who{display:flex;flex-direction:column;padding:6px 4px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  .sheet-who b{color:var(--navy);font-size:18px}.sheet-who span{color:var(--goldtx);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+  .sheet-link{display:flex;align-items:center;gap:14px;padding:13px 6px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--navy);font-weight:600;font-size:17px}
+  .sheet-link span{flex:1}.sheet-link i{font-style:normal;color:var(--mute);font-size:22px}
+  .sheet-link.active{color:var(--goldtx)}
+  .sheet-out{margin-top:16px;align-self:stretch}
+}

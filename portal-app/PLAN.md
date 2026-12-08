@@ -66,6 +66,9 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B2.5 | Giving console and Today's Giving tab for Lawrence | **Done 8 Dec** |
 | B2.6 | PDF of the final strategy | With B4 (documents, PDF download) |
 | B2.7 | Email alerts when a draft is shared or a report is ready | With B6 (notifications) |
+| B2.8 | Giving journey inside the family's journey (from Lawrence's critical path, 8 Dec): a Giving strand at each stage (Overview, Discovery 1 principal, Discovery 2 other generations, Cornerstone presentation, Blueprint strategy, Cadence check-ins, Mantle) with stage tasks for Lawrence | Proposed, after the team agrees the path |
+| B2.9 | Giving Discovery questions per member, with the existing sharing levels; summaries sent back for corrections; "no attribution" option for the Cornerstone presentation | Proposed |
+| B2.10 | Cadence: the family's giving self-checklist, rated each quarter or half-year, shown over time | Proposed |
 
 ### Other Release 1 modules (to be broken down the same way before each starts)
 
@@ -78,7 +81,8 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B7 | Calendar | Calendar files for sessions and gatherings |
 | B8 | Admin console | Create families and members, manage partners and charities, full audit log view |
 | B9 | Home | **Staff side done 8 Dec**: Today page per role (Delivery, Sales, Giving, Ops), Inbox, Team. Family home: week at a glance (chat-first layout ready for C1) |
-| B10 | Accessibility and phone | WCAG 2.1 AA pass of our own, installable on the home screen |
+| B11 | What's new | **Done 8 Dec**: changelog page; the team sees every change, families and partners only what affects them. Add an entry (src/changelog.ts) with every release |
+| B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen |
 
 ## Phase C: AI assistant (we build a prototype, TechVision tests it)
 
