@@ -2,8 +2,9 @@
 -- Mirrors src/data/access.test.ts. Run with scripts/test-db.sh. Stops at the first failure.
 
 create schema t;
-create function t.as_user(who text) returns void language sql as
-$$ select set_config('request.jwt.claim.sub', case who
+create function t.as_user(who text, aal text default 'aal2') returns void language sql as
+$$ select set_config('request.jwt.claims', json_build_object('aal', aal)::text, false);
+   select set_config('request.jwt.claim.sub', case who
      when 'bob' then '00000000-0000-0000-0000-0000000000b0' when 'heath' then '00000000-0000-0000-0000-0000000000b1'
      when 'margaret' then '00000000-0000-0000-0000-0000000000a1' when 'david' then '00000000-0000-0000-0000-0000000000a2'
      when 'grace' then '00000000-0000-0000-0000-0000000000a3' when 'peter' then '00000000-0000-0000-0000-0000000000c1'
@@ -187,6 +188,27 @@ select t.as_user('margaret');
 select record_sign_in();
 select t.as_user('bob');
 select t.eq('sign-ins are logged', t.n('select * from audit_events where action = ''signed_in'''), 1);
+
+-- ---------------------------------------------------------------- two-step verification
+select t.as_user('bob', 'aal1');
+select t.eq('staff without a verified code see no families', t.n('select * from families'), 0);
+select t.raises('... no answers, even through the logged function', 'select * from advisor_answers(''00000000-0000-0000-0000-00000000f001'')');
+select t.eq('... no files', t.n('select * from storage.objects'), 0);
+select t.eq('... but can read their own profile, to be asked for a code', t.n('select * from profiles'), 1);
+select t.raises('... and cannot create a family', 'insert into families (name, advisor_id) values (''X'', ''00000000-0000-0000-0000-0000000000b0'')');
+select t.as_user('margaret', 'aal1');
+select t.eq('a family member without two-step needs no code', t.n('select * from answers'), 2);
+reset role;
+insert into auth.mfa_factors (user_id, status) values ('00000000-0000-0000-0000-0000000000a1', 'verified');
+set role authenticated;
+select t.as_user('margaret', 'aal1');
+select t.eq('once switched on, the member sees nothing without a code', t.n('select * from answers'), 0);
+select t.eq('... not even their own family', t.n('select * from families'), 0);
+select t.eq('... nor messages', t.n('select * from messages'), 0);
+select t.as_user('margaret', 'aal2');
+select t.eq('with a code, everything is back', t.n('select * from answers'), 2);
+select t.as_user('anon-nobody');
+select t.raises('nobody can read the reset rate-limit table', 'select * from password_reset_requests');
 
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

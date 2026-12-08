@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { MockBanner } from '../ui/Layout';
-import { HOME } from '../App';
+import { landing } from '../App';
 import { mock } from '../data';
 
 type Tab = 'family' | 'partner' | 'charity' | 'advisor';
@@ -30,7 +30,7 @@ export default function SignIn() {
     setBusy(true);
     try {
       const s = await signIn(email, pw);
-      nav(HOME[s.user.role]);
+      nav(landing(s));
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -65,6 +65,7 @@ export default function SignIn() {
             <label>Password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
             <p className="err" role="alert">{err}</p>
             <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+            <p className="small"><Link to="/reset">Forgot your password?</Link></p>
             <p className="muted small">{c.foot}</p>
             <p className="muted small">Have an invitation code? <Link to="/invite">Accept your invitation</Link></p>
             {mock && <div className="hint">

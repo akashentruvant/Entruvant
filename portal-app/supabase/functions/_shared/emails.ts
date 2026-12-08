@@ -121,6 +121,28 @@ export function newMessageEmail(o: { name: string; fromName: string; isPrivate: 
   });
 }
 
+// ---------- password reset
+
+export function passwordResetEmail(o: { name: string; url: string; portalUrl: string }): Email {
+  const first = esc(o.name.split(' ')[0]);
+  const url = esc(o.url);
+  return {
+    subject: 'Reset your Entruvant portal password',
+    html: layout({
+      preheader: 'A link to choose a new password. It works once, for one hour.',
+      heading: `${first}, here is your password reset link.`,
+      paras: ['Someone, hopefully you, asked to reset the password for your Entruvant portal account. The link works once, for one hour.'],
+      cta: { label: 'Choose a new password', url },
+      after: [
+        'If you did not ask for this, ignore this email. Your password has not changed, and no one can sign in without it.',
+        'Entruvant will never ask for your password, or change bank or payment details, by email or message.',
+      ],
+      why: WHY_MEMBER,
+    }),
+    text: `${first},\n\nSomeone, hopefully you, asked to reset your Entruvant portal password. Choose a new one here (works once, for one hour):\n${o.url}\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\nEntruvant will never ask for your password, or change bank or payment details, by email or message.\n\nEntruvant`,
+  };
+}
+
 // ---------- Resend dashboard templates
 
 export interface ResendTemplateDef extends Email {

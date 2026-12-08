@@ -152,6 +152,16 @@ export interface PartnerFamilyView {
 
 export interface Session {
   user: User;
+  /** Signed in with a password, but a code is still needed ('two-step') or must first be set up ('two-step-setup'). */
+  pending?: 'two-step' | 'two-step-setup';
+}
+
+export interface TwoStepSetup {
+  factorId: string;
+  /** QR code image (data URL) for the authenticator app; empty in the demo. */
+  qr: string;
+  /** The same secret as text, for typing in by hand. */
+  secret: string;
 }
 
 export interface Course {
@@ -189,7 +199,8 @@ export type AuditAction =
   | 'published_document'
   | 'invited_member'
   | 'changed_stage'
-  | 'submitted_assignment';
+  | 'submitted_assignment'
+  | 'reset_password';
 
 // Append-only record of who did what to a family's information.
 export interface AuditEvent {

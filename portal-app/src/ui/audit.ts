@@ -9,4 +9,5 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   invited_member: 'invited a family member',
   changed_stage: 'moved the family to a new stage',
   submitted_assignment: 'submitted an Academy assignment',
+  reset_password: 'reset their password',
 };

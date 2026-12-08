@@ -29,9 +29,32 @@ async function user(key: string, profile: Record<string, unknown>) {
   if (p.error) throw p.error;
 }
 
+// Authenticator-app codes (RFC 6238), so the tests can do two-step verification like a person would.
+const secrets: Record<string, string> = {};
+async function totp(secret: string, at = Date.now()) {
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of secret.replace(/=+$/, '').toUpperCase()) bits += alpha.indexOf(ch).toString(2).padStart(5, '0');
+  const key = new Uint8Array(Math.floor(bits.length / 8)).map((_, i) => parseInt(bits.slice(i * 8, i * 8 + 8), 2));
+  const counter = new DataView(new ArrayBuffer(8));
+  counter.setUint32(4, Math.floor(at / 1000 / 30));
+  const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const h = new Uint8Array(await crypto.subtle.sign('HMAC', k, counter.buffer));
+  const o = h[19] & 15;
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 1_000_000).padStart(6, '0');
+}
+
 async function as(key: string) {
   const b = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
-  await b.signIn(mail(key), PW);
+  const s = await b.signIn(mail(key), PW);
+  if (s.pending === 'two-step-setup') {
+    const setup = await b.startTwoStepSetup();
+    secrets[key] = setup.secret;
+    await b.verifyTwoStep(await totp(setup.secret), setup.factorId);
+  } else if (s.pending === 'two-step') {
+    await b.verifyTwoStep(await totp(secrets[key]));
+  }
   return b;
 }
 
@@ -52,6 +75,7 @@ describe.skipIf(!run)('live database privacy', () => {
     await user('m2', { name: `Member Two ${tag}`, role: 'family', family_id: fx.id });
     await user('y1', { name: `Other Family ${tag}`, role: 'family', family_id: fy.id });
     await user('cef', { name: `Partner User ${tag}`, role: 'partner', partner_id: partner.id });
+    await user('r1', { name: `Reset Member ${tag}`, role: 'family', family_id: fy.id });
   }, 60_000);
 
   afterAll(async () => {
@@ -59,6 +83,7 @@ describe.skipIf(!run)('live database privacy', () => {
     const fam = [ids.fx, ids.fy].filter(Boolean);
     const { data: objs } = await admin.storage.from('documents').list(ids.fx);
     if (objs?.length) await admin.storage.from('documents').remove(objs.map((o) => `${ids.fx}/${o.name}`));
+    await admin.from('password_reset_requests').delete().like('email', `%${tag}%`);
     for (const t of ['lesson_progress', 'answers', 'ratings', 'messages', 'tasks', 'documents', 'audit_events']) {
       await admin.from(t).delete().in('family_id', fam);
     }
@@ -203,6 +228,45 @@ describe.skipIf(!run)('live database privacy', () => {
     expect(e1).not.toBeNull();
     expect(e2).not.toBeNull();
   });
+
+  it('two-step: staff must set it up; with only a password they see nothing', async () => {
+    const fresh = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
+    expect((await fresh.signIn(mail('advB'), PW)).pending).toMatch(/^two-step/);
+    expect((await fresh.sb.from('families').select('*')).data ?? []).toEqual([]);
+    await expect(fresh.answers(ids.fx)).rejects.toThrow();
+    await as('advA'); // sets it up if not yet done
+    const again = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
+    expect((await again.signIn(mail('advA'), PW)).pending).toBe('two-step');
+    await expect(again.verifyTwoStep('000000')).rejects.toThrow();
+    expect((await again.sb.from('families').select('*')).data ?? []).toEqual([]);
+    await again.verifyTwoStep(await totp(secrets.advA));
+    expect((await again.sb.from('families').select('id')).data?.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('two-step is optional for families, and enforced once they switch it on', async () => {
+    const m = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
+    expect((await m.signIn(mail('m2'), PW)).pending).toBeUndefined();
+    expect(await m.twoStepStatus()).toEqual({ enabled: false, required: false });
+    const setup = await m.startTwoStepSetup();
+    secrets.m2 = setup.secret;
+    await m.verifyTwoStep(await totp(setup.secret), setup.factorId);
+    const later = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
+    expect((await later.signIn(mail('m2'), PW)).pending).toBe('two-step');
+    expect(await later.messages(ids.fx).catch(() => [])).toEqual([]);
+  }, 60_000);
+
+  it('password reset: unknown emails get the same answer; a link sets a new password once', async () => {
+    const anon = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
+    await expect(anon.requestPasswordReset(`nobody.${tag}@example.com`)).resolves.toBeUndefined();
+    const { data } = await admin.auth.admin.generateLink({ type: 'recovery', email: mail('r1') });
+    const token = data.properties!.hashed_token;
+    await expect(anon.completePasswordReset(token, 'short')).rejects.toThrow(/10/);
+    await anon.completePasswordReset(token, 'a-brand-new-password');
+    await expect(anon.completePasswordReset(token, 'another-new-password')).rejects.toThrow();
+    const b = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
+    await expect(b.signIn(mail('r1'), PW)).rejects.toThrow();
+    expect((await b.signIn(mail('r1'), 'a-brand-new-password')).user.name).toContain('Reset Member');
+  }, 60_000);
 
   it('signed-out visitors and public sign-up get nothing', async () => {
     const anon = createClient(URL_!, ANON!, { auth: { persistSession: false } });

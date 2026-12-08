@@ -5,6 +5,7 @@ import type {
   Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
+  TwoStepSetup,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -94,6 +95,7 @@ const uuid = () => globalThis.crypto.randomUUID();
 export class SupabaseBackend implements PortalApi {
   readonly sb: SupabaseClient;
   private user: User | null = null;
+  private pending: Session['pending'];
   private names = new Map<string, string>();
 
   constructor(url: string, anonKey: string, opts: { persistSession?: boolean } = {}) {
@@ -108,6 +110,7 @@ export class SupabaseBackend implements PortalApi {
     if (data.session) {
       try {
         this.user = await this.loadProfile(data.session.user.id);
+        this.pending = await this.twoStepPending(this.user);
       } catch {
         await this.sb.auth.signOut();
       }
@@ -166,7 +169,55 @@ export class SupabaseBackend implements PortalApi {
   // ---------- auth ----------
 
   currentSession(): Session | null {
-    return this.user ? { user: { ...this.user } } : null;
+    return this.user ? { user: { ...this.user }, ...(this.pending ? { pending: this.pending } : {}) } : null;
+  }
+
+  /** What, if anything, is still needed after the password. The database enforces the same rule. */
+  private async twoStepPending(u: User): Promise<Session['pending']> {
+    const { data } = await this.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (data?.currentLevel === 'aal2') return undefined;
+    if (data?.nextLevel === 'aal2') return 'two-step';
+    return u.role === 'advisor' ? 'two-step-setup' : undefined;
+  }
+
+  async twoStepStatus() {
+    const u = this.me();
+    const { data } = await this.sb.auth.mfa.listFactors();
+    return { enabled: (data?.totp.length ?? 0) > 0, required: u.role === 'advisor' };
+  }
+
+  async startTwoStepSetup(): Promise<TwoStepSetup> {
+    this.me();
+    // Clear any set-up that was started and never finished.
+    const { data: f } = await this.sb.auth.mfa.listFactors();
+    for (const x of f?.all ?? []) if (x.status !== 'verified') await this.sb.auth.mfa.unenroll({ factorId: x.id });
+    const { data, error } = await this.sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator app', issuer: 'Entruvant' });
+    if (error || !data) throw new Error('Could not start set-up. Please try again.');
+    const qr = data.totp.qr_code.startsWith('data:') ? data.totp.qr_code : `data:image/svg+xml;utf-8,${encodeURIComponent(data.totp.qr_code)}`;
+    return { factorId: data.id, qr, secret: data.totp.secret };
+  }
+
+  async verifyTwoStep(code: string, factorId?: string): Promise<Session> {
+    this.me();
+    let id = factorId;
+    if (!id) id = (await this.sb.auth.mfa.listFactors()).data?.totp[0]?.id;
+    if (!id) throw new Error('Two-step verification is not set up on this account.');
+    const { error } = await this.sb.auth.mfa.challengeAndVerify({ factorId: id, code: code.replace(/\s/g, '') });
+    if (error) throw new Error('That code did not work. Use the newest code in your app, and check the time on your phone is set automatically.');
+    if (this.pending) {
+      this.pending = undefined;
+      await this.sb.rpc('record_sign_in');
+    }
+    return this.currentSession()!;
+  }
+
+  async requestPasswordReset(email: string) {
+    await this.sb.functions.invoke('password-reset', { body: { action: 'request', email } });
+  }
+
+  async completePasswordReset(token: string, password: string) {
+    if (password.length < 10) throw new Error('Use at least 10 characters.');
+    await this.callFunction('password-reset', { action: 'complete', token, password });
   }
 
   async signIn(email: string, password: string): Promise<Session> {
@@ -174,16 +225,18 @@ export class SupabaseBackend implements PortalApi {
     if (error || !data.user) throw new AccessDenied('That email and password do not match an active account.');
     try {
       this.user = await this.loadProfile(data.user.id);
+      this.pending = await this.twoStepPending(this.user);
     } catch (e) {
       await this.sb.auth.signOut();
       throw e;
     }
-    await this.sb.rpc('record_sign_in');
-    return { user: { ...this.user } };
+    if (!this.pending) await this.sb.rpc('record_sign_in');
+    return this.currentSession()!;
   }
 
   async signOut() {
     this.user = null;
+    this.pending = undefined;
     this.names.clear();
     await this.sb.auth.signOut();
   }

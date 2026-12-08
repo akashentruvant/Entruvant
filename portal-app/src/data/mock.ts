@@ -24,6 +24,7 @@ import type {
   Task,
   User,
   ShareLevel,
+  TwoStepSetup,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -83,6 +84,36 @@ export class MockBackend implements PortalApi {
     const raw = data.get(DB_KEY);
     this.db = raw ? (JSON.parse(raw) as DB) : seed();
     this.persist();
+  }
+
+  // Demo two-step: switched on per person for this visit; the code is always 123456.
+  private twoStep = new Set<string>();
+  private pending: Session['pending'];
+
+  async twoStepStatus() {
+    const u = this.me();
+    return { enabled: this.twoStep.has(u.id), required: false };
+  }
+
+  async startTwoStepSetup(): Promise<TwoStepSetup> {
+    this.me();
+    return { factorId: 'demo', qr: '', secret: 'DEMO CODE 123456' };
+  }
+
+  async verifyTwoStep(code: string, factorId?: string): Promise<Session> {
+    const u = this.me();
+    if (code.replace(/\s/g, '') !== '123456') throw new Error('That code did not work. In the demo, the code is 123456.');
+    if (factorId) this.twoStep.add(u.id);
+    this.pending = undefined;
+    return { user: clone(u) };
+  }
+
+  async requestPasswordReset(_email: string) {
+    // The demo sends no email.
+  }
+
+  async completePasswordReset(_token: string, _password: string) {
+    throw new Error('Password reset works on the live portal only.');
   }
 
   resetDemo() {
@@ -189,7 +220,7 @@ export class MockBackend implements PortalApi {
 
   currentSession(): Session | null {
     try {
-      return { user: clone(this.me()) };
+      return { user: clone(this.me()), ...(this.pending ? { pending: this.pending } : {}) };
     } catch {
       return null;
     }
@@ -203,10 +234,12 @@ export class MockBackend implements PortalApi {
     this.sess.set(SESSION_KEY, u.id);
     this.audit('signed_in', u.familyId, undefined, undefined, u);
     this.persist();
-    return { user: clone(u) };
+    this.pending = this.twoStep.has(u.id) ? 'two-step' : undefined;
+    return this.currentSession()!;
   }
 
   async signOut() {
+    this.pending = undefined;
     this.sess.set(SESSION_KEY, null);
   }
 

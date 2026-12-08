@@ -6,6 +6,7 @@ interface AuthCtx {
   session: Session | null;
   signIn(email: string, password: string): Promise<Session>;
   acceptInvitation(code: string, password: string): Promise<Session>;
+  verifyTwoStep(code: string, factorId?: string): Promise<Session>;
   signOut(): Promise<void>;
 }
 
@@ -22,6 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async acceptInvitation(c, p) {
       const s = await api.acceptInvitation(c, p);
+      setSession(s);
+      return s;
+    },
+    async verifyTwoStep(c, f) {
+      const s = await api.verifyTwoStep(c, f);
       setSession(s);
       return s;
     },

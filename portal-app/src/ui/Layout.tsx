@@ -29,6 +29,7 @@ export default function Layout() {
             ))}
           </nav>
           <span className="who">{user.name}</span>
+          <NavLink to="/security" className="link">Security</NavLink>
           <button className="link" onClick={async () => { await signOut(); nav('/'); }}>Sign out</button>
         </div>
       </header>

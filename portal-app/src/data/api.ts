@@ -19,6 +19,7 @@ import type {
   Task,
   User,
   ShareLevel,
+  TwoStepSetup,
 } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -43,6 +44,15 @@ export interface PortalApi {
   signOut(): Promise<void>;
   lookupInvitation(code: string): Promise<{ email: string; name: string } | null>;
   acceptInvitation(code: string, password: string): Promise<Session>;
+  /** Emails a reset link if the account exists. Always resolves, so it never reveals who has an account. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Sets a new password from an emailed link and ends every session. Sign in again afterwards. */
+  completePasswordReset(token: string, password: string): Promise<void>;
+  /** Two-step verification with an authenticator app. Required for staff; optional for everyone else. */
+  twoStepStatus(): Promise<{ enabled: boolean; required: boolean }>;
+  startTwoStepSetup(): Promise<TwoStepSetup>;
+  /** Checks a 6-digit code: for a new set-up when factorId is given, otherwise to finish signing in. */
+  verifyTwoStep(code: string, factorId?: string): Promise<Session>;
 
   // Family (members and their advisor)
   myFamily(): Promise<Family>;

@@ -4,6 +4,10 @@ import type { Role } from './data/types';
 import Layout from './ui/Layout';
 import SignIn from './pages/SignIn';
 import AcceptInvite from './pages/AcceptInvite';
+import TwoStep from './pages/TwoStep';
+import ResetPassword from './pages/ResetPassword';
+import Security from './pages/Security';
+import type { Session } from './data/types';
 import FamilyHome from './pages/family/Home';
 import Questions from './pages/family/Questions';
 import Areas from './pages/family/Areas';
@@ -22,9 +26,20 @@ import CharityOverview from './pages/charity/Overview';
 
 export const HOME: Record<Role, string> = { family: '/family', advisor: '/advisor', partner: '/partner', charity: '/charity' };
 
+/** Where someone goes after signing in: their home, or the code screen if one is still needed. */
+export const landing = (s: Session) => (s.pending ? '/verify' : HOME[s.user.role]);
+
+function SignedIn() {
+  const { session } = useAuth();
+  if (!session) return <Navigate to="/" replace />;
+  if (session.pending) return <Navigate to="/verify" replace />;
+  return <Layout />;
+}
+
 function Guard({ role }: { role: Role }) {
   const { session } = useAuth();
   if (!session) return <Navigate to="/" replace />;
+  if (session.pending) return <Navigate to="/verify" replace />;
   if (session.user.role !== role) return <Navigate to={HOME[session.user.role]} replace />;
   return <Layout />;
 }
@@ -33,8 +48,13 @@ export default function App() {
   const { session } = useAuth();
   return (
     <Routes>
-      <Route path="/" element={session ? <Navigate to={HOME[session.user.role]} replace /> : <SignIn />} />
+      <Route path="/" element={session ? <Navigate to={landing(session)} replace /> : <SignIn />} />
       <Route path="/invite/:code?" element={<AcceptInvite />} />
+      <Route path="/verify" element={<TwoStep />} />
+      <Route path="/reset" element={<ResetPassword />} />
+      <Route path="/security" element={<SignedIn />}>
+        <Route index element={<Security />} />
+      </Route>
       <Route path="/family" element={<Guard role="family" />}>
         <Route index element={<FamilyHome />} />
         <Route path="tasks" element={<FamilyTasks />} />

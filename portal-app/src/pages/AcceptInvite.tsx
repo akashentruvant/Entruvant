@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../data';
 import { MockBanner } from '../ui/Layout';
-import { HOME } from '../App';
+import { landing } from '../App';
 import { mock } from '../data';
 
 export default function AcceptInvite() {
@@ -27,7 +27,7 @@ export default function AcceptInvite() {
     if (pw !== pw2) return setErr('The two passwords do not match.');
     try {
       const s = await acceptInvitation(code, pw);
-      nav(HOME[s.user.role]);
+      nav(landing(s));
     } catch (x) {
       setErr((x as Error).message);
     }

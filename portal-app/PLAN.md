@@ -28,8 +28,8 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 |---|---|---|
 | A1 | Staff accounts for Akash, Bob, Lawrence, Heath | **Done 8 Dec** (codes handed out by Akash) |
 | A2 | Email sending from entruvant.com via Resend (portal@entruvant.com) | **Done 8 Dec**, test invitation delivered |
-| A3 | Password reset | Claude |
-| A4 | Two-step verification (authenticator app; required for staff, offered to families) | Claude |
+| A3 | Password reset (emailed one-hour link, signs out every session, logged) | **Done 8 Dec** |
+| A4 | Two-step verification (authenticator app; required for staff, offered to everyone; enforced by the database) | **Done 8 Dec** |
 | A5 | Google and Microsoft sign-in, matched to the invited email | Claude; you create two app registrations |
 | A6 | portal.entruvant.com | You add 1 record; Claude configures |
 | A7 | Separate test database, so tests never touch live | Claude |
