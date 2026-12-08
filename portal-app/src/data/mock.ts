@@ -26,6 +26,7 @@ import type {
   ShareLevel,
   TwoStepSetup,
   DeletionRequest,
+  Pipeline,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -653,6 +654,19 @@ export class MockBackend implements PortalApi {
     }
     this.persist();
     return clone(x);
+  }
+
+  async pipeline(): Promise<Pipeline> {
+    this.requireRole('advisor');
+    const stages = ['Legacy Snapshot', 'Discovery', 'Cornerstone', 'Blueprint', 'Academy', 'The Mantle', 'Cadence', 'Paused'].map((label, i) => ({ id: `s${i}`, label }));
+    const d = (name: string, s: number, owner: string, amount?: number, familyId?: string) => ({
+      id: name, name: `${name}: journey`, stageId: `s${s}`, owner, amount, familyId, created: nowIso(), updated: nowIso(), url: 'https://app.hubspot.com/',
+    });
+    const lau = this.db.families.find((f) => f.name.includes('Lau'))?.id;
+    return {
+      stages, ownersShown: true, fetchedAt: nowIso(),
+      deals: [d('The Lau family', 2, 'Bob Embury', 48000, lau), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
+    };
   }
 
   async outbox(): Promise<OutboxEvent[]> {

@@ -7,6 +7,7 @@ import type {
   ShareLevel,
   TwoStepSetup,
   DeletionRequest,
+  Pipeline,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -537,6 +538,11 @@ export class SupabaseBackend implements PortalApi {
       video_url: l.videoUrl || null, minutes: l.minutes || null,
     };
     return toLesson(check(await this.sb.from('lessons').upsert(row).select().single()));
+  }
+
+  async pipeline(): Promise<Pipeline> {
+    this.role('advisor');
+    return this.callFunction<Pipeline>('hubspot-pipeline', {});
   }
 
   async outbox(): Promise<OutboxEvent[]> {

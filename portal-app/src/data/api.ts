@@ -21,6 +21,7 @@ import type {
   ShareLevel,
   TwoStepSetup,
   DeletionRequest,
+  Pipeline,
 } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -105,6 +106,8 @@ export interface PortalApi {
   saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course>;
   saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson>;
   outbox(): Promise<OutboxEvent[]>;
+  /** The Family Journey pipeline as HubSpot holds it (Entruvant team only). */
+  pipeline(): Promise<Pipeline>;
 
   // Partner
   cohortSummaries(): Promise<CohortSummary[]>;

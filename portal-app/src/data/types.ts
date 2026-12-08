@@ -156,6 +156,27 @@ export interface Session {
   pending?: 'two-step' | 'two-step-setup';
 }
 
+export interface PipelineDeal {
+  id: string;
+  name: string;
+  stageId: string;
+  amount?: number;
+  owner?: string;
+  created: string;
+  updated: string;
+  lastContacted?: string;
+  /** Set when the deal belongs to a family in the portal. */
+  familyId?: string;
+  url: string;
+}
+
+export interface Pipeline {
+  stages: { id: string; label: string }[];
+  deals: PipelineDeal[];
+  ownersShown: boolean;
+  fetchedAt: string;
+}
+
 export interface DeletionRequest {
   id: string;
   requesterName: string;

@@ -3,30 +3,12 @@
 // linked to both. Only names, emails and journey stages are sent. Nothing a family writes, rates or
 // uploads ever goes to HubSpot.
 import { admin, handler, json, UserError } from '../_shared/http.ts';
+import { hs, PIPELINE, STAGE } from '../_shared/hubspot.ts';
 
-const API = 'https://api.hubapi.com';
-const PIPELINE = '975740801'; // "Family Journey", created 8 Dec 2026
-const STAGE: Record<string, string> = {
-  snapshot: '1510539638', discovery: '1510539639', cornerstone: '1510539640', blueprint: '1510539641',
-  academy: '1510539642', mantle: '1510539643', cadence: '1510539644',
-};
 const MAX_ATTEMPTS = 5;
 
 type Row = { id: number; kind: string; payload: Record<string, string | undefined>; attempts: number };
 type Db = ReturnType<typeof admin>;
-
-async function hs(method: string, path: string, body?: unknown) {
-  const token = Deno.env.get('HUBSPOT_TOKEN');
-  if (!token) throw new Error('HUBSPOT_TOKEN is not set');
-  const r = await fetch(API + path, {
-    method,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await r.text();
-  if (!r.ok) throw new Error(`HubSpot ${method} ${path.split('?')[0]}: ${r.status} ${text.slice(0, 300)}`);
-  return text ? JSON.parse(text) : {};
-}
 
 const link = (from: string, fromId: string, to: string, toId: string) =>
   hs('PUT', `/crm/v4/objects/${from}/${fromId}/associations/default/${to}/${toId}`);
