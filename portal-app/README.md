@@ -84,9 +84,13 @@ One deliberate difference from the browser version: advisors cannot read answers
 They must call `advisor_answers()`, which logs the read. So the "who has seen your information" record
 cannot be bypassed.
 
+Status (8 Dec 2026): project `Entruvant` (ref `cmyikhmuqnezwxblrxuo`, ca-central-1, free plan) created; both
+migrations applied and recorded in `supabase_migrations.schema_migrations` (18 tables, RLS on all 18, 39 policies).
+Checked live: signed-out visitors are refused; the activity log is not editable; the HubSpot queue is server-only.
+
 Remaining steps:
 
-1. Create the Supabase project (Canada region). Apply the migration with the Supabase CLI.
+1. ~~Create the Supabase project (Canada region). Apply the migration.~~ Done.
 2. Write `SupabaseBackend implements PortalApi` (mostly direct table calls; the functions above for the rest).
 3. Server functions for accepting invitations (sets the password), sending email, and storage downloads
    (signed links that also log the view).
