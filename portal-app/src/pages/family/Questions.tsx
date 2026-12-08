@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import { QUESTIONS } from '../../content';
-import type { Answer } from '../../data/types';
+import type { Answer, ShareLevel } from '../../data/types';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 
@@ -21,7 +21,7 @@ export default function Questions() {
   return (
     <>
       <PageHead label="Legacy Snapshot" title="Your fifteen questions">
-        Answer in your own words, in any order. Your advisor reads every answer. Your family sees one only if you tick “Share with my family”.
+        Answer in your own words, in any order. Beside each answer, choose who can read it: only you, you and your advisor, or your family too. You can change it at any time.
       </PageHead>
       {QUESTIONS.map((q, i) => (
         <QuestionCard key={q.id} n={i + 1} q={q} existing={mine.get(q.id)} shared={shared.filter((a) => a.questionId === q.id)} nameOf={nameOf} />
@@ -32,8 +32,8 @@ export default function Questions() {
 
 function QuestionCard({ n, q, existing, shared, nameOf }: { n: number; q: (typeof QUESTIONS)[number]; existing?: Answer; shared: Answer[]; nameOf: (id: string) => string }) {
   const [text, setText] = useState(existing?.text ?? '');
-  const [share, setShare] = useState(existing?.shareWithFamily ?? false);
-  const [base, setBase] = useState({ text: existing?.text ?? '', share: existing?.shareWithFamily ?? false });
+  const [share, setShare] = useState<ShareLevel>(existing?.sharedWith ?? 'advisor');
+  const [base, setBase] = useState({ text: existing?.text ?? '', share: existing?.sharedWith ?? 'advisor' });
   const [saving, setSaving] = useState(false);
   const dirty = text !== base.text || share !== base.share;
 
@@ -50,7 +50,14 @@ function QuestionCard({ n, q, existing, shared, nameOf }: { n: number; q: (typeo
       <h3>{q.text}</h3>
       <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} aria-label={q.text} />
       <div className="qrow">
-        <label className="chk"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share with my family</label>
+        <label className="chk">
+          Who can read this{' '}
+          <select value={share} onChange={(e) => setShare(e.target.value as ShareLevel)}>
+            <option value="me">Only me</option>
+            <option value="advisor">Me and my advisor</option>
+            <option value="family">My family and my advisor</option>
+          </select>
+        </label>
         <button className="btn" onClick={save} disabled={saving || !dirty}>
           {saving ? 'Saving…' : dirty ? 'Save' : base.text ? 'Saved' : 'Save'}
         </button>

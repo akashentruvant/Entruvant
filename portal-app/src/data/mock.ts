@@ -23,6 +23,7 @@ import type {
   Stage,
   Task,
   User,
+  ShareLevel,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -252,9 +253,9 @@ export class MockBackend implements PortalApi {
     if (u.role === 'advisor') {
       this.audit('viewed_answers', familyId);
       this.persist();
-      return clone(all);
+      return clone(all.filter((a) => a.sharedWith !== 'me'));
     }
-    return clone(all.filter((a) => a.userId === u.id || a.shareWithFamily));
+    return clone(all.filter((a) => a.userId === u.id || a.sharedWith === 'family'));
   }
 
   async answerCounts(familyId: string): Promise<Record<string, number>> {
@@ -264,12 +265,12 @@ export class MockBackend implements PortalApi {
     return out;
   }
 
-  async saveAnswer(questionId: string, text: string, shareWithFamily: boolean): Promise<Answer> {
+  async saveAnswer(questionId: string, text: string, sharedWith: ShareLevel): Promise<Answer> {
     const u = this.requireRole('family');
     let a = this.db.answers.find((x) => x.userId === u.id && x.questionId === questionId);
-    if (a) Object.assign(a, { text, shareWithFamily, updatedAt: nowIso() });
+    if (a) Object.assign(a, { text, sharedWith, updatedAt: nowIso() });
     else {
-      a = { id: id(), userId: u.id, familyId: u.familyId!, questionId, text, shareWithFamily, updatedAt: nowIso() };
+      a = { id: id(), userId: u.id, familyId: u.familyId!, questionId, text, sharedWith, updatedAt: nowIso() };
       this.db.answers.push(a);
     }
     this.persist();

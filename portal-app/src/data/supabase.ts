@@ -4,6 +4,7 @@ import { stageIndex } from '../content';
 import type {
   Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
+  ShareLevel,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -28,7 +29,7 @@ const toFamily = (r: Row): Family => ({
 });
 const toAnswer = (r: Row): Answer => ({
   id: r.id, userId: r.user_id, familyId: r.family_id, questionId: r.question_id, text: r.text,
-  shareWithFamily: r.share_with_family, updatedAt: r.updated_at,
+  sharedWith: r.shared_with, updatedAt: r.updated_at,
 });
 const toRating = (r: Row): Rating => ({
   userId: r.user_id, familyId: r.family_id, area: r.area, now: r.now_score, hope: r.hope_score, updatedAt: r.updated_at,
@@ -236,9 +237,9 @@ export class SupabaseBackend implements PortalApi {
     return Object.fromEntries(rows.map((r) => [r.user_id, Number(r.answered)]));
   }
 
-  async saveAnswer(questionId: string, text: string, shareWithFamily: boolean): Promise<Answer> {
+  async saveAnswer(questionId: string, text: string, sharedWith: ShareLevel): Promise<Answer> {
     const u = this.role('family');
-    const row = { user_id: u.id, family_id: u.familyId, question_id: questionId, text, share_with_family: shareWithFamily, updated_at: new Date().toISOString() };
+    const row = { user_id: u.id, family_id: u.familyId, question_id: questionId, text, shared_with: sharedWith, updated_at: new Date().toISOString() };
     return toAnswer(check(await this.sb.from('answers').upsert(row, { onConflict: 'user_id,question_id' }).select().single()));
   }
 

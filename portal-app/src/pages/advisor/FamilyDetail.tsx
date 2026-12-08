@@ -130,8 +130,8 @@ function Answers({ familyId, members }: { familyId: string; members: User[] }) {
             const a = mine.find((x) => x.questionId === q.id);
             return (
               <div key={q.id} className="ans">
-                <b>{q.text}</b> {a && <span className={'pill ' + (a.shareWithFamily ? 'p-later' : 'p-next')}>{a.shareWithFamily ? 'Shared with family' : 'Private'}</span>}
-                <p className={a?.text ? '' : 'muted'}>{a?.text || 'Not answered yet.'}</p>
+                <b>{q.text}</b> {a && <span className={'pill ' + (a.sharedWith === 'family' ? 'p-later' : 'p-next')}>{a.sharedWith === 'family' ? 'Shared with family' : 'Only you and them'}</span>}
+                <p className={a?.text ? '' : 'muted'}>{a?.text || 'Not answered yet, or kept private.'}</p>
               </div>
             );
           })}

@@ -103,14 +103,16 @@ describe.skipIf(!run)('live database privacy', () => {
     await expect(b.inviteMember(ids.fx, 'Intruder', mail('intruder'), '')).rejects.toThrow(/access/i);
   });
 
-  it('answers: private by default, shared when chosen, advisor reads are logged', async () => {
+  it('answers: three sharing levels; "only me" is hidden even from the advisor; advisor reads are logged', async () => {
     const m1 = await as('m1');
-    await m1.saveAnswer('q01', 'private thought', false);
-    await m1.saveAnswer('q02', 'shared thought', true);
+    await m1.saveAnswer('q01', 'private thought', 'advisor');
+    await m1.saveAnswer('q02', 'shared thought', 'family');
+    await m1.saveAnswer('q03', 'only mine', 'me');
     const m2 = await as('m2');
     expect((await m2.answers(ids.fx)).map((x) => x.text)).toEqual(['shared thought']);
     const a = await as('advA');
-    expect((await a.answers(ids.fx)).length).toBe(2);
+    expect((await a.answers(ids.fx)).map((x) => x.text).sort()).toEqual(['private thought', 'shared thought']);
+    expect((await m1.answers(ids.fx)).length).toBe(3);
     expect((await m1.accessLog()).some((e) => e.action === 'viewed_answers')).toBe(true);
   });
 

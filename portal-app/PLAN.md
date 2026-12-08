@@ -16,6 +16,12 @@ Last updated 8 December 2026 (Phase 1 built the same day). Owner: Akash Thakrar.
 
 Everything today runs on a stand-in backend that stores data in the browser. Nothing real goes in until Phase 2 is finished and the security review in Phase 4 is passed.
 
+## Who builds what (decided 8 Dec 2026)
+
+Entruvant builds as much of the portal as possible in-house. TechVision is asked to price only finishing work and security: an independent penetration test, the security hardening it recommends, and anything we hand over unfinished. The scoping document's "What exists today" section must be updated before it goes to TechVision, so they price the gap rather than a rebuild.
+
+Answers now have three sharing levels (only me, me and my advisor, my family and my advisor). "Only me" is hidden from the advisor by the database itself, as the scoping document requires.
+
 ## Milestones
 
 | Date | Milestone | What it must be |

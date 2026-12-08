@@ -23,10 +23,11 @@ insert into profiles (id, email, name, role, status, family_id) values
  ('00000000-0000-0000-0000-0000000000a2', 'david@lau.family', 'David Lau', 'family', 'active', '00000000-0000-0000-0000-00000000f001'),
  ('00000000-0000-0000-0000-0000000000a3', 'grace@lau.family', 'Grace Lau', 'family', 'invited', '00000000-0000-0000-0000-00000000f001'),
  ('00000000-0000-0000-0000-0000000000c1', 'peter@okafor.family', 'Peter Okafor', 'family', 'active', '00000000-0000-0000-0000-00000000f002');
-insert into answers (user_id, family_id, question_id, text, share_with_family) values
- ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001', 'q01', 'Shared story', true),
- ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001', 'q04', 'Private worry', false),
- ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000f001', 'q06', 'David private', false);
+insert into answers (user_id, family_id, question_id, text, shared_with) values
+ ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001', 'q01', 'Shared story', 'family'),
+ ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001', 'q04', 'Private worry', 'advisor'),
+ ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000f001', 'q06', 'David private', 'advisor'),
+ ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000f001', 'q07', 'David only me', 'me');
 insert into ratings (user_id, family_id, area, now_score, hope_score) values
  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001', 'Family', 6, 8);
 insert into documents (id, family_id, title, kind, status, author_id, body) values

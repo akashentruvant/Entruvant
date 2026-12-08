@@ -30,7 +30,7 @@ set role authenticated;
 
 -- ---------- answers
 select t.as_user('david');
-select t.eq('member sees own answers and shared ones only', t.n('select * from answers where family_id = ''00000000-0000-0000-0000-00000000f001'''), 2);
+select t.eq('member sees own answers and shared ones only', t.n('select * from answers where family_id = ''00000000-0000-0000-0000-00000000f001'''), 3);
 select t.eq('member never sees another member''s private answer', t.n('select * from answers where text = ''Private worry'''), 0);
 select t.raises('member cannot write an answer as someone else',
   'insert into answers (user_id, family_id, question_id, text) values (''00000000-0000-0000-0000-0000000000a1'', ''00000000-0000-0000-0000-00000000f001'', ''q09'', ''forged'')');
@@ -40,7 +40,8 @@ select t.eq('ratings are private to the person', t.n('select * from ratings'), 0
 select t.as_user('bob');
 select t.eq('advisor has no direct read of answers (must use the logged function)', t.n('select * from answers'), 0);
 select t.eq('advisor reads answers through advisor_answers()', t.n('select * from advisor_answers(''00000000-0000-0000-0000-00000000f001'')'), 3);
-select t.eq('that read is in the audit log', t.n('select * from audit_events where action = ''viewed_answers'''), 1);
+select t.eq('advisor never sees an answer kept to "only me"', t.n('select * from advisor_answers(''00000000-0000-0000-0000-00000000f001'') where text = ''David only me'''), 0);
+select t.eq('that read is in the audit log', t.n('select * from audit_events where action = ''viewed_answers'''), 2);
 select t.eq('advisor sees ratings of their family', t.n('select * from ratings'), 1);
 select t.eq('answer counts give numbers only', t.n('select * from answer_counts(''00000000-0000-0000-0000-00000000f001'')'), 2);
 
@@ -50,7 +51,7 @@ select t.eq('another advisor does not see the Lau family', t.n('select * from fa
 select t.eq('another advisor sees their own family', t.n('select * from families'), 1);
 
 select t.as_user('margaret');
-select t.eq('family sees advisor actions in its access log', t.n('select * from audit_events where action = ''viewed_answers'''), 1);
+select t.eq('family sees advisor actions in its access log', t.n('select * from audit_events where action = ''viewed_answers'''), 2);
 
 -- ---------- other families, partners, charities, invited users
 select t.as_user('peter');

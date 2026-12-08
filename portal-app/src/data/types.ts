@@ -47,13 +47,16 @@ export interface Cohort {
   status: 'registration' | 'running' | 'closed';
 }
 
+export type ShareLevel = 'me' | 'advisor' | 'family';
+
 export interface Answer {
   id: string;
   userId: string;
   familyId: string;
   questionId: string;
   text: string;
-  shareWithFamily: boolean; // the author decides; the advisor always sees it
+  /** Who can read it, chosen by the author: only them, them and their advisor, or their whole family too. */
+  sharedWith: ShareLevel;
   updatedAt: string;
 }
 

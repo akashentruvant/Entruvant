@@ -35,9 +35,9 @@ export function seed(): DB {
       { id: 'co-spring27', partnerId: 'p-cef', name: 'CEF Family Legacy Cohort', season: 'Spring 2027', seats: 40, status: 'registration' },
     ],
     answers: [
-      { id: 'a1', userId: 'u-margaret', familyId: 'f-lau', questionId: 'q01', text: 'We built the business from one shop in 1994. Most of what I know I learned by getting it wrong first.', shareWithFamily: true, updatedAt: now },
-      { id: 'a2', userId: 'u-margaret', familyId: 'f-lau', questionId: 'q04', text: 'Money, and whether Samuel wants the business at all.', shareWithFamily: false, updatedAt: now },
-      { id: 'a3', userId: 'u-david', familyId: 'f-lau', questionId: 'q06', text: 'Honestly, I am not sure the business would survive the first year.', shareWithFamily: false, updatedAt: now },
+      { id: 'a1', userId: 'u-margaret', familyId: 'f-lau', questionId: 'q01', text: 'We built the business from one shop in 1994. Most of what I know I learned by getting it wrong first.', sharedWith: 'family', updatedAt: now },
+      { id: 'a2', userId: 'u-margaret', familyId: 'f-lau', questionId: 'q04', text: 'Money, and whether Samuel wants the business at all.', sharedWith: 'advisor', updatedAt: now },
+      { id: 'a3', userId: 'u-david', familyId: 'f-lau', questionId: 'q06', text: 'Honestly, I am not sure the business would survive the first year.', sharedWith: 'advisor', updatedAt: now },
     ],
     ratings: [
       { userId: 'u-margaret', familyId: 'f-lau', area: 'Family', now: 6, hope: 8, updatedAt: now },
