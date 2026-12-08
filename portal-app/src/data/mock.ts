@@ -27,6 +27,7 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
+  AccessPreview,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -656,17 +657,32 @@ export class MockBackend implements PortalApi {
     return clone(x);
   }
 
-  async pipeline(): Promise<Pipeline> {
+  async pipeline(pipelineId?: string): Promise<Pipeline> {
     this.requireRole('advisor');
+    const pipelines = [{ id: 'default', label: 'Sales Pipeline', count: 4 }, { id: 'journey', label: 'Family Journey', count: 4 }];
     const stages = ['Legacy Snapshot', 'Discovery', 'Cornerstone', 'Blueprint', 'Academy', 'The Mantle', 'Cadence', 'Paused'].map((label, i) => ({ id: `s${i}`, label }));
     const d = (name: string, s: number, owner: string, amount?: number, familyId?: string) => ({
       id: name, name: `${name}: journey`, stageId: `s${s}`, owner, amount, familyId, created: nowIso(), updated: nowIso(), url: 'https://app.hubspot.com/',
     });
     const lau = this.db.families.find((f) => f.name.includes('Lau'))?.id;
     return {
-      stages, ownersShown: true, fetchedAt: nowIso(),
+      pipelines, pipelineId: pipelineId ?? 'default', stages, ownersShown: true, fetchedAt: nowIso(),
       deals: [d('The Lau family', 2, 'Bob Embury', 48000, lau), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
     };
+  }
+
+  async accessPreview(dealId: string): Promise<AccessPreview> {
+    this.requireRole('advisor');
+    const last = dealId.replace(/^The | family$/g, '');
+    return { dealName: dealId, familyName: dealId, contacts: [{ id: 'c1', name: `Sam ${last}`, email: `sam.${last.toLowerCase()}@example.com`, hasAccount: false }] };
+  }
+
+  async sendAccess(_dealId: string, contactId: string, familyName: string) {
+    const f = await this.createFamily(familyName);
+    const p = await this.accessPreview(_dealId);
+    const c = p.contacts.find((x) => x.id === contactId)!;
+    const inv = await this.inviteMember(f.id, c.name, c.email!, '');
+    return { familyId: f.id, email: c.email!, emailed: false, code: inv.code };
   }
 
   async outbox(): Promise<OutboxEvent[]> {

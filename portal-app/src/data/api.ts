@@ -22,6 +22,7 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
+  AccessPreview,
 } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -106,8 +107,12 @@ export interface PortalApi {
   saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course>;
   saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson>;
   outbox(): Promise<OutboxEvent[]>;
-  /** The Family Journey pipeline as HubSpot holds it (Entruvant team only). */
-  pipeline(): Promise<Pipeline>;
+  /** A HubSpot deal pipeline (Entruvant team only); with no id, the busiest one. */
+  pipeline(pipelineId?: string): Promise<Pipeline>;
+  /** Who would be invited from this HubSpot deal. */
+  accessPreview(dealId: string): Promise<AccessPreview>;
+  /** Create the family from a HubSpot deal and email the contact their invitation. */
+  sendAccess(dealId: string, contactId: string, familyName: string): Promise<{ familyId: string; email: string; emailed: boolean; code: string }>;
 
   // Partner
   cohortSummaries(): Promise<CohortSummary[]>;

@@ -64,6 +64,7 @@ select t.eq('one family cannot see another''s members', t.n('select * from profi
 select t.as_user('cef');
 select t.eq('partner reads no answers', t.n('select * from answers'), 0);
 select t.raises('no signed-in user can read the HubSpot links', 'select * from hubspot_links');
+select t.raises('no signed-in user can create a family from a HubSpot deal', $$select create_family_from_deal('X', auth.uid(), null, '1')$$);
 select t.eq('partner reads no families directly', t.n('select * from families'), 0);
 select t.eq('partner reads no documents', t.n('select * from documents'), 0);
 select t.eq('partner reads no messages', t.n('select * from messages'), 0);
@@ -96,6 +97,7 @@ select t.eq('private upload hidden from rest of family', t.n('select * from docu
 select t.raises('cannot record a view of a document you cannot see',
   'select record_document_view((select id from documents where title = ''Blueprint draft''))');
 select t.as_user('bob');
+select t.raises('an advisor cannot create a family from a HubSpot deal directly (server only)', $$select create_family_from_deal('X', auth.uid(), null, '2')$$);
 select t.eq('advisor sees the private upload', t.n('select * from documents where title = ''Margaret private upload'''), 1);
 select t.eq('advisor sees upload in audit log', t.n('select * from audit_events where action = ''uploaded_document'''), 1);
 select t.eq('advisor can publish a draft', t.changed('update documents set status = ''published'', published_at = now() where title = ''Blueprint draft'''), 1);

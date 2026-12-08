@@ -171,10 +171,21 @@ export interface PipelineDeal {
 }
 
 export interface Pipeline {
+  /** Every deal pipeline in HubSpot, with its number of deals. */
+  pipelines: { id: string; label: string; count: number }[];
+  /** The pipeline shown. */
+  pipelineId: string;
   stages: { id: string; label: string }[];
   deals: PipelineDeal[];
   ownersShown: boolean;
   fetchedAt: string;
+}
+
+/** Who a HubSpot deal's invitation would go to. */
+export interface AccessPreview {
+  dealName: string;
+  familyName: string;
+  contacts: { id: string; name: string; email?: string; hasAccount: boolean }[];
 }
 
 export interface DeletionRequest {

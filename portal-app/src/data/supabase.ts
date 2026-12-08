@@ -8,6 +8,7 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
+  AccessPreview,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -540,9 +541,19 @@ export class SupabaseBackend implements PortalApi {
     return toLesson(check(await this.sb.from('lessons').upsert(row).select().single()));
   }
 
-  async pipeline(): Promise<Pipeline> {
+  async pipeline(pipelineId?: string): Promise<Pipeline> {
     this.role('advisor');
-    return this.callFunction<Pipeline>('hubspot-pipeline', {});
+    return this.callFunction<Pipeline>('hubspot-pipeline', { pipelineId });
+  }
+
+  async accessPreview(dealId: string): Promise<AccessPreview> {
+    this.role('advisor');
+    return this.callFunction<AccessPreview>('send-access', { action: 'preview', dealId });
+  }
+
+  async sendAccess(dealId: string, contactId: string, familyName: string) {
+    this.role('advisor');
+    return this.callFunction<{ familyId: string; email: string; emailed: boolean; code: string }>('send-access', { action: 'send', dealId, contactId, familyName });
   }
 
   async outbox(): Promise<OutboxEvent[]> {
