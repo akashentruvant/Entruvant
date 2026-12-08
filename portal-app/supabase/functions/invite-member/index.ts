@@ -46,7 +46,7 @@ Deno.serve(handler(async (req) => {
   if (inv.error) throw inv.error;
 
   await db.from('audit_events').insert({ actor_id: me!.id, actor_name: me!.name, family_id: familyId, action: 'invited_member', target: n, target_id: uid });
-  await db.from('outbox').insert({ kind: 'member.invited', payload: { family: fam!.name, name: n, email: e } });
+  await db.from('outbox').insert({ kind: 'member.invited', payload: { family_id: familyId, family: fam!.name, name: n, email: e } });
 
   const portalUrl = Deno.env.get('PORTAL_URL') ?? 'https://entruvant-portal.pages.dev';
   const emailed = await sendEmail(e, invitationEmail({ name: n, advisorName: me!.name, familyName: fam!.name, code: inv.data.code, portalUrl }));

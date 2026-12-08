@@ -27,7 +27,7 @@ Deno.serve(handler(async (req) => {
   if (p?.family_id) {
     await db.rpc('create_stage_tasks', { fid: p.family_id, only_user: uid });
     const { data: fam } = await db.from('families').select('name').eq('id', p.family_id).single();
-    await db.from('outbox').insert({ kind: 'member.joined', payload: { family: fam?.name, name: p.name, email: p.email } });
+    await db.from('outbox').insert({ kind: 'member.joined', payload: { family_id: p.family_id, family: fam?.name, name: p.name, email: p.email } });
   }
   return json({ email: p!.email });
 }));

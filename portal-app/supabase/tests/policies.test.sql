@@ -62,6 +62,7 @@ select t.eq('one family cannot see another''s members', t.n('select * from profi
 
 select t.as_user('cef');
 select t.eq('partner reads no answers', t.n('select * from answers'), 0);
+select t.raises('no signed-in user can read the HubSpot links', 'select * from hubspot_links');
 select t.eq('partner reads no families directly', t.n('select * from families'), 0);
 select t.eq('partner reads no documents', t.n('select * from documents'), 0);
 select t.eq('partner reads no messages', t.n('select * from messages'), 0);
