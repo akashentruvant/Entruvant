@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { api } from '../data';
 import { MockBanner } from '../ui/Layout';
 import { HOME } from '../App';
+import { mock } from '../data';
 
 export default function AcceptInvite() {
   const params = useParams();
@@ -48,13 +49,13 @@ export default function AcceptInvite() {
         <div className="form">
           <form onSubmit={submit} noValidate>
             <h2>Accept your invitation</h2>
-            <label>Invitation code<input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. GRACE-2027" /></label>
+            <label>Invitation code<input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. AB12-CD34" /></label>
             {who ? <p className="ok">Invitation for <b>{who.name}</b> ({who.email})</p> : code.length >= 6 && <p className="muted small">No open invitation with that code.</p>}
             <label>Choose a password<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
             <label>Confirm password<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
             <p className="err" role="alert">{err}</p>
             <button className="btn" disabled={!who}>Create my account</button>
-            <div className="hint"><b>Demo:</b> code GRACE-2027 signs you in as Grace Lau.</div>
+            {mock && <div className="hint"><b>Demo:</b> code GRACE-2027 signs you in as Grace Lau.</div>}
           </form>
         </div>
       </div>

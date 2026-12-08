@@ -3,8 +3,9 @@
 The working portal behind the four sign-ins: **Family**, **Partner**, **Charity** and **Team** (the advisor console).
 It replaces the click-through demo at `/portal/`, which stays untouched until this one goes live.
 
-> **Build preview.** No database yet. All data lives in the visitor's own browser and passwords are stored in plain text.
-> Do not put real client information into it.
+> **Two modes.** Built without database settings (entruvant-portal.pages.dev today) it is a demo: data stays in the
+> visitor's browser, passwords in plain text, never real client information. Built with them it runs on the live
+> database, where the privacy rules are enforced by Supabase.
 
 ## Run it
 
@@ -73,30 +74,31 @@ Members can tick tasks but not rewrite ones the advisor set. Nobody can edit or 
 - Screens only ever call `api` (`src/data/api.ts`). Today that is `MockBackend`.
 - `src/data/types.ts` is the data model; each type becomes one database table.
 
-## Moving to a real database
+## The live database (Supabase)
 
-The database is designed and tested: `supabase/migrations/20261208000000_init.sql` holds every table,
-every privacy rule (row-level security), and the triggers that write the activity log, the HubSpot queue
-and each stage's tasks whatever the client does. `scripts/test-db.sh` applies it to a throwaway local
-Postgres and runs 69 checks (`supabase/tests/policies.test.sql`), the database twin of `access.test.ts`.
+Project `Entruvant` (ref `cmyikhmuqnezwxblrxuo`, Canada, free plan). The portal uses it when built with
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (both public by design; the database's rules protect the data).
+Without them it runs the demo in the browser, as before. `src/data/supabase.ts` is the live implementation of
+the same `PortalApi`; it only translates, every rule is enforced by the database.
 
-One deliberate difference from the browser version: advisors cannot read answers directly at all.
-They must call `advisor_answers()`, which logs the read. So the "who has seen your information" record
-cannot be bypassed.
+- `supabase/migrations/`: schema, row-level security, private file storage, grants. Applied and recorded.
+- `supabase/functions/invite-member`, `accept-invite`: the only server code. They create sign-in accounts for
+  invitations and set passwords. Emails go through Resend once `RESEND_API_KEY` and `EMAIL_FROM` are set as
+  Supabase function secrets (until then the advisor passes on the code shown on screen).
+- Public sign-up is switched off: accounts exist only by invitation.
+- Advisors never read answers directly: `advisor_answers()` logs every read, and families see it.
 
-Status (8 Dec 2026): project `Entruvant` (ref `cmyikhmuqnezwxblrxuo`, ca-central-1, free plan) created; both
-migrations applied and recorded in `supabase_migrations.schema_migrations` (18 tables, RLS on all 18, 39 policies).
-Checked live: signed-out visitors are refused; the activity log is not editable; the HubSpot queue is server-only.
+Checks:
 
-Remaining steps:
+```bash
+scripts/test-db.sh        # 77 database checks on a throwaway local Postgres
+scripts/test-live.sh      # 13 checks through the app's own code on the LIVE project; creates and deletes test accounts
+```
 
-1. ~~Create the Supabase project (Canada region). Apply the migration.~~ Done.
-2. Write `SupabaseBackend implements PortalApi` (mostly direct table calls; the functions above for the rest).
-3. Server functions for accepting invitations (sets the password), sending email, and storage downloads
-   (signed links that also log the view).
-4. Run `access.test.ts` against it; `test-db.sh` against the hosted database's schema.
-5. Change the one line in `src/data/index.ts`.
-6. Supabase Pro ($25/month) for backups before any real family is invited.
+Adding a team member: `scripts/with-live-keys.sh node scripts/add-staff.mjs name@entruvant.com "Full Name"`
+prints a one-time code; they open `/invite`, enter it and choose a password. Families are invited from the advisor console.
+
+Before the first real family: Supabase Pro ($25/month) for daily backups, and Resend sending from entruvant.com.
 
 ## Email (Resend)
 
@@ -120,7 +122,7 @@ Branches in this repository:
 |---|---|---|
 | `main` | The public website | entruvant.com (GitHub Pages) |
 | `portal` | The portal, as released | entruvant-portal.pages.dev (Cloudflare builds every push) |
-| `claude/...` | Work in progress | Nowhere |
+| `claude/portal-mvp` | Work in progress | claude-portal-mvp.entruvant-portal.pages.dev, **on the live database** |
 
 Work happens on a working branch and reaches `portal` through a pull request. Cloudflare settings:
 root directory `portal-app`, build `npm run build`, output `dist`, `NODE_VERSION=20`.
@@ -128,5 +130,5 @@ Keep `portal-app/` off `main`: GitHub Pages would publish its source on entruvan
 
 ## Not built yet
 
-Real email, password reset, two-step verification, file storage beyond the 2 MB browser limit, HubSpot delivery,
+Password reset, two-step verification, files over 2 MB, HubSpot delivery,
 AI assistant, Community / Insights / Specialists / Giving pages, charity gifts and pledges, partner agreements.

@@ -1,0 +1,511 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
+import { stageIndex } from '../content';
+import type {
+  Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
+  LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
+} from './types';
+
+// LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
+// database (row-level security, supabase/migrations). This class only translates.
+// Nothing here is trusted for privacy: a modified browser gets exactly what the
+// database allows, no more.
+
+type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const BUCKET = 'documents';
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const SIGNED_URL_SECONDS = 60 * 60;
+
+const toUser = (r: Row): User => ({
+  id: r.id, email: r.email, name: r.name, role: r.role, status: r.status,
+  familyId: r.family_id ?? undefined, partnerId: r.partner_id ?? undefined,
+  charityId: r.charity_id ?? undefined, relation: r.relation ?? undefined,
+});
+const toFamily = (r: Row): Family => ({
+  id: r.id, name: r.name, advisorId: r.advisor_id, stage: r.stage,
+  partnerId: r.partner_id ?? undefined, cohortId: r.cohort_id ?? undefined, createdAt: r.created_at,
+});
+const toAnswer = (r: Row): Answer => ({
+  id: r.id, userId: r.user_id, familyId: r.family_id, questionId: r.question_id, text: r.text,
+  shareWithFamily: r.share_with_family, updatedAt: r.updated_at,
+});
+const toRating = (r: Row): Rating => ({
+  userId: r.user_id, familyId: r.family_id, area: r.area, now: r.now_score, hope: r.hope_score, updatedAt: r.updated_at,
+});
+const toMessage = (r: Row): Message => ({
+  id: r.id, familyId: r.family_id, privateTo: r.private_to ?? undefined, fromUserId: r.from_user_id, body: r.body, at: r.at,
+});
+const toTask = (r: Row): Task => ({
+  id: r.id, familyId: r.family_id, assigneeId: r.assignee_id ?? undefined, title: r.title, due: r.due ?? undefined,
+  done: r.done, createdBy: r.created_by, stage: r.stage ?? undefined, templateKey: r.template_key ?? undefined,
+});
+const toCourse = (r: Row): Course => ({ id: r.id, stage: r.stage, title: r.title, summary: r.summary });
+const toLesson = (r: Row): Lesson => ({
+  id: r.id, courseId: r.course_id, order: r.ord, title: r.title, kind: r.kind, body: r.body,
+  videoUrl: r.video_url ?? undefined, minutes: r.minutes ?? undefined,
+});
+const toAudit = (r: Row): AuditEvent => ({
+  id: String(r.id), at: r.at, actorId: r.actor_id, actorName: r.actor_name, familyId: r.family_id ?? undefined,
+  action: r.action, target: r.target ?? undefined, targetId: r.target_id ?? undefined,
+});
+const toOutbox = (r: Row): OutboxEvent => ({ id: String(r.id), at: r.at, kind: r.kind, payload: r.payload, status: r.status });
+const toIntro = (r: Row): Introduction => ({
+  id: r.id, partnerId: r.partner_id, familyName: r.family_name, contactName: r.contact_name, contactEmail: r.contact_email,
+  note: r.note, cohortId: r.cohort_id ?? undefined, status: r.status, createdAt: r.created_at,
+});
+const toInvitation = (r: Row): Invitation => ({
+  code: r.code, userId: r.user_id, createdAt: r.created_at, acceptedAt: r.accepted_at ?? undefined,
+});
+
+/** Turn a database refusal into the same errors the screens already handle. */
+type Res<T> = { data: T; error: { message: string; code?: string } | null };
+
+function fail(e: { message: string; code?: string }): never {
+  if (e.code === '42501' || /row-level security|access denied|permission denied/i.test(e.message)) throw new AccessDenied();
+  throw new Error(e.message.replace(/^.*?ERROR:\s*/, ''));
+}
+
+/** Rows (or a row) the database allowed. An empty list when there are none. */
+function check<T>(res: Res<T>): NonNullable<T> {
+  if (res.error) fail(res.error);
+  return (res.data ?? []) as NonNullable<T>;
+}
+
+/** A single row that may legitimately not exist (or not be visible): null then. */
+function maybe(res: Res<Row | null>): Row | null {
+  if (res.error) fail(res.error);
+  return res.data;
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [head, b64] = dataUrl.split(',');
+  const type = /data:([^;]+)/.exec(head)?.[1] ?? 'application/octet-stream';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type });
+}
+
+const safeName = (n: string) => n.normalize('NFKD').replace(/[^\w.-]+/g, '_').slice(-80) || 'file';
+const uuid = () => globalThis.crypto.randomUUID();
+
+export class SupabaseBackend implements PortalApi {
+  readonly sb: SupabaseClient;
+  private user: User | null = null;
+  private names = new Map<string, string>();
+
+  constructor(url: string, anonKey: string, opts: { persistSession?: boolean } = {}) {
+    this.sb = createClient(url, anonKey, {
+      auth: { persistSession: opts.persistSession ?? true, autoRefreshToken: true, detectSessionInUrl: false },
+    });
+  }
+
+  /** Restore a saved sign-in before the app first renders. */
+  async init() {
+    const { data } = await this.sb.auth.getSession();
+    if (data.session) {
+      try {
+        this.user = await this.loadProfile(data.session.user.id);
+      } catch {
+        await this.sb.auth.signOut();
+      }
+    }
+  }
+
+  private async loadProfile(id: string): Promise<User> {
+    const p = maybe(await this.sb.from('profiles').select('*').eq('id', id).maybeSingle());
+    if (!p || p.status !== 'active') throw new AccessDenied('That email and password do not match an active account.');
+    return toUser(p);
+  }
+
+  private me(): User {
+    if (!this.user) throw new AccessDenied('Please sign in.');
+    return this.user;
+  }
+
+  private role(...roles: User['role'][]): User {
+    const u = this.me();
+    if (!roles.includes(u.role)) throw new AccessDenied();
+    return u;
+  }
+
+  // ---------- files ----------
+
+  private async upload(familyId: string, file: FileRef): Promise<string> {
+    if (file.size > MAX_FILE_BYTES) throw new Error('Files over 2 MB cannot be uploaded yet.');
+    const path = `${familyId}/${uuid()}-${safeName(file.name)}`;
+    check(await this.sb.storage.from(BUCKET).upload(path, dataUrlToBlob(file.data), { contentType: file.type, upsert: false }));
+    return path;
+  }
+
+  /** Signed download links, valid for an hour, for rows the database already let us read. */
+  private async signed(paths: string[]): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    const unique = [...new Set(paths.filter(Boolean))];
+    if (!unique.length) return out;
+    const { data } = await this.sb.storage.from(BUCKET).createSignedUrls(unique, SIGNED_URL_SECONDS);
+    for (const s of data ?? []) if (s.signedUrl && s.path) out.set(s.path, s.signedUrl);
+    return out;
+  }
+
+  private fileRef(r: Row, urls: Map<string, string>): FileRef | undefined {
+    if (!r.file_path) return undefined;
+    return { name: r.file_name ?? 'file', type: r.file_type ?? 'application/octet-stream', size: r.file_size ?? 0, data: urls.get(r.file_path) ?? '' };
+  }
+
+  private async toDocs(rows: Row[]): Promise<Doc[]> {
+    const urls = await this.signed(rows.map((r) => r.file_path));
+    return rows.map((r) => ({
+      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience,
+      authorId: r.author_id, body: r.body, file: this.fileRef(r, urls), createdAt: r.created_at, publishedAt: r.published_at ?? undefined,
+    }));
+  }
+
+  // ---------- auth ----------
+
+  currentSession(): Session | null {
+    return this.user ? { user: { ...this.user } } : null;
+  }
+
+  async signIn(email: string, password: string): Promise<Session> {
+    const { data, error } = await this.sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    if (error || !data.user) throw new AccessDenied('That email and password do not match an active account.');
+    try {
+      this.user = await this.loadProfile(data.user.id);
+    } catch (e) {
+      await this.sb.auth.signOut();
+      throw e;
+    }
+    await this.sb.rpc('record_sign_in');
+    return { user: { ...this.user } };
+  }
+
+  async signOut() {
+    this.user = null;
+    this.names.clear();
+    await this.sb.auth.signOut();
+  }
+
+  async lookupInvitation(code: string) {
+    const rows = check(await this.sb.rpc('lookup_invitation', { c: code })) as Row[];
+    return rows?.[0] ? { email: rows[0].email as string, name: rows[0].name as string } : null;
+  }
+
+  private async callFunction<T>(name: string, body: Record<string, unknown>): Promise<T> {
+    const { data, error } = await this.sb.functions.invoke(name, { body });
+    if (error) {
+      let msg = 'Something went wrong. Please try again.';
+      try {
+        const j = await (error as { context?: Response }).context?.json();
+        if (j?.error) msg = j.error;
+      } catch { /* keep the generic message */ }
+      throw new Error(msg);
+    }
+    return data as T;
+  }
+
+  async acceptInvitation(code: string, password: string): Promise<Session> {
+    if (password.length < 10) throw new Error('Use at least 10 characters.');
+    const { email } = await this.callFunction<{ email: string }>('accept-invite', { code, password });
+    return this.signIn(email, password);
+  }
+
+  // ---------- family ----------
+
+  async myFamily(): Promise<Family> {
+    const u = this.role('family');
+    return this.family(u.familyId!);
+  }
+
+  async familyMembers(familyId: string): Promise<User[]> {
+    this.me();
+    const rows = check(await this.sb.from('profiles').select('*').eq('family_id', familyId).eq('role', 'family').order('name'));
+    return rows.map(toUser);
+  }
+
+  async answers(familyId: string): Promise<Answer[]> {
+    const u = this.me();
+    if (u.role === 'advisor') return (check(await this.sb.rpc('advisor_answers', { fid: familyId })) as Row[]).map(toAnswer);
+    if (u.familyId !== familyId) throw new AccessDenied();
+    return check(await this.sb.from('answers').select('*').eq('family_id', familyId)).map(toAnswer);
+  }
+
+  async answerCounts(familyId: string): Promise<Record<string, number>> {
+    const rows = check(await this.sb.rpc('answer_counts', { fid: familyId })) as Row[];
+    return Object.fromEntries(rows.map((r) => [r.user_id, Number(r.answered)]));
+  }
+
+  async saveAnswer(questionId: string, text: string, shareWithFamily: boolean): Promise<Answer> {
+    const u = this.role('family');
+    const row = { user_id: u.id, family_id: u.familyId, question_id: questionId, text, share_with_family: shareWithFamily, updated_at: new Date().toISOString() };
+    return toAnswer(check(await this.sb.from('answers').upsert(row, { onConflict: 'user_id,question_id' }).select().single()));
+  }
+
+  async ratings(familyId: string): Promise<Rating[]> {
+    this.me();
+    return check(await this.sb.from('ratings').select('*').eq('family_id', familyId)).map(toRating);
+  }
+
+  async saveRating(area: string, now: number, hope: number): Promise<Rating> {
+    const u = this.role('family');
+    const clamp = (n: number) => Math.max(1, Math.min(10, Math.round(n)));
+    const row = { user_id: u.id, family_id: u.familyId, area, now_score: clamp(now), hope_score: clamp(hope), updated_at: new Date().toISOString() };
+    return toRating(check(await this.sb.from('ratings').upsert(row, { onConflict: 'user_id,area' }).select().single()));
+  }
+
+  async documents(familyId: string): Promise<Doc[]> {
+    this.me();
+    return this.toDocs(check(await this.sb.from('documents').select('*').eq('family_id', familyId).order('created_at', { ascending: false })));
+  }
+
+  async uploadDocument(title: string, file: FileRef, shareWithFamily: boolean): Promise<Doc> {
+    const u = this.role('family');
+    if (!title.trim()) throw new Error('Give the document a title.');
+    const path = await this.upload(u.familyId!, file);
+    const row = {
+      family_id: u.familyId, title: title.trim(), kind: 'submission', status: 'submitted', audience: shareWithFamily ? 'family' : 'author',
+      author_id: u.id, file_path: path, file_name: file.name, file_type: file.type, file_size: file.size,
+    };
+    return (await this.toDocs([check(await this.sb.from('documents').insert(row).select().single())]))[0];
+  }
+
+  async recordDocumentView(docId: string) {
+    check(await this.sb.rpc('record_document_view', { doc: docId }));
+  }
+
+  async messages(familyId: string, privateTo?: string): Promise<Message[]> {
+    const u = this.me();
+    if (privateTo && u.role === 'family' && privateTo !== u.id) throw new AccessDenied();
+    let q = this.sb.from('messages').select('*').eq('family_id', familyId);
+    q = privateTo ? q.eq('private_to', privateTo) : q.is('private_to', null);
+    return check(await q.order('at')).map(toMessage);
+  }
+
+  async sendMessage(familyId: string, body: string, privateTo?: string): Promise<Message> {
+    const u = this.me();
+    if (!body.trim()) throw new Error('Write a message first.');
+    const row = { family_id: familyId, private_to: privateTo ?? null, from_user_id: u.id, body: body.trim() };
+    return toMessage(check(await this.sb.from('messages').insert(row).select().single()));
+  }
+
+  async tasks(familyId: string): Promise<Task[]> {
+    this.me();
+    return check(await this.sb.from('tasks').select('*').eq('family_id', familyId)).map(toTask);
+  }
+
+  async setTaskDone(taskId: string, done: boolean): Promise<Task> {
+    this.me();
+    const rows = check(await this.sb.from('tasks').update({ done }).eq('id', taskId).select());
+    if (!rows.length) throw new AccessDenied('This task belongs to someone else.');
+    return toTask(rows[0]);
+  }
+
+  async addOwnTask(title: string, due?: string): Promise<Task> {
+    const u = this.role('family');
+    if (!title.trim()) throw new Error('Give the task a title.');
+    const f = await this.myFamily();
+    const row = { family_id: f.id, assignee_id: u.id, title: title.trim(), due: due || null, created_by: u.id, stage: f.stage };
+    return toTask(check(await this.sb.from('tasks').insert(row).select().single()));
+  }
+
+  async userName(userId: string): Promise<string> {
+    const me = this.me();
+    if (userId === me.id) return me.name;
+    const cached = this.names.get(userId);
+    if (cached) return cached;
+    const r = maybe(await this.sb.from('profiles').select('name').eq('id', userId).maybeSingle());
+    if (!r) throw new AccessDenied();
+    this.names.set(userId, r.name);
+    return r.name;
+  }
+
+  async accessLog(): Promise<AuditEvent[]> {
+    const u = this.role('family');
+    return check(await this.sb.from('audit_events').select('*').eq('family_id', u.familyId!).order('at', { ascending: false })).map(toAudit);
+  }
+
+  // ---------- Academy ----------
+
+  async courses(): Promise<Course[]> {
+    this.role('family', 'advisor');
+    return check(await this.sb.from('courses').select('*')).map(toCourse).sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
+  }
+
+  async lessons(courseId: string): Promise<Lesson[]> {
+    this.role('family', 'advisor');
+    const c = maybe(await this.sb.from('courses').select('id').eq('id', courseId).maybeSingle());
+    if (!c) throw new AccessDenied('This course opens later in your journey.');
+    return check(await this.sb.from('lessons').select('*').eq('course_id', courseId).order('ord')).map(toLesson);
+  }
+
+  async progress(familyId: string): Promise<LessonProgress[]> {
+    this.me();
+    const rows = check(await this.sb.from('lesson_progress').select('*').eq('family_id', familyId));
+    const urls = await this.signed(rows.map((r) => r.file_path));
+    return rows.map((r) => ({
+      userId: r.user_id, familyId: r.family_id, lessonId: r.lesson_id, completedAt: r.completed_at,
+      response: r.response ?? undefined, file: this.fileRef(r, urls),
+    }));
+  }
+
+  async completeLesson(lessonId: string, response?: string, file?: FileRef): Promise<LessonProgress> {
+    const u = this.role('family');
+    const l = maybe(await this.sb.from('lessons').select('kind').eq('id', lessonId).maybeSingle());
+    if (!l) throw new AccessDenied();
+    if (l.kind === 'assignment' && !response?.trim() && !file) throw new Error('Write a response or attach a file.');
+    const fileCols = file
+      ? { file_path: await this.upload(u.familyId!, file), file_name: file.name, file_type: file.type, file_size: file.size }
+      : {};
+    const row: Row = { user_id: u.id, family_id: u.familyId, lesson_id: lessonId, completed_at: new Date().toISOString(), response: response ?? null, ...fileCols };
+    check(await this.sb.from('lesson_progress').upsert(row, { onConflict: 'user_id,lesson_id' }));
+    return { userId: u.id, familyId: u.familyId!, lessonId, completedAt: row.completed_at, response, file };
+  }
+
+  // ---------- advisor ----------
+
+  async myFamilies(): Promise<Family[]> {
+    const u = this.role('advisor');
+    return check(await this.sb.from('families').select('*').eq('advisor_id', u.id).order('name')).map(toFamily);
+  }
+
+  async family(familyId: string): Promise<Family> {
+    this.me();
+    const r = maybe(await this.sb.from('families').select('*').eq('id', familyId).maybeSingle());
+    if (!r) throw new AccessDenied();
+    return toFamily(r);
+  }
+
+  async createFamily(name: string): Promise<Family> {
+    const u = this.role('advisor');
+    if (!name.trim()) throw new Error('Give the family a name.');
+    return toFamily(check(await this.sb.from('families').insert({ name: name.trim(), advisor_id: u.id }).select().single()));
+  }
+
+  async setStage(familyId: string, stage: Stage): Promise<Family> {
+    this.role('advisor');
+    const rows = check(await this.sb.from('families').update({ stage }).eq('id', familyId).select());
+    if (!rows.length) throw new AccessDenied();
+    return toFamily(rows[0]);
+  }
+
+  async inviteMember(familyId: string, name: string, email: string, relation: string): Promise<Invitation> {
+    this.role('advisor');
+    if (!name.trim() || !EMAIL.test(email.trim())) throw new Error('Enter a name and a valid email.');
+    return this.callFunction<Invitation>('invite-member', { familyId, name, email, relation });
+  }
+
+  async invitations(familyId: string) {
+    this.role('advisor');
+    const rows = check(await this.sb.from('invitations').select('*, user:profiles!inner(*)').eq('user.family_id', familyId));
+    return rows.map((r: Row) => ({ ...toInvitation(r), user: toUser(r.user) }));
+  }
+
+  async saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc> {
+    const u = this.role('advisor');
+    const newFile = doc.file && doc.file.data.startsWith('data:') ? doc.file : undefined;
+    const fileCols = newFile
+      ? { file_path: await this.upload(doc.familyId, newFile), file_name: newFile.name, file_type: newFile.type, file_size: newFile.size }
+      : {};
+    const fields = { title: doc.title, body: doc.body, kind: doc.kind, ...fileCols };
+    const res = doc.id
+      ? await this.sb.from('documents').update(fields).eq('id', doc.id).eq('family_id', doc.familyId).select()
+      : await this.sb.from('documents').insert({ ...fields, family_id: doc.familyId, status: 'draft', audience: 'family', author_id: u.id }).select();
+    const rows = check(res);
+    if (!rows.length) throw new AccessDenied();
+    return (await this.toDocs(rows))[0];
+  }
+
+  async publishDocument(docId: string): Promise<Doc> {
+    this.role('advisor');
+    const rows = check(await this.sb.from('documents').update({ status: 'published', published_at: new Date().toISOString() })
+      .eq('id', docId).eq('status', 'draft').select());
+    if (!rows.length) throw new Error('Only drafts can be published.');
+    return (await this.toDocs(rows))[0];
+  }
+
+  async addTask(familyId: string, title: string, assigneeId?: string, due?: string): Promise<Task> {
+    const u = this.role('advisor');
+    if (!title.trim()) throw new Error('Give the task a title.');
+    const f = await this.family(familyId);
+    const row = { family_id: familyId, title: title.trim(), assignee_id: assigneeId || null, due: due || null, created_by: u.id, stage: f.stage };
+    return toTask(check(await this.sb.from('tasks').insert(row).select().single()));
+  }
+
+  async activity(familyId: string): Promise<AuditEvent[]> {
+    this.role('advisor');
+    return check(await this.sb.from('audit_events').select('*').eq('family_id', familyId).order('at', { ascending: false })).map(toAudit);
+  }
+
+  async saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course> {
+    this.role('advisor');
+    if (!c.title.trim()) throw new Error('Give the course a title.');
+    const row = { ...(c.id ? { id: c.id } : {}), title: c.title.trim(), summary: c.summary, stage: c.stage };
+    return toCourse(check(await this.sb.from('courses').upsert(row).select().single()));
+  }
+
+  async saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson> {
+    this.role('advisor');
+    if (!l.title.trim()) throw new Error('Give the lesson a title.');
+    let ord = l.order;
+    if (!l.id) {
+      const last = check(await this.sb.from('lessons').select('ord').eq('course_id', l.courseId).order('ord', { ascending: false }).limit(1));
+      ord = (last[0]?.ord ?? 0) + 1;
+    }
+    const row: Row = {
+      ...(l.id ? { id: l.id } : { ord }), course_id: l.courseId, title: l.title.trim(), kind: l.kind, body: l.body,
+      video_url: l.videoUrl || null, minutes: l.minutes || null,
+    };
+    return toLesson(check(await this.sb.from('lessons').upsert(row).select().single()));
+  }
+
+  async outbox(): Promise<OutboxEvent[]> {
+    this.role('advisor');
+    return check(await this.sb.from('outbox').select('*').order('at', { ascending: false }).limit(200)).map(toOutbox);
+  }
+
+  // ---------- partner: totals and stages only ----------
+
+  async cohortSummaries(): Promise<CohortSummary[]> {
+    const u = this.role('partner');
+    const rows = check(await this.sb.rpc('cohort_summaries')) as Row[];
+    return rows.map((r) => ({
+      cohort: { id: r.cohort_id, partnerId: u.partnerId!, name: r.name, season: r.season, seats: r.seats, status: r.status },
+      registered: Number(r.registered), snapshotsComplete: Number(r.snapshots_complete), inDiscovery: Number(r.in_discovery),
+    }));
+  }
+
+  async partnerFamilies(): Promise<PartnerFamilyView[]> {
+    this.role('partner');
+    return (check(await this.sb.rpc('partner_families')) as Row[]).map((r) => ({ familyName: r.family_name, stage: r.stage, since: r.since }));
+  }
+
+  async introductions(): Promise<Introduction[]> {
+    const u = this.role('partner');
+    return check(await this.sb.from('introductions').select('*').eq('partner_id', u.partnerId!).order('created_at', { ascending: false })).map(toIntro);
+  }
+
+  async submitIntroduction(i: Pick<Introduction, 'familyName' | 'contactName' | 'contactEmail' | 'note' | 'cohortId'>) {
+    const u = this.role('partner');
+    if (!i.familyName.trim() || !i.contactName.trim() || !EMAIL.test(i.contactEmail.trim())) {
+      throw new Error('Enter the family, a contact name and a valid email.');
+    }
+    const row = {
+      partner_id: u.partnerId, family_name: i.familyName.trim(), contact_name: i.contactName.trim(),
+      contact_email: i.contactEmail.trim(), note: i.note ?? '', cohort_id: i.cohortId || null,
+    };
+    return toIntro(check(await this.sb.from('introductions').insert(row).select().single()));
+  }
+
+  async allIntroductions(): Promise<Introduction[]> {
+    this.role('advisor');
+    return check(await this.sb.from('introductions').select('*').order('created_at', { ascending: false })).map(toIntro);
+  }
+
+  async setIntroductionStatus(id: string, status: Introduction['status']) {
+    this.role('advisor');
+    const rows = check(await this.sb.from('introductions').update({ status }).eq('id', id).select());
+    if (!rows.length) throw new AccessDenied();
+    return toIntro(rows[0]);
+  }
+}

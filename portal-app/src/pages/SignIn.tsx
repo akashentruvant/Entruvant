@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { MockBanner } from '../ui/Layout';
 import { HOME } from '../App';
+import { mock } from '../data';
 
 type Tab = 'family' | 'partner' | 'charity' | 'advisor';
 
@@ -66,10 +67,10 @@ export default function SignIn() {
             <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
             <p className="muted small">{c.foot}</p>
             <p className="muted small">Have an invitation code? <Link to="/invite">Accept your invitation</Link></p>
-            <div className="hint">
+            {mock && <div className="hint">
               <b>Demo account:</b> {c.demo} · demo2027{' '}
               <button type="button" className="link" onClick={() => { setEmail(c.demo); setPw('demo2027'); }}>Fill in</button>
-            </div>
+            </div>}
           </form>
         </div>
       </div>

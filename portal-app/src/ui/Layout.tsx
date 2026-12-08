@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
-import { backend } from '../data';
+import { mock } from '../data';
 import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
@@ -38,10 +38,11 @@ export default function Layout() {
 }
 
 export function MockBanner() {
+  if (!mock) return null;
   return (
     <div className="demo">
       <b>Build preview.</b> Data is stored in this browser only. Do not enter real client information.{' '}
-      <button className="link" onClick={() => { backend.resetDemo(); window.location.reload(); }}>Reset demo data</button>
+      <button className="link" onClick={() => { mock!.resetDemo(); window.location.reload(); }}>Reset demo data</button>
     </div>
   );
 }
