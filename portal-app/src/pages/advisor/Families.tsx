@@ -10,7 +10,7 @@ export default function Families() {
   const [err, setErr] = useState('');
   const { data, error } = useLoad(async () => {
     const fams = await api.myFamilies();
-    return Promise.all(fams.map(async (f) => ({ f, members: await api.familyMembers(f.id), answers: await api.answers(f.id) })));
+    return Promise.all(fams.map(async (f) => ({ f, members: await api.familyMembers(f.id), counts: await api.answerCounts(f.id), tasks: await api.tasks(f.id) })));
   }, []);
 
   async function create(e: FormEvent) {
@@ -29,13 +29,13 @@ export default function Families() {
       <PageHead label="Advisor console" title="Your families">Families assigned to you. Other advisors’ families are not visible here.</PageHead>
       <section className="card">
         <div className="tbl">
-          <div className="th"><span>Family</span><span>Stage</span><span>Members</span><span>Answers</span><span>Since</span></div>
-          {data.map(({ f, members, answers }) => (
+          <div className="th"><span>Family</span><span>Stage</span><span>Members</span><span>Answers · open tasks</span><span>Since</span></div>
+          {data.map(({ f, members, counts, tasks }) => (
             <Link key={f.id} to={`/advisor/families/${f.id}`} className="tr">
               <span><b>{f.name}</b></span>
               <span><StagePill stage={f.stage} /></span>
               <span>{members.filter((m) => m.status === 'active').length} active · {members.filter((m) => m.status === 'invited').length} invited</span>
-              <span>{answers.filter((a) => a.text.trim()).length}</span>
+              <span>{Object.values(counts).reduce((a, b) => a + b, 0)} · {tasks.filter((t) => !t.done).length}</span>
               <span>{fmtDate(f.createdAt)}</span>
             </Link>
           ))}

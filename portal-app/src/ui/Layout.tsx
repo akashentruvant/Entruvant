@@ -4,8 +4,8 @@ import { backend } from '../data';
 import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
-  family: [['/family', 'Home'], ['/family/questions', 'My answers'], ['/family/areas', 'Ten areas'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages']],
-  advisor: [['/advisor', 'Families'], ['/advisor/introductions', 'Introductions']],
+  family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/areas', 'Ten areas'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages']],
+  advisor: [['/advisor', 'Families'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions'], ['/advisor/hubspot', 'HubSpot']],
   partner: [['/partner', 'Overview'], ['/partner/introductions', 'Introductions']],
   charity: [['/charity', 'Overview']],
 };
@@ -25,7 +25,7 @@ export default function Layout() {
           <span className="role">{ROLE_LABEL[user.role]}</span>
           <nav aria-label="Main">
             {NAV[user.role].map(([to, label]) => (
-              <NavLink key={to} to={to} end>{label}</NavLink>
+              <NavLink key={to} to={to} end={to.split('/').length < 3}>{label}</NavLink>
             ))}
           </nav>
           <span className="who">{user.name}</span>

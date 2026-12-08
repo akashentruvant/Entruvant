@@ -4,20 +4,20 @@ import { api } from '../data';
 import { useLoad } from './hooks';
 import { Initials, Loading } from './bits';
 
-export default function Thread({ familyId }: { familyId: string }) {
+export default function Thread({ familyId, privateTo, note }: { familyId: string; privateTo?: string; note?: string }) {
   const me = useUser();
   const [body, setBody] = useState('');
   const { data, error, reload } = useLoad(async () => {
-    const msgs = await api.messages(familyId);
+    const msgs = await api.messages(familyId, privateTo);
     const ids = [...new Set(msgs.map((m) => m.fromUserId))];
     const names = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await api.userName(id).catch(() => 'Former member')])));
     return { msgs, names };
-  }, [familyId]);
+  }, [familyId, privateTo]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!body.trim()) return;
-    await api.sendMessage(familyId, body);
+    await api.sendMessage(familyId, body, privateTo);
     setBody('');
     reload();
   }
@@ -25,6 +25,7 @@ export default function Thread({ familyId }: { familyId: string }) {
   if (!data) return <Loading error={error} />;
   return (
     <section className="card thread">
+      {note && <p className="muted small" style={{ margin: 0 }}>{note}</p>}
       {data.msgs.length === 0 && <p className="muted">No messages yet.</p>}
       {data.msgs.map((m) => (
         <div key={m.id} className={'msg' + (m.fromUserId === me.id ? ' mine' : '')}>

@@ -99,3 +99,109 @@ describe('advisor actions', () => {
     await expect(api.addTask('f-lau', 'x')).rejects.toThrow();
   });
 });
+
+const file = (size = 10) => ({ name: 'a.pdf', type: 'application/pdf', size, data: 'data:application/pdf;base64,AA==' });
+
+describe('"Confidential interactions between individual family members and their advisors"', () => {
+  it('a member reads their own private thread but not another member’s', async () => {
+    await as('david@lau.family');
+    expect((await api.messages('f-lau', 'u-david')).length).toBe(1);
+    await as('margaret@lau.family');
+    await expect(api.messages('f-lau', 'u-david')).rejects.toThrow();
+    await expect(api.sendMessage('f-lau', 'hi', 'u-david')).rejects.toThrow();
+  });
+  it('private messages never appear in the family thread', async () => {
+    await as('margaret@lau.family');
+    expect((await api.messages('f-lau')).some((m) => m.privateTo)).toBe(false);
+  });
+  it('the advisor reads every private thread in their family', async () => {
+    await as('bob@entruvant.com');
+    expect((await api.messages('f-lau', 'u-david')).length).toBe(1);
+  });
+});
+
+describe('documents uploaded by family members', () => {
+  it('private uploads are seen by the uploader and advisor only', async () => {
+    await as('david@lau.family');
+    const d = await api.uploadDocument('Shareholder agreement', file(), false);
+    await as('margaret@lau.family');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(false);
+    await expect(api.recordDocumentView(d.id)).rejects.toThrow();
+    await as('bob@entruvant.com');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(true);
+  });
+  it('shared uploads are seen by the family', async () => {
+    await as('david@lau.family');
+    const d = await api.uploadDocument('Family tree', file(), true);
+    await as('margaret@lau.family');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(true);
+  });
+  it('rejects files over 2 MB', async () => {
+    await as('david@lau.family');
+    await expect(api.uploadDocument('Big', file(3 * 1024 * 1024), false)).rejects.toThrow();
+  });
+});
+
+describe('audit log', () => {
+  it('records the advisor reading answers, and the family can see it', async () => {
+    await as('bob@entruvant.com');
+    await api.answers('f-lau');
+    await as('margaret@lau.family');
+    expect((await api.accessLog()).some((e) => e.action === 'viewed_answers' && e.actorName === 'Bob Embury')).toBe(true);
+  });
+  it('the full activity log is advisor-only', async () => {
+    await as('margaret@lau.family');
+    await expect(api.activity('f-lau')).rejects.toThrow();
+    await as('cef@partners.entruvant.com');
+    await expect(api.activity('f-lau')).rejects.toThrow();
+  });
+});
+
+describe('Academy', () => {
+  it('courses unlock by stage', async () => {
+    await as('peter@okafor.family'); // Okafor family is at Snapshot
+    expect((await api.courses()).map((c) => c.id)).toEqual(['c-snap']);
+    await expect(api.lessons('c-disc')).rejects.toThrow();
+    await as('margaret@lau.family'); // Lau family is at Discovery
+    expect((await api.courses()).map((c) => c.id)).toEqual(['c-snap', 'c-disc']);
+  });
+  it('progress is private to the person and their advisor', async () => {
+    await as('david@lau.family');
+    expect(await api.progress('f-lau')).toEqual([]);
+    await as('bob@entruvant.com');
+    expect((await api.progress('f-lau')).length).toBe(3);
+  });
+  it('assignments need a response', async () => {
+    await as('david@lau.family');
+    await expect(api.completeLesson('l3', '')).rejects.toThrow();
+    await api.completeLesson('l3', 'Something real.');
+  });
+  it('partners cannot see courses', async () => {
+    await as('cef@partners.entruvant.com');
+    await expect(api.courses()).rejects.toThrow();
+  });
+});
+
+describe('tasks and stages', () => {
+  it('changing stage creates that stage’s default tasks once', async () => {
+    await as('bob@entruvant.com');
+    await api.setStage('f-lau', 'cornerstone');
+    await api.setStage('f-lau', 'discovery');
+    await api.setStage('f-lau', 'cornerstone');
+    const travel = (await api.tasks('f-lau')).filter((t) => t.templateKey === 'corn-travel');
+    expect(travel.map((t) => t.assigneeId).sort()).toEqual(['u-david', 'u-margaret']);
+  });
+  it('members add tasks for themselves only', async () => {
+    await as('margaret@lau.family');
+    const t = await api.addOwnTask('Call the lawyer');
+    expect(t.assigneeId).toBe('u-margaret');
+    await as('david@lau.family');
+    await expect(api.setTaskDone(t.id, true)).rejects.toThrow();
+  });
+  it('stage changes and invitations are queued for HubSpot', async () => {
+    await as('bob@entruvant.com');
+    await api.setStage('f-lau', 'cornerstone');
+    await api.inviteMember('f-lau', 'Samuel Lau', 'samuel@lau.family', 'Son');
+    expect((await api.outbox()).map((e) => e.kind).sort()).toEqual(['family.stage_changed', 'member.invited']);
+  });
+});

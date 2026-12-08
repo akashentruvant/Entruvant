@@ -1,0 +1,12 @@
+import type { AuditAction } from '../data/types';
+
+export const ACTION_LABEL: Record<AuditAction, string> = {
+  signed_in: 'signed in',
+  viewed_answers: 'viewed the family’s answers',
+  viewed_document: 'opened a document',
+  uploaded_document: 'uploaded a document',
+  published_document: 'published a document',
+  invited_member: 'invited a family member',
+  changed_stage: 'moved the family to a new stage',
+  submitted_assignment: 'submitted an Academy assignment',
+};

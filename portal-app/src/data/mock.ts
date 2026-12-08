@@ -1,14 +1,22 @@
-import { AccessDenied, type PortalApi } from './api';
+import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { seed } from './seed';
+import { STAGE_TASKS, stageIndex } from '../content';
 import type {
   Answer,
+  AuditAction,
+  AuditEvent,
   Charity,
   Cohort,
+  Course,
   Doc,
   Family,
+  FileRef,
   Introduction,
   Invitation,
+  Lesson,
+  LessonProgress,
   Message,
+  OutboxEvent,
   Partner,
   Rating,
   Session,
@@ -20,7 +28,7 @@ import type {
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
 // plain text. This is for building and demonstrating only; it must never hold
 // a real family's information. The access rules below are the specification
-// the database's row-level security has to reproduce.
+// the database's row-level security has to reproduce (supabase/migrations).
 
 export interface DB {
   users: User[];
@@ -36,6 +44,11 @@ export interface DB {
   tasks: Task[];
   introductions: Introduction[];
   invitations: Invitation[];
+  courses: Course[];
+  lessons: Lesson[];
+  progress: LessonProgress[];
+  audit: AuditEvent[];
+  outbox: OutboxEvent[];
 }
 
 export interface KV {
@@ -53,12 +66,14 @@ export const browserKV = (store: Storage): KV => ({
   set: (k, v) => (v === null ? store.removeItem(k) : store.setItem(k, v)),
 });
 
-const DB_KEY = 'entruvant_mock_db_v1';
+const DB_KEY = 'entruvant_mock_db_v2';
 const SESSION_KEY = 'entruvant_mock_session_v1';
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-const id = () => (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2));
+const id = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
 const nowIso = () => new Date().toISOString();
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
+const addDays = (days: number) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
 
 export class MockBackend implements PortalApi {
   private db: DB;
@@ -76,7 +91,11 @@ export class MockBackend implements PortalApi {
   }
 
   private persist() {
-    this.data.set(DB_KEY, JSON.stringify(this.db));
+    try {
+      this.data.set(DB_KEY, JSON.stringify(this.db));
+    } catch {
+      // Browser storage full (large uploads). Keep working in memory for this visit.
+    }
   }
 
   // ---------- access rules ----------
@@ -119,6 +138,52 @@ export class MockBackend implements PortalApi {
     return u;
   }
 
+  /** A document is visible to a family member if published to the family, shared with the family, or theirs. */
+  private canSeeDoc(u: User, d: Doc): boolean {
+    if (!this.canReadFamily(u, d.familyId)) return false;
+    if (u.role === 'advisor') return true;
+    if (d.authorId === u.id) return true;
+    if (d.status === 'draft') return false;
+    return d.audience === 'family';
+  }
+
+  /** Courses unlock when the family reaches the course's stage. Advisors see all. */
+  private courseUnlocked(u: User, c: Course): boolean {
+    if (u.role === 'advisor') return true;
+    if (u.role !== 'family') return false;
+    return stageIndex(c.stage) <= stageIndex(this.getFamily(u.familyId!).stage);
+  }
+
+  private checkFile(f?: FileRef) {
+    if (f && f.size > MAX_FILE_BYTES) throw new Error('Files over 2 MB cannot be uploaded in the preview.');
+  }
+
+  private audit(action: AuditAction, familyId?: string, target?: string, targetId?: string, actor?: User) {
+    const u = actor ?? this.me();
+    this.db.audit.push({ id: id(), at: nowIso(), actorId: u.id, actorName: u.name, familyId, action, target, targetId });
+  }
+
+  private queue(kind: OutboxEvent['kind'], payload: Record<string, string>) {
+    this.db.outbox.push({ id: id(), at: nowIso(), kind, payload, status: 'pending' });
+  }
+
+  /** Create a stage's default tasks that do not already exist for this family. */
+  private createStageTasks(f: Family, actorId: string, onlyUserId?: string) {
+    const members = this.db.users.filter((x) => x.familyId === f.id && x.role === 'family' && x.status === 'active');
+    for (const t of STAGE_TASKS[f.stage]) {
+      const targets = t.assignTo === 'each' ? members.filter((m) => !onlyUserId || m.id === onlyUserId).map((m) => m.id) : onlyUserId ? [] : [undefined];
+      for (const assigneeId of targets) {
+        const exists = this.db.tasks.some((x) => x.familyId === f.id && x.templateKey === t.key && x.assigneeId === assigneeId);
+        if (!exists) {
+          this.db.tasks.push({
+            id: id(), familyId: f.id, assigneeId, title: t.title, done: false, createdBy: actorId, stage: f.stage,
+            templateKey: t.key, due: t.dueDays ? addDays(t.dueDays) : undefined,
+          });
+        }
+      }
+    }
+  }
+
   // ---------- auth ----------
 
   currentSession(): Session | null {
@@ -135,6 +200,8 @@ export class MockBackend implements PortalApi {
       throw new AccessDenied('That email and password do not match an active account.');
     }
     this.sess.set(SESSION_KEY, u.id);
+    this.audit('signed_in', u.familyId, undefined, undefined, u);
+    this.persist();
     return { user: clone(u) };
   }
 
@@ -156,8 +223,13 @@ export class MockBackend implements PortalApi {
     inv.acceptedAt = nowIso();
     u.status = 'active';
     this.db.credentials[u.id] = password;
-    this.persist();
+    if (u.familyId) {
+      const f = this.getFamily(u.familyId);
+      this.createStageTasks(f, f.advisorId, u.id);
+      this.queue('member.joined', { family: f.name, name: u.name, email: u.email });
+    }
     this.sess.set(SESSION_KEY, u.id);
+    this.persist();
     return { user: clone(u) };
   }
 
@@ -173,12 +245,23 @@ export class MockBackend implements PortalApi {
     return clone(this.db.users.filter((x) => x.role === 'family' && x.familyId === familyId));
   }
 
-  /** Advisor: every answer. Member: their own, plus what others chose to share. */
+  /** Advisor: every answer (and the read is logged). Member: their own, plus what others chose to share. */
   async answers(familyId: string): Promise<Answer[]> {
     const u = this.requireFamily(familyId);
     const all = this.db.answers.filter((a) => a.familyId === familyId);
-    if (u.role === 'advisor') return clone(all);
+    if (u.role === 'advisor') {
+      this.audit('viewed_answers', familyId);
+      this.persist();
+      return clone(all);
+    }
     return clone(all.filter((a) => a.userId === u.id || a.shareWithFamily));
+  }
+
+  async answerCounts(familyId: string): Promise<Record<string, number>> {
+    this.requireFamily(familyId);
+    const out: Record<string, number> = {};
+    for (const a of this.db.answers) if (a.familyId === familyId && a.text.trim()) out[a.userId] = (out[a.userId] ?? 0) + 1;
+    return out;
   }
 
   async saveAnswer(questionId: string, text: string, shareWithFamily: boolean): Promise<Answer> {
@@ -213,22 +296,56 @@ export class MockBackend implements PortalApi {
     return clone(r);
   }
 
-  /** Drafts are advisor-only until published. */
   async documents(familyId: string): Promise<Doc[]> {
     const u = this.requireFamily(familyId);
-    const all = this.db.docs.filter((d) => d.familyId === familyId);
-    return clone(u.role === 'advisor' ? all : all.filter((d) => d.status === 'published'));
+    return clone(this.db.docs.filter((d) => d.familyId === familyId && this.canSeeDoc(u, d)));
   }
 
-  async messages(familyId: string): Promise<Message[]> {
-    this.requireFamily(familyId);
-    return clone(this.db.messages.filter((m) => m.familyId === familyId).sort((a, b) => a.at.localeCompare(b.at)));
+  async uploadDocument(title: string, file: FileRef, shareWithFamily: boolean): Promise<Doc> {
+    const u = this.requireRole('family');
+    this.checkFile(file);
+    if (!title.trim()) throw new Error('Give the document a title.');
+    const d: Doc = {
+      id: id(), familyId: u.familyId!, title: title.trim(), kind: 'submission', status: 'submitted',
+      audience: shareWithFamily ? 'family' : 'author', authorId: u.id, body: '', file, createdAt: nowIso(),
+    };
+    this.db.docs.push(d);
+    this.audit('uploaded_document', d.familyId, d.title, d.id);
+    this.persist();
+    return clone(d);
   }
 
-  async sendMessage(familyId: string, body: string): Promise<Message> {
+  async recordDocumentView(docId: string) {
+    const u = this.me();
+    const d = this.db.docs.find((x) => x.id === docId);
+    if (!d || !this.canSeeDoc(u, d)) throw new AccessDenied();
+    this.audit('viewed_document', d.familyId, d.title, d.id);
+    this.persist();
+  }
+
+  /** A member reads the family thread and their own private thread. The advisor reads all of them. */
+  private requireThread(familyId: string, privateTo?: string): User {
     const u = this.requireFamily(familyId);
+    if (!privateTo) return u;
+    if (u.role === 'family' && privateTo !== u.id) throw new AccessDenied();
+    const target = this.db.users.find((x) => x.id === privateTo);
+    if (!target || target.familyId !== familyId) throw new AccessDenied();
+    return u;
+  }
+
+  async messages(familyId: string, privateTo?: string): Promise<Message[]> {
+    this.requireThread(familyId, privateTo);
+    return clone(
+      this.db.messages
+        .filter((m) => m.familyId === familyId && (m.privateTo ?? undefined) === (privateTo ?? undefined))
+        .sort((a, b) => a.at.localeCompare(b.at)),
+    );
+  }
+
+  async sendMessage(familyId: string, body: string, privateTo?: string): Promise<Message> {
+    const u = this.requireThread(familyId, privateTo);
     if (!body.trim()) throw new Error('Write a message first.');
-    const m: Message = { id: id(), familyId, fromUserId: u.id, body: body.trim(), at: nowIso() };
+    const m: Message = { id: id(), familyId, privateTo, fromUserId: u.id, body: body.trim(), at: nowIso() };
     this.db.messages.push(m);
     this.persist();
     return clone(m);
@@ -249,6 +366,16 @@ export class MockBackend implements PortalApi {
     return clone(t);
   }
 
+  async addOwnTask(title: string, due?: string): Promise<Task> {
+    const u = this.requireRole('family');
+    if (!title.trim()) throw new Error('Give the task a title.');
+    const f = this.getFamily(u.familyId!);
+    const t: Task = { id: id(), familyId: f.id, assigneeId: u.id, title: title.trim(), due: due || undefined, done: false, createdBy: u.id, stage: f.stage };
+    this.db.tasks.push(t);
+    this.persist();
+    return clone(t);
+  }
+
   /** Names of people you share a family with (or your advisor). */
   async userName(userId: string): Promise<string> {
     const me = this.me();
@@ -260,6 +387,59 @@ export class MockBackend implements PortalApi {
       (u.role === 'advisor' && me.familyId && this.getFamily(me.familyId).advisorId === u.id);
     if (!sharesFamily) throw new AccessDenied();
     return u.name;
+  }
+
+  async accessLog(): Promise<AuditEvent[]> {
+    const u = this.requireRole('family');
+    const advisors = new Set(this.db.users.filter((x) => x.role === 'advisor').map((x) => x.id));
+    return clone(
+      this.db.audit
+        .filter((e) => e.familyId === u.familyId && advisors.has(e.actorId))
+        .sort((a, b) => b.at.localeCompare(a.at)),
+    );
+  }
+
+  // ---------- Academy ----------
+
+  async courses(): Promise<Course[]> {
+    const u = this.requireRole('family', 'advisor');
+    return clone(
+      this.db.courses
+        .filter((c) => this.courseUnlocked(u, c))
+        .sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage)),
+    );
+  }
+
+  async lessons(courseId: string): Promise<Lesson[]> {
+    const u = this.requireRole('family', 'advisor');
+    const c = this.db.courses.find((x) => x.id === courseId);
+    if (!c || !this.courseUnlocked(u, c)) throw new AccessDenied('This course opens later in your journey.');
+    return clone(this.db.lessons.filter((l) => l.courseId === courseId).sort((a, b) => a.order - b.order));
+  }
+
+  /** Member: own progress. Advisor: everyone in the family. */
+  async progress(familyId: string): Promise<LessonProgress[]> {
+    const u = this.requireFamily(familyId);
+    const all = this.db.progress.filter((p) => p.familyId === familyId);
+    return clone(u.role === 'advisor' ? all : all.filter((p) => p.userId === u.id));
+  }
+
+  async completeLesson(lessonId: string, response?: string, file?: FileRef): Promise<LessonProgress> {
+    const u = this.requireRole('family');
+    const l = this.db.lessons.find((x) => x.id === lessonId);
+    const c = l && this.db.courses.find((x) => x.id === l.courseId);
+    if (!l || !c || !this.courseUnlocked(u, c)) throw new AccessDenied();
+    this.checkFile(file);
+    if (l.kind === 'assignment' && !response?.trim() && !file) throw new Error('Write a response or attach a file.');
+    let p = this.db.progress.find((x) => x.userId === u.id && x.lessonId === lessonId);
+    if (p) Object.assign(p, { completedAt: nowIso(), response, file });
+    else {
+      p = { userId: u.id, familyId: u.familyId!, lessonId, completedAt: nowIso(), response, file };
+      this.db.progress.push(p);
+    }
+    if (l.kind === 'assignment') this.audit('submitted_assignment', u.familyId, l.title, l.id);
+    this.persist();
+    return clone(p);
   }
 
   // ---------- advisor ----------
@@ -279,14 +459,20 @@ export class MockBackend implements PortalApi {
     if (!name.trim()) throw new Error('Give the family a name.');
     const f: Family = { id: id(), name: name.trim(), advisorId: u.id, stage: 'snapshot', createdAt: nowIso() };
     this.db.families.push(f);
+    this.createStageTasks(f, u.id);
+    this.queue('family.created', { family: f.name, advisor: u.name, stage: f.stage });
     this.persist();
     return clone(f);
   }
 
   async setStage(familyId: string, stage: Stage): Promise<Family> {
-    this.requireAdvisorOf(familyId);
+    const u = this.requireAdvisorOf(familyId);
     const f = this.getFamily(familyId);
+    if (f.stage === stage) return clone(f);
     f.stage = stage;
+    this.createStageTasks(f, u.id);
+    this.audit('changed_stage', familyId, stage);
+    this.queue('family.stage_changed', { family: f.name, stage });
     this.persist();
     return clone(f);
   }
@@ -294,13 +480,15 @@ export class MockBackend implements PortalApi {
   async inviteMember(familyId: string, name: string, email: string, relation: string): Promise<Invitation> {
     this.requireAdvisorOf(familyId);
     const e = email.trim().toLowerCase();
-    if (!name.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Enter a name and a valid email.');
+    if (!name.trim() || !EMAIL.test(e)) throw new Error('Enter a name and a valid email.');
     if (this.db.users.some((x) => x.email.toLowerCase() === e)) throw new Error('Someone already has an account with that email.');
     const u: User = { id: id(), email: e, name: name.trim(), role: 'family', status: 'invited', familyId, relation: relation.trim() || undefined };
-    const code = Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-    const inv: Invitation = { code, userId: u.id, createdAt: nowIso() };
+    const part = () => Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, 'X');
+    const inv: Invitation = { code: `${part()}-${part()}`, userId: u.id, createdAt: nowIso() };
     this.db.users.push(u);
     this.db.invitations.push(inv);
+    this.audit('invited_member', familyId, u.name, u.id);
+    this.queue('member.invited', { family: this.getFamily(familyId).name, name: u.name, email: u.email });
     this.persist();
     return clone(inv);
   }
@@ -315,14 +503,19 @@ export class MockBackend implements PortalApi {
   }
 
   async saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc> {
-    this.requireAdvisorOf(doc.familyId);
+    const u = this.requireAdvisorOf(doc.familyId);
+    this.checkFile(doc.file);
     let d = doc.id ? this.db.docs.find((x) => x.id === doc.id) : undefined;
     if (d) {
-      if (d.familyId !== doc.familyId) throw new AccessDenied();
-      Object.assign(d, { title: doc.title, body: doc.body, kind: doc.kind });
+      if (d.familyId !== doc.familyId || d.status === 'submitted') throw new AccessDenied();
+      Object.assign(d, { title: doc.title, body: doc.body, kind: doc.kind, file: doc.file ?? d.file });
     } else {
-      d = { id: id(), familyId: doc.familyId, title: doc.title, body: doc.body, kind: doc.kind, status: 'draft', createdAt: nowIso() };
+      d = {
+        id: id(), familyId: doc.familyId, title: doc.title, body: doc.body, kind: doc.kind, status: 'draft',
+        audience: 'family', authorId: u.id, file: doc.file, createdAt: nowIso(),
+      };
       this.db.docs.push(d);
+      if (d.file) this.audit('uploaded_document', d.familyId, d.title, d.id);
     }
     this.persist();
     return clone(d);
@@ -332,19 +525,64 @@ export class MockBackend implements PortalApi {
     const d = this.db.docs.find((x) => x.id === docId);
     if (!d) throw new AccessDenied();
     this.requireAdvisorOf(d.familyId);
+    if (d.status !== 'draft') throw new Error('Only drafts can be published.');
     d.status = 'published';
     d.publishedAt = nowIso();
+    this.audit('published_document', d.familyId, d.title, d.id);
     this.persist();
     return clone(d);
   }
 
   async addTask(familyId: string, title: string, assigneeId?: string, due?: string): Promise<Task> {
-    this.requireAdvisorOf(familyId);
+    const u = this.requireAdvisorOf(familyId);
     if (!title.trim()) throw new Error('Give the task a title.');
-    const t: Task = { id: id(), familyId, title: title.trim(), assigneeId: assigneeId || undefined, due: due || undefined, done: false };
+    if (assigneeId && !this.db.users.some((x) => x.id === assigneeId && x.familyId === familyId)) throw new AccessDenied();
+    const t: Task = {
+      id: id(), familyId, title: title.trim(), assigneeId: assigneeId || undefined, due: due || undefined, done: false,
+      createdBy: u.id, stage: this.getFamily(familyId).stage,
+    };
     this.db.tasks.push(t);
     this.persist();
     return clone(t);
+  }
+
+  async activity(familyId: string): Promise<AuditEvent[]> {
+    this.requireAdvisorOf(familyId);
+    return clone(this.db.audit.filter((e) => e.familyId === familyId).sort((a, b) => b.at.localeCompare(a.at)));
+  }
+
+  async saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course> {
+    this.requireRole('advisor');
+    if (!c.title.trim()) throw new Error('Give the course a title.');
+    let x = c.id ? this.db.courses.find((y) => y.id === c.id) : undefined;
+    if (x) Object.assign(x, { title: c.title.trim(), summary: c.summary, stage: c.stage });
+    else {
+      x = { id: id(), title: c.title.trim(), summary: c.summary, stage: c.stage };
+      this.db.courses.push(x);
+    }
+    this.persist();
+    return clone(x);
+  }
+
+  async saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson> {
+    this.requireRole('advisor');
+    if (!this.db.courses.some((c) => c.id === l.courseId)) throw new AccessDenied();
+    if (!l.title.trim()) throw new Error('Give the lesson a title.');
+    let x = l.id ? this.db.lessons.find((y) => y.id === l.id) : undefined;
+    const fields = { title: l.title.trim(), kind: l.kind, body: l.body, videoUrl: l.videoUrl || undefined, minutes: l.minutes || undefined };
+    if (x) Object.assign(x, fields);
+    else {
+      const order = Math.max(0, ...this.db.lessons.filter((y) => y.courseId === l.courseId).map((y) => y.order)) + 1;
+      x = { id: id(), courseId: l.courseId, order, ...fields };
+      this.db.lessons.push(x);
+    }
+    this.persist();
+    return clone(x);
+  }
+
+  async outbox(): Promise<OutboxEvent[]> {
+    this.requireRole('advisor');
+    return clone([...this.db.outbox].sort((a, b) => b.at.localeCompare(a.at)));
   }
 
   // ---------- partner: totals and stages only, never content ----------
@@ -378,12 +616,13 @@ export class MockBackend implements PortalApi {
 
   async submitIntroduction(i: Pick<Introduction, 'familyName' | 'contactName' | 'contactEmail' | 'note' | 'cohortId'>) {
     const u = this.requireRole('partner');
-    if (!i.familyName.trim() || !i.contactName.trim() || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(i.contactEmail.trim())) {
+    if (!i.familyName.trim() || !i.contactName.trim() || !EMAIL.test(i.contactEmail.trim())) {
       throw new Error('Enter the family, a contact name and a valid email.');
     }
     if (i.cohortId && !this.db.cohorts.some((c) => c.id === i.cohortId && c.partnerId === u.partnerId)) throw new AccessDenied();
     const intro: Introduction = { ...i, id: id(), partnerId: u.partnerId!, status: 'received', createdAt: nowIso() };
     this.db.introductions.push(intro);
+    this.queue('introduction.received', { family: intro.familyName, contact: intro.contactName, email: intro.contactEmail, partner: u.name });
     this.persist();
     return clone(intro);
   }

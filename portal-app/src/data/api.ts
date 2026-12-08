@@ -47,6 +47,8 @@ export interface PortalApi {
   myFamily(): Promise<Family>;
   familyMembers(familyId: string): Promise<User[]>;
   answers(familyId: string): Promise<Answer[]>;
+  /** How many questions each member has answered. Counts only, no content, not logged. */
+  answerCounts(familyId: string): Promise<Record<string, number>>;
   saveAnswer(questionId: string, text: string, shareWithFamily: boolean): Promise<Answer>;
   ratings(familyId: string): Promise<Rating[]>;
   saveRating(area: string, now: number, hope: number): Promise<Rating>;

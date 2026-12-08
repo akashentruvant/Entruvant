@@ -100,3 +100,24 @@ blockquote{margin:0;padding:10px 14px;border-left:3px solid var(--gold2);backgro
   main{padding:22px 18px 44px}h1{font-size:30px}
   .msg{max-width:100%}
 }
+
+/* Phase 1 additions */
+.stack{display:flex;flex-direction:column;gap:16px}
+.track li.next{border-color:var(--gold2);border-top-style:dashed}
+.track li.locked{border-top-style:dotted}
+.track li.locked b{color:var(--mute)}
+.scrollx{overflow-x:auto;max-width:100%}.scrollx button{flex:none}
+.scroll{overflow-x:auto}
+table.grid{border-collapse:collapse;width:100%;font-size:15px}
+table.grid th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.grid td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.nowrap{white-space:nowrap}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card.course{text-decoration:none;color:var(--ink)}.card.course:hover{border-color:var(--gold)}
+.card.course.locked{background:var(--sand);border-top-color:var(--line)}
+.video{background:var(--deep);color:#C9D3DE;aspect-ratio:16/9;max-width:640px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+.file{display:flex;flex-direction:column;gap:6px;align-items:flex-start}.file img{max-width:320px;max-height:240px;border:1px solid var(--line);border-radius:4px}
+.hist{background:var(--ivory);border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:0 0 12px;display:flex;flex-direction:column;gap:6px}
+.pick{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;cursor:pointer;color:var(--ink)}
+.pick.on{background:var(--sand)}
+details summary{cursor:pointer;color:var(--navy)}

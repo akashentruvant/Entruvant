@@ -8,10 +8,14 @@ import FamilyHome from './pages/family/Home';
 import Questions from './pages/family/Questions';
 import Areas from './pages/family/Areas';
 import Documents from './pages/family/Documents';
+import FamilyTasks from './pages/family/Tasks';
+import Academy, { Course } from './pages/family/Academy';
 import Messages from './pages/family/Messages';
 import Families from './pages/advisor/Families';
 import FamilyDetail from './pages/advisor/FamilyDetail';
 import AdvisorIntros from './pages/advisor/Introductions';
+import AdvisorAcademy from './pages/advisor/Academy';
+import HubSpot from './pages/advisor/HubSpot';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
 import CharityOverview from './pages/charity/Overview';
@@ -33,6 +37,9 @@ export default function App() {
       <Route path="/invite/:code?" element={<AcceptInvite />} />
       <Route path="/family" element={<Guard role="family" />}>
         <Route index element={<FamilyHome />} />
+        <Route path="tasks" element={<FamilyTasks />} />
+        <Route path="academy" element={<Academy />} />
+        <Route path="academy/:id" element={<Course />} />
         <Route path="questions" element={<Questions />} />
         <Route path="areas" element={<Areas />} />
         <Route path="documents" element={<Documents />} />
@@ -42,6 +49,8 @@ export default function App() {
         <Route index element={<Families />} />
         <Route path="families/:id" element={<FamilyDetail />} />
         <Route path="introductions" element={<AdvisorIntros />} />
+        <Route path="academy" element={<AdvisorAcademy />} />
+        <Route path="hubspot" element={<HubSpot />} />
       </Route>
       <Route path="/partner" element={<Guard role="partner" />}>
         <Route index element={<PartnerOverview />} />
