@@ -3,7 +3,8 @@
 
 export type Role = 'family' | 'advisor' | 'partner' | 'charity';
 
-export type Stage = 'snapshot' | 'discovery' | 'blueprint' | 'cornerstone' | 'cadence' | 'mantle';
+// Order agreed on the TechVision initial call (8 Dec 2026). Change here and in content.ts STAGES.
+export type Stage = 'snapshot' | 'discovery' | 'cornerstone' | 'blueprint' | 'academy' | 'mantle' | 'cadence';
 
 export interface User {
   id: string;
@@ -65,20 +66,36 @@ export interface Rating {
   updatedAt: string;
 }
 
+export interface FileRef {
+  name: string;
+  type: string;
+  size: number;
+  data: string; // data: URL in the mock; a storage path in the real backend
+}
+
 export interface Doc {
   id: string;
   familyId: string;
   title: string;
-  kind: 'snapshot' | 'blueprint' | 'agreement' | 'other';
-  status: 'draft' | 'published'; // drafts are visible to the advisor only
+  kind: 'snapshot' | 'discovery' | 'blueprint' | 'agreement' | 'submission' | 'other';
+  // Advisor documents: drafts are advisor-only until published to the family.
+  // Family uploads are 'submitted': seen by the uploader and the advisor, plus
+  // the rest of the family only if audience is 'family'.
+  status: 'draft' | 'published' | 'submitted';
+  audience: 'family' | 'author';
+  authorId: string;
   body: string;
+  file?: FileRef;
   createdAt: string;
   publishedAt?: string;
 }
 
 export interface Message {
   id: string;
-  familyId: string; // one thread per family, shared with its advisor
+  familyId: string;
+  // undefined: the family thread (whole family + advisor).
+  // set: a private thread between that one member and the advisor.
+  privateTo?: string;
   fromUserId: string;
   body: string;
   at: string;
@@ -91,6 +108,9 @@ export interface Task {
   title: string;
   due?: string;
   done: boolean;
+  createdBy: string;
+  stage?: Stage;
+  templateKey?: string; // set when created from the stage's default task list
 }
 
 export interface Introduction {
@@ -129,4 +149,62 @@ export interface PartnerFamilyView {
 
 export interface Session {
   user: User;
+}
+
+export interface Course {
+  id: string;
+  stage: Stage; // unlocked when the family reaches this stage
+  title: string;
+  summary: string;
+}
+
+export interface Lesson {
+  id: string;
+  courseId: string;
+  order: number;
+  title: string;
+  kind: 'video' | 'reading' | 'assignment';
+  body: string;
+  videoUrl?: string;
+  minutes?: number;
+}
+
+export interface LessonProgress {
+  userId: string;
+  familyId: string;
+  lessonId: string;
+  completedAt: string;
+  response?: string; // assignment answer
+  file?: FileRef; // assignment upload
+}
+
+export type AuditAction =
+  | 'signed_in'
+  | 'viewed_answers'
+  | 'viewed_document'
+  | 'uploaded_document'
+  | 'published_document'
+  | 'invited_member'
+  | 'changed_stage'
+  | 'submitted_assignment';
+
+// Append-only record of who did what to a family's information.
+export interface AuditEvent {
+  id: string;
+  at: string;
+  actorId: string;
+  actorName: string;
+  familyId?: string;
+  action: AuditAction;
+  target?: string; // e.g. document title, member name
+  targetId?: string;
+}
+
+// Changes queued for the CRM. A server job will deliver these to HubSpot.
+export interface OutboxEvent {
+  id: string;
+  at: string;
+  kind: 'family.created' | 'family.stage_changed' | 'member.invited' | 'member.joined' | 'introduction.received';
+  payload: Record<string, string>;
+  status: 'pending' | 'sent' | 'failed';
 }

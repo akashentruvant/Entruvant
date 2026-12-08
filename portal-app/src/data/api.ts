@@ -1,11 +1,17 @@
 import type {
   Answer,
+  AuditEvent,
   CohortSummary,
+  Course,
   Doc,
   Family,
+  FileRef,
   Introduction,
   Invitation,
+  Lesson,
+  LessonProgress,
   Message,
+  OutboxEvent,
   PartnerFamilyView,
   Rating,
   Session,
@@ -27,6 +33,8 @@ export class AccessDenied extends Error {
   }
 }
 
+export const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
 export interface PortalApi {
   // Auth
   currentSession(): Session | null;
@@ -35,7 +43,7 @@ export interface PortalApi {
   lookupInvitation(code: string): Promise<{ email: string; name: string } | null>;
   acceptInvitation(code: string, password: string): Promise<Session>;
 
-  // Family member
+  // Family (members and their advisor)
   myFamily(): Promise<Family>;
   familyMembers(familyId: string): Promise<User[]>;
   answers(familyId: string): Promise<Answer[]>;
@@ -43,11 +51,23 @@ export interface PortalApi {
   ratings(familyId: string): Promise<Rating[]>;
   saveRating(area: string, now: number, hope: number): Promise<Rating>;
   documents(familyId: string): Promise<Doc[]>;
-  messages(familyId: string): Promise<Message[]>;
-  sendMessage(familyId: string, body: string): Promise<Message>;
+  uploadDocument(title: string, file: FileRef, shareWithFamily: boolean): Promise<Doc>;
+  recordDocumentView(docId: string): Promise<void>;
+  /** privateTo undefined = family thread; a member's id = that member's private thread with the advisor. */
+  messages(familyId: string, privateTo?: string): Promise<Message[]>;
+  sendMessage(familyId: string, body: string, privateTo?: string): Promise<Message>;
   tasks(familyId: string): Promise<Task[]>;
   setTaskDone(taskId: string, done: boolean): Promise<Task>;
+  addOwnTask(title: string, due?: string): Promise<Task>;
   userName(userId: string): Promise<string>;
+  /** Who at Entruvant has looked at or changed my family's information. */
+  accessLog(): Promise<AuditEvent[]>;
+
+  // Academy
+  courses(familyId?: string): Promise<Course[]>;
+  lessons(courseId: string): Promise<Lesson[]>;
+  progress(familyId: string): Promise<LessonProgress[]>;
+  completeLesson(lessonId: string, response?: string, file?: FileRef): Promise<LessonProgress>;
 
   // Advisor
   myFamilies(): Promise<Family[]>;
@@ -59,6 +79,10 @@ export interface PortalApi {
   saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc>;
   publishDocument(docId: string): Promise<Doc>;
   addTask(familyId: string, title: string, assigneeId?: string, due?: string): Promise<Task>;
+  activity(familyId: string): Promise<AuditEvent[]>;
+  saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course>;
+  saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson>;
+  outbox(): Promise<OutboxEvent[]>;
 
   // Partner
   cohortSummaries(): Promise<CohortSummary[]>;
