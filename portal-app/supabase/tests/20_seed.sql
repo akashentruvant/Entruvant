@@ -3,12 +3,15 @@ insert into auth.users (id) values
  ('00000000-0000-0000-0000-0000000000b0'), ('00000000-0000-0000-0000-0000000000b1'),
  ('00000000-0000-0000-0000-0000000000a1'), ('00000000-0000-0000-0000-0000000000a2'),
  ('00000000-0000-0000-0000-0000000000a3'), ('00000000-0000-0000-0000-0000000000c1'),
- ('00000000-0000-0000-0000-0000000000d1'), ('00000000-0000-0000-0000-0000000000e1');
+ ('00000000-0000-0000-0000-0000000000d1'), ('00000000-0000-0000-0000-0000000000e1'),
+ ('00000000-0000-0000-0000-0000000000b2');
 insert into partners (id, name) values ('00000000-0000-0000-0000-00000000aa01', 'CEF');
 insert into charities (id, name) values ('00000000-0000-0000-0000-00000000cc01', 'Eastside Night Shelter');
 insert into profiles (id, email, name, role, status) values
  ('00000000-0000-0000-0000-0000000000b0', 'bob@entruvant.com', 'Bob Embury', 'advisor', 'active'),
  ('00000000-0000-0000-0000-0000000000b1', 'heath@entruvant.com', 'Heath Stone', 'advisor', 'active');
+insert into profiles (id, email, name, role, status, team_role) values
+ ('00000000-0000-0000-0000-0000000000b2', 'lawrence@entruvant.com', 'Lawrence Ho', 'advisor', 'active', 'giving');
 insert into profiles (id, email, name, role, status, partner_id) values
  ('00000000-0000-0000-0000-0000000000d1', 'cef@partners.entruvant.com', 'CEF team', 'partner', 'active', '00000000-0000-0000-0000-00000000aa01');
 insert into profiles (id, email, name, role, status, charity_id) values

@@ -9,6 +9,7 @@ export function seed(): DB {
     users: [
       { id: 'u-bob', email: 'bob@entruvant.com', name: 'Bob Embury', role: 'advisor', status: 'active', teamRole: 'delivery' },
       { id: 'u-heath', email: 'heath@entruvant.com', name: 'Heath Stone', role: 'advisor', status: 'active', teamRole: 'sales' },
+      { id: 'u-lawrence', email: 'lawrence@entruvant.com', name: 'Lawrence Ho', role: 'advisor', status: 'active', teamRole: 'giving' },
       { id: 'u-margaret', email: 'margaret@lau.family', name: 'Margaret Lau', role: 'family', status: 'active', familyId: 'f-lau', relation: 'Parent' },
       { id: 'u-david', email: 'david@lau.family', name: 'David Lau', role: 'family', status: 'active', familyId: 'f-lau', relation: 'Parent' },
       { id: 'u-grace', email: 'grace@lau.family', name: 'Grace Lau', role: 'family', status: 'invited', familyId: 'f-lau', relation: 'Daughter' },
@@ -19,6 +20,7 @@ export function seed(): DB {
     credentials: {
       'u-bob': DEMO_PASSWORD,
       'u-heath': DEMO_PASSWORD,
+      'u-lawrence': DEMO_PASSWORD,
       'u-margaret': DEMO_PASSWORD,
       'u-david': DEMO_PASSWORD,
       'u-peter': DEMO_PASSWORD,
@@ -26,8 +28,8 @@ export function seed(): DB {
       'u-eastside': DEMO_PASSWORD,
     },
     families: [
-      { id: 'f-lau', name: 'The Lau family', advisorId: 'u-bob', stage: 'discovery', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-10-02T00:00:00Z' },
-      { id: 'f-okafor', name: 'The Okafor family', advisorId: 'u-heath', stage: 'snapshot', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-11-12T00:00:00Z' },
+      { id: 'f-lau', name: 'The Lau family', advisorId: 'u-bob', stage: 'discovery', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-10-02T00:00:00Z', givingAdvisorId: 'u-lawrence' },
+      { id: 'f-okafor', name: 'The Okafor family', advisorId: 'u-heath', stage: 'snapshot', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-11-12T00:00:00Z', givingAdvisorId: 'u-lawrence' },
     ],
     partners: [{ id: 'p-cef', name: 'CEF' }],
     charities: [{ id: 'c-eastside', name: 'Eastside Night Shelter' }],
@@ -95,5 +97,65 @@ export function seed(): DB {
       { id: 'e1', at: '2026-12-01T14:55:00Z', actorId: 'u-bob', actorName: 'Bob Embury', familyId: 'f-lau', action: 'published_document', target: 'Legacy Snapshot: Margaret', targetId: 'd1' },
     ],
     outbox: [],
+    // Sample Giving Strategy (B2): the split is in percentages only. No amounts are ever stored.
+    givingStrategies: [
+      {
+        id: 'gs1', familyId: 'f-lau', version: 1, status: 'shared', title: 'The Lau Family Giving Strategy', createdBy: 'u-lawrence',
+        createdAt: '2026-11-25T00:00:00Z', sharedAt: '2026-12-01T09:00:00Z',
+        purpose: 'We give so that young people with the will to learn are never held back by the means, and so that our children and grandchildren learn to give together, with joy and with care.',
+        principles: [
+          'Together: Big decisions are made as a family, once a year.',
+          'Close enough to see: We give where we can visit, serve and know names.',
+          'Steady, not splashy: Fewer, longer relationships over many small gifts.',
+          'Every voice: Grace and Samuel direct their own share from 2027.',
+          'With joy: Giving is a gift to us too. We celebrate it at The Mantle.',
+        ].join('\n'),
+      },
+    ],
+    givingAreas: [
+      {
+        id: 'ga1', strategyId: 'gs1', position: 1, name: 'Education access', percent: 45, champions: 'Margaret, Grace',
+        description: 'Young people with the will but not the means, in Vancouver and in Penang, where David’s family is from.',
+        organisations: 'Pathways Scholars Fund · Vancouver · Four-year bursaries for first-generation students\nPenang Learning Trust · Penang · Secondary school fees and mentors',
+        success: '40 students supported each year\nGrace meets two scholars every year\nA visit to Penang in 2027',
+        nextStep: 'Lawrence to confirm due diligence on the Penang Learning Trust by 18 December.',
+      },
+      {
+        id: 'ga2', strategyId: 'gs1', position: 2, name: 'Hunger and homelessness', percent: 30, champions: 'Samuel, David',
+        description: 'Practical help close to home, where the family can serve in person as well as give.',
+        organisations: 'Eastside Night Shelter · Vancouver · Meals, beds and a winter outreach van\nHarvest Table Food Bank · Burnaby · Weekly family food boxes',
+        success: 'Twelve meals served in person\nOne multi-year grant, not many small ones\nSamuel joins the shelter’s youth board',
+        nextStep: 'Samuel to visit Harvest Table with David in January.',
+      },
+      {
+        id: 'ga3', strategyId: 'gs1', position: 3, name: 'Faith communities abroad', percent: 25, champions: 'David, Margaret',
+        description: 'Long-standing relationships with churches the family has supported for twenty years.',
+        organisations: 'Grace Chapel Kuala Lumpur · Malaysia · Youth ministry and community meals\nHope Fellowship Manila · Philippines · Pastoral training and a school library',
+        success: 'Three relationships, deepened rather than widened\nA shared report each Mantle\nOne visit by the family every two years',
+        nextStep: 'David to write to both pastors with the family’s purpose in January.',
+      },
+    ],
+    givingReviews: [{ strategyId: 'gs1', userId: 'u-david', decision: 'agreed', at: '2026-12-02T18:00:00Z' }],
+    givingComments: [
+      { id: 'gc1', strategyId: 'gs1', authorId: 'u-david', body: 'This reads like us. Happy with it as it stands.', at: '2026-12-02T18:01:00Z' },
+    ],
+    ddRequests: [
+      {
+        id: 'dd1', familyId: 'f-lau', requestedBy: 'u-margaret', organisation: 'Pathways Scholars Fund', location: 'Vancouver, Canada', website: '',
+        considering: 'Multi-year grant', areas: ['Governance and leadership', 'Financial health', 'Evidence of impact'], timing: 'standard', shareWith: 'family',
+        note: '', stage: 'report_ready', due: '2026-10-30', createdAt: '2026-10-02T00:00:00Z', updatedAt: '2026-10-30T00:00:00Z',
+        findings: [
+          { area: 'Governance and leadership', rating: 'strong', note: 'Independent board of seven; founder steps back as chair in 2027.' },
+          { area: 'Financial health', rating: 'strong', note: 'Twelve months of reserves; audited accounts for five years.' },
+          { area: 'Evidence of impact', rating: 'questions', note: 'Strong graduation rates; tracking after graduation is still informal.' },
+        ],
+        view: 'Recommended, with a request for alumni tracking as a grant condition.',
+      },
+      {
+        id: 'dd2', familyId: 'f-lau', requestedBy: 'u-margaret', organisation: 'Penang Learning Trust', location: 'Penang, Malaysia', website: '',
+        considering: 'Scholarship fund', areas: ['Governance and leadership', 'Use of funds', 'Safeguarding', 'Faith alignment'], timing: 'standard',
+        shareWith: 'family', note: '', stage: 'research', due: '2026-12-18', findings: [], view: '', createdAt: '2026-11-20T00:00:00Z', updatedAt: '2026-11-25T00:00:00Z',
+      },
+    ],
   };
 }

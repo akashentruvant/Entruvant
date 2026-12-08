@@ -7,6 +7,7 @@ import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead, StagePill } from '../../ui/bits';
 import { TEAM_ROLE, type TeamRole } from '../../data/types';
 import { ago, myFamiliesWithMembers, threads } from './staff';
+import { GivingOverview } from './Giving';
 
 // The staff home page. Each role opens on its own view; every view is open to everyone.
 
@@ -175,18 +176,16 @@ function Sales() {
 }
 
 function Giving() {
-  const { data, error } = useLoad(() => api.myFamilies(), []);
-  return (
-    <Grid>
-      <Panel title="Giving module">
-        <p>The Giving module arrives with Release 1 (B2): each family’s Giving Strategy draft, their review and approval, the suggested split, and due diligence requests that come to you.</p>
-        <p className="small muted">Until then, this view shows the families and where they are in the journey. Giving work starts at the Blueprint stage.</p>
-      </Panel>
-      <Panel title="Families by stage" to="/advisor/families" toLabel="Families">
-        {!data ? <Loading error={error} /> : <StageCounts stages={data.map((f) => f.stage)} />}
-      </Panel>
-    </Grid>
-  );
+  const { data, error } = useLoad(async () => {
+    const families = await api.givingFamilies();
+    const [dd, strategies] = await Promise.all([
+      api.ddRequests(),
+      Promise.all(families.map((f) => api.givingStrategies(f.id).then((s) => [f.id, s] as const))),
+    ]);
+    return { families, dd, strategies: Object.fromEntries(strategies) };
+  }, []);
+  if (!data) return <Loading error={error} />;
+  return <GivingOverview {...data} />;
 }
 
 function Ops() {

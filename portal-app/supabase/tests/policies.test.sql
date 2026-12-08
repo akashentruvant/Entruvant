@@ -5,7 +5,7 @@ create schema t;
 create function t.as_user(who text, aal text default 'aal2') returns void language sql as
 $$ select set_config('request.jwt.claims', json_build_object('aal', aal)::text, false);
    select set_config('request.jwt.claim.sub', case who
-     when 'bob' then '00000000-0000-0000-0000-0000000000b0' when 'heath' then '00000000-0000-0000-0000-0000000000b1'
+     when 'bob' then '00000000-0000-0000-0000-0000000000b0' when 'heath' then '00000000-0000-0000-0000-0000000000b1' when 'lawrence' then '00000000-0000-0000-0000-0000000000b2'
      when 'margaret' then '00000000-0000-0000-0000-0000000000a1' when 'david' then '00000000-0000-0000-0000-0000000000a2'
      when 'grace' then '00000000-0000-0000-0000-0000000000a3' when 'peter' then '00000000-0000-0000-0000-0000000000c1'
      when 'cef' then '00000000-0000-0000-0000-0000000000d1' when 'eastside' then '00000000-0000-0000-0000-0000000000e1'
@@ -290,7 +290,7 @@ select t.eq('the request is in the access log', t.n('select * from audit_events 
 
 -- ---------------------------------------------------------------- team roles
 select t.as_user('bob');
-select t.eq('staff see the whole team', t.n('select * from team()'), 2);
+select t.eq('staff see the whole team', t.n('select * from team()'), 3);
 select t.as_user('bob', 'aal1');
 select t.raises('... but not before two-step', 'select * from team()');
 select t.as_user('margaret');
@@ -299,6 +299,105 @@ select t.as_user('cef');
 select t.raises('partners cannot list the team', 'select * from team()');
 select t.as_user('margaret');
 select t.eq('a member cannot give themselves a team role', t.changed($$update profiles set team_role = 'ops' where id = auth.uid()$$), 0);
+
+-- ---------------------------------------------------------------- B2 giving
+select t.as_user('lawrence');
+select t.eq('new families get the Giving lead as their Giving advisor', t.n('select * from families where giving_advisor_id = auth.uid()'), 3);
+select t.eq('the Giving advisor sees their families'' names and members', t.n($$select * from profiles where family_id = '00000000-0000-0000-0000-00000000f001'$$), 3);
+select t.eq('... but no answers', t.n('select * from answers'), 0);
+select t.raises('... not even through the advisor''s function', $$select * from advisor_answers('00000000-0000-0000-0000-00000000f001')$$);
+select t.eq('... no messages', t.n('select * from messages'), 0);
+select t.eq('... no documents', t.n('select * from documents'), 0);
+select t.eq('... no tasks', t.n('select * from tasks'), 0);
+select t.eq('... no ratings', t.n('select * from ratings'), 0);
+select t.eq('... and cannot change the family''s stage', t.changed($$update families set stage = 'mantle'$$), 0);
+insert into giving_strategies (family_id, title, purpose, principles) values ('00000000-0000-0000-0000-00000000f001', 'The Lau Family Giving Strategy', 'We give so that young people are never held back.', 'Together: decided as a family.');
+insert into giving_areas (strategy_id, name, percent, position) select id, 'Education access', 60, 1 from giving_strategies;
+insert into giving_areas (strategy_id, name, percent, position) select id, 'Hunger and homelessness', 30, 2 from giving_strategies;
+select t.raises('a draft whose split is not 100% cannot be shared', $$select share_giving_strategy((select id from giving_strategies))$$);
+
+select t.as_user('margaret');
+select t.eq('families do not see drafts', t.n('select * from giving_strategies'), 0);
+select t.eq('... nor their focus areas', t.n('select * from giving_areas'), 0);
+select t.raises('families cannot share a draft', $$select share_giving_strategy((select id from giving_strategies))$$);
+select t.raises('families cannot write a strategy', $$insert into giving_strategies (family_id) values ('00000000-0000-0000-0000-00000000f001')$$);
+select t.raises('families cannot comment on a draft', $$insert into giving_comments (strategy_id, body) values ((select id from giving_strategies limit 1), 'x')$$);
+
+select t.as_user('lawrence');
+update giving_areas set percent = 40 where name = 'Hunger and homelessness';
+select share_giving_strategy((select id from giving_strategies));
+select t.eq('a shared strategy cannot be edited', t.changed($$update giving_strategies set purpose = 'changed'$$), 0);
+select t.eq('... nor its split', t.changed('update giving_areas set percent = 0'), 0);
+
+select t.as_user('margaret');
+select t.eq('families see a shared strategy', t.n('select * from giving_strategies'), 1);
+select t.eq('... and its split', t.n('select * from giving_areas'), 2);
+insert into giving_reviews (strategy_id, decision) select id, 'changes' from giving_strategies;
+insert into giving_comments (strategy_id, body, split) select s.id, 'I suggest more for education.', jsonb_object_agg(a.id, case when a.position = 1 then 70 else 30 end)
+  from giving_strategies s join giving_areas a on a.strategy_id = s.id group by s.id;
+select t.eq('a member can change their answer', t.changed($$update giving_reviews set decision = 'agreed'$$), 1);
+select t.raises('a member cannot answer for someone else',
+  $$insert into giving_reviews (strategy_id, user_id, decision) select id, '00000000-0000-0000-0000-0000000000a2', 'agreed' from giving_strategies$$);
+select t.raises('giving comments cannot be edited', $$update giving_comments set body = 'x'$$);
+select t.as_user('david');
+select t.eq('other members see the reviews', t.n('select * from giving_reviews'), 1);
+select t.eq('... and the comments, with the suggested split', t.n('select * from giving_comments where split is not null'), 1);
+select t.as_user('peter');
+select t.eq('another family sees no strategy', t.n('select * from giving_strategies'), 0);
+select t.eq('... no areas, reviews or comments', t.n('select 1 from giving_areas union all select 1 from giving_reviews union all select 1 from giving_comments'), 0);
+select t.as_user('heath');
+select t.eq('another advisor sees no strategy', t.n('select * from giving_strategies'), 0);
+select t.as_user('cef');
+select t.eq('partners see no strategy', t.n('select * from giving_strategies'), 0);
+select t.as_user('bob');
+select t.eq('the family''s advisor sees it', t.n('select * from giving_strategies'), 1);
+select t.eq('sharing is in the family''s access log', t.n($$select * from audit_events where action = 'shared_giving_strategy'$$), 1);
+
+select t.as_user('lawrence');
+select finalise_giving_strategy((select id from giving_strategies));
+select new_giving_draft((select id from giving_strategies));
+select t.eq('a new draft copies the focus areas', t.n('select * from giving_areas'), 4);
+select t.raises('only one draft at a time', $$select new_giving_draft((select id from giving_strategies where version = 1))$$);
+select t.as_user('margaret');
+select t.eq('the family sees the final strategy, not the new draft', t.n($$select * from giving_strategies where status = 'final'$$), 1);
+select t.eq('... and nothing else', t.n('select * from giving_strategies'), 1);
+select t.raises('reviews close once a strategy is final', $$update giving_reviews set decision = 'changes'$$);
+
+-- due diligence
+select t.as_user('david');
+insert into dd_requests (family_id, organisation, areas, share_with) values ('00000000-0000-0000-0000-00000000f001', 'Penang Learning Trust', array['Governance and leadership'], 'me');
+insert into dd_requests (family_id, organisation, areas, share_with) values ('00000000-0000-0000-0000-00000000f001', 'Harvest Table', array['Use of funds'], 'family');
+select t.raises('a member cannot request for another family', $$insert into dd_requests (family_id, organisation, areas) values ('00000000-0000-0000-0000-00000000f002', 'x', array['a'])$$);
+select t.raises('a member cannot write their own findings', $$insert into dd_requests (family_id, organisation, areas, view) values ('00000000-0000-0000-0000-00000000f001', 'x', array['a'], 'Recommended')$$);
+select t.as_user('margaret');
+select t.eq('the family sees only requests shared with them', t.n('select * from dd_requests'), 1);
+select t.eq('... and cannot withdraw someone else''s', t.changed($$update dd_requests set stage = 'withdrawn'$$), 0);
+select t.as_user('lawrence');
+select t.eq('the Giving advisor sees every request', t.n('select * from dd_requests'), 2);
+select t.eq('... and moves them on, with findings', t.changed($$update dd_requests set stage = 'research', due = '2026-12-18',
+  findings = '[{"area": "Governance and leadership", "rating": "strong", "note": "Independent board."}]' where organisation = 'Penang Learning Trust'$$), 1);
+select t.as_user('bob');
+select t.eq('the family''s advisor sees every request', t.n('select * from dd_requests'), 2);
+select t.as_user('david');
+select t.raises('a requester cannot withdraw once research has started', $$update dd_requests set stage = 'withdrawn' where organisation = 'Penang Learning Trust'$$);
+select t.raises('a requester cannot write findings', $$update dd_requests set view = 'Great' where organisation = 'Harvest Table'$$);
+select t.raises('a requester cannot move the stage on', $$update dd_requests set stage = 'report_ready' where organisation = 'Harvest Table'$$);
+select t.eq('a requester can withdraw before research starts', t.changed($$update dd_requests set stage = 'withdrawn' where organisation = 'Harvest Table'$$), 1);
+select t.eq('the requester sees the findings', t.n($$select * from dd_requests where findings <> '[]'$$), 1);
+select t.eq('the requester''s download holds both requests', (select jsonb_array_length(export_my_data() -> 'due_diligence'))::bigint, 2);
+select t.as_user('peter');
+select t.eq('another family sees no requests', t.n('select * from dd_requests'), 0);
+select t.as_user('heath');
+select t.eq('another advisor sees no requests', t.n('select * from dd_requests'), 0);
+select t.as_user('lawrence', 'aal1');
+select t.eq('the Giving advisor sees nothing without two-step', t.n('select * from dd_requests'), 0);
+select t.as_user('bob');
+select t.eq('requests and stage changes are in the access log',
+  t.n($$select * from audit_events where action in ('requested_due_diligence', 'updated_due_diligence')$$), 4);
+select t.eq('only the family''s advisor can change its Giving advisor', t.changed($$update families set giving_advisor_id = '00000000-0000-0000-0000-0000000000b1' where id = '00000000-0000-0000-0000-00000000f001'$$), 1);
+select t.raises('the Giving advisor must be staff', $$update families set giving_advisor_id = '00000000-0000-0000-0000-0000000000a1' where id = '00000000-0000-0000-0000-00000000f001'$$);
+select t.as_user('lawrence');
+select t.eq('a former Giving advisor loses access', t.n('select * from dd_requests'), 0);
 
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

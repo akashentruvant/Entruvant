@@ -55,11 +55,22 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B1.7 | Partner joint-plan tasks | With D1 (partner portal) |
 | B1.8 | Email alerts on new comments and due dates | With B6 (notifications) |
 
+### B2 Giving, broken down
+
+| # | Work | Status |
+|---|---|---|
+| B2.1 | Data: Giving Strategy versions (draft, shared, final), focus areas with a percentage split, family reviews, comments with a suggested split, due diligence requests with stages and findings. Percentages only: no amounts stored, nothing sent to HubSpot | **Done 8 Dec** |
+| B2.2 | Access rules: each family has a Giving advisor (Lawrence by default) who sees its giving work and members' names, nothing else; families never see drafts; only a draft can be edited; a split must total 100% to share; members review a shared draft; a requester can withdraw until research starts; two-step enforced; included in "Download my information" | **Done 8 Dec**, about 55 database checks, 1 live check |
+| B2.3 | Family Giving page: purpose, principles, split, focus areas, review, suggest a different split, comments, due diligence requests and progress | **Done 8 Dec** |
+| B2.4 | Staff Giving workspace (family Giving tab and /advisor/giving): draft editor with preview, share, make final, new versions, due diligence stages and findings, Giving advisor choice | **Done 8 Dec** |
+| B2.5 | Giving console and Today's Giving tab for Lawrence | **Done 8 Dec** |
+| B2.6 | PDF of the final strategy | With B4 (documents, PDF download) |
+| B2.7 | Email alerts when a draft is shared or a report is ready | With B6 (notifications) |
+
 ### Other Release 1 modules (to be broken down the same way before each starts)
 
 | # | Module | Missing today |
 |---|---|---|
-| B2 | Giving | Strategy drafts, comments, approval, suggested split, due diligence requests to Lawrence |
 | B3 | Academy | Private video hosting, notes, knowledge checks, live session booking, certificates |
 | B4 | Documents | Versions, folders, PDF download |
 | B5 | Ten areas | Today vs in a year shown over time; answers save as you type |

@@ -34,6 +34,7 @@ import type {
   Pipeline,
   AccessPreview,
   DealDetail,
+  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -66,6 +67,11 @@ export interface DB {
   progress: LessonProgress[];
   audit: AuditEvent[];
   outbox: OutboxEvent[];
+  givingStrategies?: Omit<GivingStrategy, 'areas'>[];
+  givingAreas?: GivingArea[];
+  givingReviews?: GivingReview[];
+  givingComments?: Omit<GivingComment, 'authorName'>[];
+  ddRequests?: DDRequest[];
 }
 
 export interface KV {
@@ -83,7 +89,7 @@ export const browserKV = (store: Storage): KV => ({
   set: (k, v) => (v === null ? store.removeItem(k) : store.setItem(k, v)),
 });
 
-const DB_KEY = 'entruvant_mock_db_v2';
+const DB_KEY = 'entruvant_mock_db_v3';
 const SESSION_KEY = 'entruvant_mock_session_v1';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -330,7 +336,7 @@ export class MockBackend implements PortalApi {
   }
 
   async familyMembers(familyId: string): Promise<User[]> {
-    this.requireFamily(familyId);
+    if (!this.isGivingStaff(this.me(), familyId)) this.requireFamily(familyId);
     return clone(this.db.users.filter((x) => x.role === 'family' && x.familyId === familyId));
   }
 
@@ -534,6 +540,210 @@ export class MockBackend implements PortalApi {
     }));
   }
 
+  // ---------- B2 Giving (same rules as the database) ----------
+
+  /** The family's advisor or its Giving advisor. */
+  private isGivingStaff(u: User, familyId: string): boolean {
+    if (u.role !== 'advisor') return false;
+    const f = this.db.families.find((x) => x.id === familyId);
+    return !!f && (f.advisorId === u.id || f.givingAdvisorId === u.id);
+  }
+
+  private strategyRow(sid: string) {
+    const g = (this.db.givingStrategies ?? []).find((x) => x.id === sid);
+    if (!g) throw new AccessDenied();
+    const u = this.me();
+    const staff = this.isGivingStaff(u, g.familyId);
+    const member = u.role === 'family' && u.familyId === g.familyId;
+    if (!staff && !(member && g.status !== 'draft')) throw new AccessDenied();
+    return { g, u, staff };
+  }
+
+  private draftFor(sid: string) {
+    const r = this.strategyRow(sid);
+    if (!r.staff) throw new AccessDenied();
+    if (r.g.status !== 'draft') throw new AccessDenied('Only a draft can be changed.');
+    return r;
+  }
+
+  private viewStrategy(g: Omit<GivingStrategy, 'areas'>): GivingStrategy {
+    const areas = (this.db.givingAreas ?? []).filter((a) => a.strategyId === g.id).sort((a, b) => a.position - b.position);
+    return clone({ ...g, areas });
+  }
+
+  async givingFamilies(): Promise<Family[]> {
+    const u = this.requireRole('advisor');
+    return clone(this.db.families.filter((f) => f.advisorId === u.id || f.givingAdvisorId === u.id).sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  async setGivingAdvisor(familyId: string, userId: string | null) {
+    this.requireAdvisorOf(familyId);
+    if (userId && !this.db.users.some((x) => x.id === userId && x.role === 'advisor')) throw new Error('The Giving advisor must be on the Entruvant team.');
+    this.getFamily(familyId).givingAdvisorId = userId ?? undefined;
+    this.persist();
+  }
+
+  async givingStrategies(familyId: string): Promise<GivingStrategy[]> {
+    const u = this.me();
+    const staff = this.isGivingStaff(u, familyId);
+    const member = u.role === 'family' && u.familyId === familyId;
+    if (!staff && !member) throw new AccessDenied();
+    return (this.db.givingStrategies ?? []).filter((g) => g.familyId === familyId && (staff || g.status !== 'draft'))
+      .sort((a, b) => b.version - a.version).map((g) => this.viewStrategy(g));
+  }
+
+  async saveGivingStrategy(x: { id?: string; familyId: string; title: string; purpose: string; principles: string }): Promise<GivingStrategy> {
+    if (!x.title.trim()) throw new Error('Give the strategy a title.');
+    if (x.id) {
+      const { g } = this.draftFor(x.id);
+      Object.assign(g, { title: x.title.trim(), purpose: x.purpose, principles: x.principles });
+      this.persist();
+      return this.viewStrategy(g);
+    }
+    const u = this.me();
+    if (!this.isGivingStaff(u, x.familyId)) throw new AccessDenied();
+    const all = (this.db.givingStrategies ??= []);
+    if (all.some((g) => g.familyId === x.familyId)) throw new Error('This family already has a strategy. Start a new draft from it instead.');
+    const g = { id: id(), familyId: x.familyId, version: 1, status: 'draft' as const, title: x.title.trim(), purpose: x.purpose, principles: x.principles, createdBy: u.id, createdAt: nowIso() };
+    all.push(g);
+    this.persist();
+    return this.viewStrategy(g);
+  }
+
+  async saveGivingArea(a: Partial<GivingArea> & Pick<GivingArea, 'strategyId' | 'name'>): Promise<GivingArea> {
+    this.draftFor(a.strategyId);
+    if (!a.name.trim()) throw new Error('Give the focus area a name.');
+    if (a.percent !== undefined && (a.percent < 0 || a.percent > 100)) throw new Error('A share must be between 0 and 100 percent.');
+    const areas = (this.db.givingAreas ??= []);
+    const clean = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)) as Partial<GivingArea>;
+    if (a.id) {
+      const cur = areas.find((x) => x.id === a.id && x.strategyId === a.strategyId);
+      if (!cur) throw new AccessDenied();
+      Object.assign(cur, clean, { name: a.name.trim() });
+      this.persist();
+      return clone(cur);
+    }
+    const n: GivingArea = { id: id(), strategyId: a.strategyId, name: a.name.trim(), percent: 0, description: '', champions: '', organisations: '', success: '', nextStep: '', position: Date.now() % 1e9, ...clean };
+    n.name = a.name.trim();
+    areas.push(n);
+    this.persist();
+    return clone(n);
+  }
+
+  async deleteGivingArea(areaId: string) {
+    const a = (this.db.givingAreas ?? []).find((x) => x.id === areaId);
+    if (!a) throw new AccessDenied();
+    this.draftFor(a.strategyId);
+    this.db.givingAreas = this.db.givingAreas!.filter((x) => x.id !== areaId);
+    this.persist();
+  }
+
+  async shareGivingStrategy(strategyId: string) {
+    const { g } = this.draftFor(strategyId);
+    const areas = (this.db.givingAreas ?? []).filter((a) => a.strategyId === strategyId);
+    if (!areas.length) throw new Error('Add at least one focus area first.');
+    const total = areas.reduce((n, a) => n + a.percent, 0);
+    if (total !== 100) throw new Error(`The split adds up to ${total} percent. It must add up to 100.`);
+    g.status = 'shared';
+    g.sharedAt = nowIso();
+    this.audit('shared_giving_strategy', g.familyId, `${g.title} (draft ${g.version})`, g.id);
+    this.persist();
+  }
+
+  async finaliseGivingStrategy(strategyId: string) {
+    const { g, staff } = this.strategyRow(strategyId);
+    if (!staff) throw new AccessDenied();
+    if (g.status !== 'shared') throw new Error('Only a shared draft can be made final.');
+    g.status = 'final';
+    g.finalisedAt = nowIso();
+    this.persist();
+  }
+
+  async newGivingDraft(strategyId: string): Promise<string> {
+    const { g, u, staff } = this.strategyRow(strategyId);
+    if (!staff) throw new AccessDenied();
+    const all = this.db.givingStrategies!;
+    if (all.some((x) => x.familyId === g.familyId && x.status === 'draft')) throw new Error('This family already has a draft in progress.');
+    const version = Math.max(...all.filter((x) => x.familyId === g.familyId).map((x) => x.version)) + 1;
+    const n = { id: id(), familyId: g.familyId, version, status: 'draft' as const, title: g.title, purpose: g.purpose, principles: g.principles, createdBy: u.id, createdAt: nowIso() };
+    all.push(n);
+    for (const a of (this.db.givingAreas ?? []).filter((x) => x.strategyId === strategyId)) this.db.givingAreas!.push({ ...a, id: id(), strategyId: n.id });
+    this.persist();
+    return n.id;
+  }
+
+  async givingReviews(strategyId: string): Promise<GivingReview[]> {
+    this.strategyRow(strategyId);
+    return clone((this.db.givingReviews ?? []).filter((r) => r.strategyId === strategyId));
+  }
+
+  async reviewGivingStrategy(strategyId: string, decision: GivingReview['decision']) {
+    const { g, u, staff } = this.strategyRow(strategyId);
+    if (staff || u.role !== 'family') throw new AccessDenied();
+    if (g.status !== 'shared') throw new Error('This draft is no longer open for review.');
+    const rs = (this.db.givingReviews ??= []).filter((r) => !(r.strategyId === strategyId && r.userId === u.id));
+    rs.push({ strategyId, userId: u.id, decision, at: nowIso() });
+    this.db.givingReviews = rs;
+    this.persist();
+  }
+
+  async givingComments(strategyId: string): Promise<GivingComment[]> {
+    this.strategyRow(strategyId);
+    return (this.db.givingComments ?? []).filter((c) => c.strategyId === strategyId).sort((a, b) => a.at.localeCompare(b.at))
+      .map((c) => ({ ...clone(c), authorName: this.db.users.find((x) => x.id === c.authorId)?.name ?? 'Someone' }));
+  }
+
+  async addGivingComment(strategyId: string, body: string, split?: Record<string, number>): Promise<GivingComment> {
+    const { u } = this.strategyRow(strategyId);
+    if (!body.trim()) throw new Error('Write a comment first.');
+    const c = { id: id(), strategyId, authorId: u.id, body: body.trim(), split, at: nowIso() };
+    (this.db.givingComments ??= []).push(c);
+    this.persist();
+    return { ...clone(c), authorName: u.name };
+  }
+
+  private canSeeDD(u: User, r: DDRequest) {
+    return r.requestedBy === u.id || this.isGivingStaff(u, r.familyId) || (r.shareWith === 'family' && u.role === 'family' && u.familyId === r.familyId);
+  }
+
+  async ddRequests(familyId?: string): Promise<DDRequest[]> {
+    const u = this.me();
+    return clone((this.db.ddRequests ?? []).filter((r) => this.canSeeDD(u, r) && (!familyId || r.familyId === familyId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }
+
+  async requestDueDiligence(x: DDNew): Promise<DDRequest> {
+    const u = this.requireRole('family');
+    if (!x.organisation.trim()) throw new Error('Name the organisation.');
+    if (!x.areas.length) throw new Error('Choose at least one area to look into.');
+    const r: DDRequest = {
+      ...x, organisation: x.organisation.trim(), id: id(), familyId: u.familyId!, requestedBy: u.id, stage: 'requested',
+      findings: [], view: '', createdAt: nowIso(), updatedAt: nowIso(),
+    };
+    (this.db.ddRequests ??= []).push(r);
+    this.audit('requested_due_diligence', u.familyId, r.organisation, r.id);
+    this.persist();
+    return clone(r);
+  }
+
+  async updateDueDiligence(ddId: string, patch: DDPatch): Promise<DDRequest> {
+    const u = this.me();
+    const r = (this.db.ddRequests ?? []).find((x) => x.id === ddId);
+    if (!r || !(r.requestedBy === u.id || this.isGivingStaff(u, r.familyId))) throw new AccessDenied();
+    if (!this.isGivingStaff(u, r.familyId)) {
+      if (patch.due !== undefined || patch.findings !== undefined || patch.view !== undefined) throw new Error('Ask Lawrence to change the request.');
+      if (patch.stage !== undefined && patch.stage !== r.stage && !(patch.stage === 'withdrawn' && ['requested', 'scoping'].includes(r.stage))) {
+        throw new Error('You can withdraw a request until research starts.');
+      }
+    }
+    const was = r.stage;
+    Object.assign(r, Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)), { updatedAt: nowIso() });
+    if (patch.due === '') r.due = undefined;
+    if (r.stage !== was) this.audit('updated_due_diligence', r.familyId, `${r.organisation}: ${r.stage.replace('_', ' ')}`, r.id);
+    this.persist();
+    return clone(r);
+  }
+
   async allMessages(): Promise<Message[]> {
     const u = this.requireRole('advisor');
     const mine = new Set(this.db.families.filter((f) => f.advisorId === u.id).map((f) => f.id));
@@ -564,7 +774,8 @@ export class MockBackend implements PortalApi {
     if (u.id === me.id) return u.name;
     const sharesFamily =
       (u.familyId && this.canReadFamily(me, u.familyId)) ||
-      (u.role === 'advisor' && me.familyId && this.getFamily(me.familyId).advisorId === u.id);
+      (u.familyId && this.isGivingStaff(me, u.familyId)) ||
+      (u.role === 'advisor' && me.familyId && [this.getFamily(me.familyId).advisorId, this.getFamily(me.familyId).givingAdvisorId].includes(u.id));
     if (!sharesFamily) throw new AccessDenied();
     return u.name;
   }
@@ -630,14 +841,15 @@ export class MockBackend implements PortalApi {
   }
 
   async family(familyId: string): Promise<Family> {
-    this.requireFamily(familyId);
+    if (!this.isGivingStaff(this.me(), familyId)) this.requireFamily(familyId);
     return clone(this.getFamily(familyId));
   }
 
   async createFamily(name: string): Promise<Family> {
     const u = this.requireRole('advisor');
     if (!name.trim()) throw new Error('Give the family a name.');
-    const f: Family = { id: id(), name: name.trim(), advisorId: u.id, stage: 'snapshot', createdAt: nowIso() };
+    const giving = this.db.users.filter((x) => x.role === 'advisor' && x.teamRole === 'giving').sort((a, b) => a.name.localeCompare(b.name))[0];
+    const f: Family = { id: id(), name: name.trim(), advisorId: u.id, stage: 'snapshot', createdAt: nowIso(), givingAdvisorId: giving?.id };
     this.db.families.push(f);
     this.createStageTasks(f, u.id);
     this.queue('family.created', { family: f.name, advisor: u.name, stage: f.stage });

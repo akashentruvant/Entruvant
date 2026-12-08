@@ -12,4 +12,7 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   reset_password: 'reset their password',
   exported_data: 'downloaded their information',
   requested_deletion: 'asked for information to be deleted',
+  shared_giving_strategy: 'shared a Giving Strategy draft',
+  requested_due_diligence: 'asked for due diligence on an organisation',
+  updated_due_diligence: 'updated a due diligence request',
 };

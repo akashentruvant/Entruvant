@@ -41,6 +41,8 @@ export interface Family {
   partnerId?: string; // partner who introduced the family, if any
   cohortId?: string;
   createdAt: string;
+  /** Entruvant's Giving lead for this family: sees its giving work and nothing else. */
+  givingAdvisorId?: string;
 }
 
 export interface Partner {
@@ -311,7 +313,10 @@ export type AuditAction =
   | 'submitted_assignment'
   | 'reset_password'
   | 'exported_data'
-  | 'requested_deletion';
+  | 'requested_deletion'
+  | 'shared_giving_strategy'
+  | 'requested_due_diligence'
+  | 'updated_due_diligence';
 
 // Append-only record of who did what to a family's information.
 export interface AuditEvent {
@@ -333,3 +338,92 @@ export interface OutboxEvent {
   payload: Record<string, string>;
   status: 'pending' | 'sent' | 'failed';
 }
+
+// ---------------------------------------------------------------- B2 Giving
+
+export interface GivingArea {
+  id: string;
+  strategyId: string;
+  name: string;
+  percent: number;
+  description: string;
+  champions: string;
+  /** One organisation per line: "Name · where · what they do". */
+  organisations: string;
+  /** One measure per line. */
+  success: string;
+  nextStep: string;
+  position: number;
+}
+
+export interface GivingStrategy {
+  id: string;
+  familyId: string;
+  version: number;
+  /** Drafts are Entruvant's until shared; families review a shared draft; final is the agreed strategy. */
+  status: 'draft' | 'shared' | 'final';
+  title: string;
+  purpose: string;
+  /** One principle per line: "Together: Big decisions are made as a family." */
+  principles: string;
+  createdBy: string;
+  createdAt: string;
+  sharedAt?: string;
+  finalisedAt?: string;
+  areas: GivingArea[];
+}
+
+export interface GivingReview {
+  strategyId: string;
+  userId: string;
+  decision: 'agreed' | 'changes';
+  at: string;
+}
+
+export interface GivingComment {
+  id: string;
+  strategyId: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  /** A suggested split: focus area id to percent. */
+  split?: Record<string, number>;
+  at: string;
+}
+
+export type DDStage = 'requested' | 'scoping' | 'research' | 'site_visit' | 'report_ready' | 'withdrawn';
+export const DD_STAGES: { id: DDStage; label: string }[] = [
+  { id: 'requested', label: 'Requested' }, { id: 'scoping', label: 'Scoping' }, { id: 'research', label: 'Research' },
+  { id: 'site_visit', label: 'Site visit' }, { id: 'report_ready', label: 'Report ready' },
+];
+export const DD_AREAS = ['Governance and leadership', 'Financial health', 'Use of funds', 'Evidence of impact', 'Faith alignment', 'Safeguarding', 'Reputation'];
+
+export interface DDFinding {
+  area: string;
+  rating: 'strong' | 'questions' | 'concerns';
+  note: string;
+}
+
+export interface DDRequest {
+  id: string;
+  familyId: string;
+  requestedBy: string;
+  organisation: string;
+  location: string;
+  website: string;
+  considering: string;
+  areas: string[];
+  timing: 'standard' | 'priority';
+  /** Who in the family sees it besides the requester. Entruvant always does. */
+  shareWith: 'me' | 'family';
+  note: string;
+  stage: DDStage;
+  due?: string;
+  findings: DDFinding[];
+  view: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DDNew = Pick<DDRequest, 'organisation' | 'location' | 'website' | 'considering' | 'areas' | 'timing' | 'shareWith' | 'note'>;
+export type DDPatch = Partial<Pick<DDRequest, 'stage' | 'due' | 'findings' | 'view' | 'shareWith'>>;

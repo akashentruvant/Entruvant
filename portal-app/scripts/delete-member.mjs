@@ -34,7 +34,7 @@ for (const p of people) {
   if (!confirm) continue;
 
   if (files.length) must(await db.storage.from('documents').remove(files));
-  for (const [t, col] of [['answers', 'user_id'], ['ratings', 'user_id'], ['lesson_progress', 'user_id'], ['task_comments', 'author_id'], ['task_items', 'created_by'], ['tasks', 'assignee_id'],
+  for (const [t, col] of [['answers', 'user_id'], ['ratings', 'user_id'], ['lesson_progress', 'user_id'], ['task_comments', 'author_id'], ['task_items', 'created_by'], ['giving_comments', 'author_id'], ['giving_reviews', 'user_id'], ['dd_requests', 'requested_by'], ['tasks', 'assignee_id'],
     ['messages', 'from_user_id'], ['messages', 'private_to'], ['documents', 'author_id'], ['invitations', 'user_id']]) {
     must(await db.from(t).delete().eq(col, p.id));
   }
@@ -48,7 +48,7 @@ for (const p of people) {
 }
 
 if (familyMode && confirm) {
-  for (const t of ['tasks', 'messages', 'documents']) must(await db.from(t).delete().eq('family_id', target));
+  for (const t of ['tasks', 'messages', 'documents', 'giving_strategies', 'dd_requests']) must(await db.from(t).delete().eq('family_id', target));
   must(await db.from('families').update({ name: 'Former family' }).eq('id', target));
   must(await db.from('hubspot_links').delete().eq('family_id', target));
   console.log('Family records deleted. Remove the family from HubSpot by hand.');

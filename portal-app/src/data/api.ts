@@ -22,6 +22,7 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
+  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
   TeamMember,
   TaskPriority,
   TaskComment,
@@ -116,6 +117,27 @@ export interface PortalApi {
   saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc>;
   publishDocument(docId: string): Promise<Doc>;
   addTask(familyId: string, title: string, assigneeId?: string, due?: string, priority?: TaskPriority): Promise<Task>;
+  // ---- B2 Giving. Staff = the family's advisor or its Giving advisor.
+  /** Families whose giving this staff member works on (as advisor or Giving advisor). */
+  givingFamilies(): Promise<Family[]>;
+  setGivingAdvisor(familyId: string, userId: string | null): Promise<void>;
+  /** Strategies the caller may see (families: shared and final only), newest draft first, with focus areas. */
+  givingStrategies(familyId: string): Promise<GivingStrategy[]>;
+  /** Staff: start the family's first draft, or update a draft's words. */
+  saveGivingStrategy(s: { id?: string; familyId: string; title: string; purpose: string; principles: string }): Promise<GivingStrategy>;
+  saveGivingArea(a: Partial<GivingArea> & Pick<GivingArea, 'strategyId' | 'name'>): Promise<GivingArea>;
+  deleteGivingArea(areaId: string): Promise<void>;
+  shareGivingStrategy(strategyId: string): Promise<void>;
+  finaliseGivingStrategy(strategyId: string): Promise<void>;
+  newGivingDraft(strategyId: string): Promise<string>;
+  givingReviews(strategyId: string): Promise<GivingReview[]>;
+  reviewGivingStrategy(strategyId: string, decision: GivingReview['decision']): Promise<void>;
+  givingComments(strategyId: string): Promise<GivingComment[]>;
+  addGivingComment(strategyId: string, body: string, split?: Record<string, number>): Promise<GivingComment>;
+  /** Due diligence requests the caller may see; staff see every request for their families. */
+  ddRequests(familyId?: string): Promise<DDRequest[]>;
+  requestDueDiligence(r: DDNew): Promise<DDRequest>;
+  updateDueDiligence(id: string, patch: DDPatch): Promise<DDRequest>;
   /** The Entruvant team, with roles, two-step and last sign-in (staff only). */
   team(): Promise<TeamMember[]>;
   /** Every message in every family this advisor looks after, newest first. */

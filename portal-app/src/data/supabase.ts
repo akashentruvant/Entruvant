@@ -11,6 +11,7 @@ import type {
   TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember,
   AccessPreview,
   DealDetail,
+  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -32,6 +33,21 @@ const toUser = (r: Row): User => ({
 const toFamily = (r: Row): Family => ({
   id: r.id, name: r.name, advisorId: r.advisor_id, stage: r.stage,
   partnerId: r.partner_id ?? undefined, cohortId: r.cohort_id ?? undefined, createdAt: r.created_at,
+  givingAdvisorId: r.giving_advisor_id ?? undefined,
+});
+const toArea = (r: Row): GivingArea => ({
+  id: r.id, strategyId: r.strategy_id, name: r.name, percent: r.percent, description: r.description, champions: r.champions,
+  organisations: r.organisations, success: r.success, nextStep: r.next_step, position: r.position,
+});
+const toStrategy = (r: Row): GivingStrategy => ({
+  id: r.id, familyId: r.family_id, version: r.version, status: r.status, title: r.title, purpose: r.purpose, principles: r.principles,
+  createdBy: r.created_by, createdAt: r.created_at, sharedAt: r.shared_at ?? undefined, finalisedAt: r.finalised_at ?? undefined,
+  areas: ((r.giving_areas ?? []) as Row[]).map(toArea).sort((a, b) => a.position - b.position),
+});
+const toDD = (r: Row): DDRequest => ({
+  id: r.id, familyId: r.family_id, requestedBy: r.requested_by, organisation: r.organisation, location: r.location, website: r.website,
+  considering: r.considering, areas: r.areas ?? [], timing: r.timing, shareWith: r.share_with, note: r.note, stage: r.stage,
+  due: r.due ?? undefined, findings: r.findings ?? [], view: r.view, createdAt: r.created_at, updatedAt: r.updated_at,
 });
 const toAnswer = (r: Row): Answer => ({
   id: r.id, userId: r.user_id, familyId: r.family_id, questionId: r.question_id, text: r.text,
@@ -438,6 +454,135 @@ export class SupabaseBackend implements PortalApi {
     return ((data ?? []) as Row[]).map((r) => ({
       id: r.id, name: r.name, email: r.email, teamRole: r.team_role ?? undefined, status: r.status, twoStep: r.two_step, lastSignIn: r.last_sign_in ?? undefined,
     }));
+  }
+
+  // ---------- B2 Giving: the database decides who sees what ----------
+
+  async givingFamilies(): Promise<Family[]> {
+    const u = this.role('advisor');
+    return check(await this.sb.from('families').select('*').or(`advisor_id.eq.${u.id},giving_advisor_id.eq.${u.id}`).order('name')).map(toFamily);
+  }
+
+  async setGivingAdvisor(familyId: string, userId: string | null) {
+    this.role('advisor');
+    const rows = check(await this.sb.from('families').update({ giving_advisor_id: userId }).eq('id', familyId).select('id'));
+    if (!rows.length) throw new AccessDenied('Only the family’s advisor can choose its Giving advisor.');
+  }
+
+  async givingStrategies(familyId: string): Promise<GivingStrategy[]> {
+    this.me();
+    return check(await this.sb.from('giving_strategies').select('*, giving_areas(*)').eq('family_id', familyId).order('version', { ascending: false })).map(toStrategy);
+  }
+
+  async saveGivingStrategy(g: { id?: string; familyId: string; title: string; purpose: string; principles: string }): Promise<GivingStrategy> {
+    const u = this.role('advisor');
+    if (!g.title.trim()) throw new Error('Give the strategy a title.');
+    const row = { title: g.title.trim(), purpose: g.purpose, principles: g.principles };
+    if (g.id) {
+      const rows = check(await this.sb.from('giving_strategies').update(row).eq('id', g.id).select('*, giving_areas(*)'));
+      if (!rows.length) throw new AccessDenied('Only a draft can be changed.');
+      return toStrategy(rows[0]);
+    }
+    return toStrategy(check(await this.sb.from('giving_strategies').insert({ ...row, family_id: g.familyId, created_by: u.id }).select('*, giving_areas(*)').single()));
+  }
+
+  async saveGivingArea(a: Partial<GivingArea> & Pick<GivingArea, 'strategyId' | 'name'>): Promise<GivingArea> {
+    this.role('advisor');
+    if (!a.name.trim()) throw new Error('Give the focus area a name.');
+    const row: Row = { strategy_id: a.strategyId, name: a.name.trim() };
+    if (a.percent !== undefined) row.percent = Math.round(a.percent);
+    if (a.description !== undefined) row.description = a.description;
+    if (a.champions !== undefined) row.champions = a.champions;
+    if (a.organisations !== undefined) row.organisations = a.organisations;
+    if (a.success !== undefined) row.success = a.success;
+    if (a.nextStep !== undefined) row.next_step = a.nextStep;
+    if (a.position !== undefined) row.position = a.position;
+    if (a.id) {
+      const rows = check(await this.sb.from('giving_areas').update(row).eq('id', a.id).select());
+      if (!rows.length) throw new AccessDenied('Only a draft can be changed.');
+      return toArea(rows[0]);
+    }
+    return toArea(check(await this.sb.from('giving_areas').insert({ position: Date.now() % 1e9, ...row }).select().single()));
+  }
+
+  async deleteGivingArea(areaId: string) {
+    this.role('advisor');
+    const rows = check(await this.sb.from('giving_areas').delete().eq('id', areaId).select('id'));
+    if (!rows.length) throw new AccessDenied('Only a draft can be changed.');
+  }
+
+  async shareGivingStrategy(strategyId: string) {
+    this.role('advisor');
+    const { error } = await this.sb.rpc('share_giving_strategy', { sid: strategyId });
+    if (error) fail(error);
+  }
+
+  async finaliseGivingStrategy(strategyId: string) {
+    this.role('advisor');
+    const { error } = await this.sb.rpc('finalise_giving_strategy', { sid: strategyId });
+    if (error) fail(error);
+  }
+
+  async newGivingDraft(strategyId: string): Promise<string> {
+    this.role('advisor');
+    const { data, error } = await this.sb.rpc('new_giving_draft', { sid: strategyId });
+    if (error) fail(error);
+    return data as string;
+  }
+
+  async givingReviews(strategyId: string): Promise<GivingReview[]> {
+    this.me();
+    return check(await this.sb.from('giving_reviews').select('*').eq('strategy_id', strategyId))
+      .map((r: Row) => ({ strategyId: r.strategy_id, userId: r.user_id, decision: r.decision, at: r.at }));
+  }
+
+  async reviewGivingStrategy(strategyId: string, decision: GivingReview['decision']) {
+    const u = this.role('family');
+    check(await this.sb.from('giving_reviews').upsert({ strategy_id: strategyId, user_id: u.id, decision, at: new Date().toISOString() }).select());
+  }
+
+  async givingComments(strategyId: string): Promise<GivingComment[]> {
+    this.me();
+    const rows = check(await this.sb.from('giving_comments').select('*, author:profiles(name)').eq('strategy_id', strategyId).order('at'));
+    return rows.map((r: Row) => ({ id: r.id, strategyId: r.strategy_id, authorId: r.author_id, authorName: r.author?.name ?? 'Someone', body: r.body, split: r.split ?? undefined, at: r.at }));
+  }
+
+  async addGivingComment(strategyId: string, body: string, split?: Record<string, number>): Promise<GivingComment> {
+    const u = this.me();
+    if (!body.trim()) throw new Error('Write a comment first.');
+    const r = check(await this.sb.from('giving_comments').insert({ strategy_id: strategyId, author_id: u.id, body: body.trim(), split: split ?? null }).select().single());
+    return { id: r.id, strategyId: r.strategy_id, authorId: r.author_id, authorName: u.name, body: r.body, split: r.split ?? undefined, at: r.at };
+  }
+
+  async ddRequests(familyId?: string): Promise<DDRequest[]> {
+    this.me();
+    let q = this.sb.from('dd_requests').select('*').order('created_at', { ascending: false });
+    if (familyId) q = q.eq('family_id', familyId);
+    return check(await q).map(toDD);
+  }
+
+  async requestDueDiligence(r: DDNew): Promise<DDRequest> {
+    const u = this.role('family');
+    if (!r.organisation.trim()) throw new Error('Name the organisation.');
+    if (!r.areas.length) throw new Error('Choose at least one area to look into.');
+    const row = {
+      family_id: u.familyId, requested_by: u.id, organisation: r.organisation.trim(), location: r.location.trim(), website: r.website.trim(),
+      considering: r.considering.trim(), areas: r.areas, timing: r.timing, share_with: r.shareWith, note: r.note,
+    };
+    return toDD(check(await this.sb.from('dd_requests').insert(row).select().single()));
+  }
+
+  async updateDueDiligence(ddId: string, patch: DDPatch): Promise<DDRequest> {
+    this.me();
+    const row: Row = {};
+    if (patch.stage !== undefined) row.stage = patch.stage;
+    if (patch.due !== undefined) row.due = patch.due || null;
+    if (patch.findings !== undefined) row.findings = patch.findings;
+    if (patch.view !== undefined) row.view = patch.view;
+    if (patch.shareWith !== undefined) row.share_with = patch.shareWith;
+    const rows = check(await this.sb.from('dd_requests').update(row).eq('id', ddId).select());
+    if (!rows.length) throw new AccessDenied();
+    return toDD(rows[0]);
   }
 
   async allMessages(): Promise<Message[]> {

@@ -10,10 +10,11 @@ import { Loading, PageHead, StageTrack } from '../../ui/bits';
 import { FileView, readFile } from '../../ui/files';
 import { ACTION_LABEL } from '../../ui/audit';
 import Thread from '../../ui/Thread';
+import GivingWorkspace from './Giving';
 
-type Tab = 'people' | 'answers' | 'documents' | 'tasks' | 'academy' | 'messages' | 'activity';
+type Tab = 'people' | 'answers' | 'documents' | 'tasks' | 'giving' | 'academy' | 'messages' | 'activity';
 const TABS: [Tab, string][] = [
-  ['people', 'People'], ['answers', 'Answers'], ['documents', 'Documents'], ['tasks', 'Tasks'],
+  ['people', 'People'], ['answers', 'Answers'], ['documents', 'Documents'], ['tasks', 'Tasks'], ['giving', 'Giving'],
   ['academy', 'Academy'], ['messages', 'Messages'], ['activity', 'Activity'],
 ];
 
@@ -58,6 +59,7 @@ export default function FamilyDetail() {
       {tab === 'answers' && <Answers familyId={id} members={members} />}
       {tab === 'documents' && <Docs familyId={id} members={members} />}
       {tab === 'tasks' && <Tasks familyId={id} members={members} />}
+      {tab === 'giving' && <GivingWorkspace familyId={id} />}
       {tab === 'academy' && <AcademyProgress familyId={id} members={members} />}
       {tab === 'messages' && <Messages familyId={id} members={members} />}
       {tab === 'activity' && <Activity familyId={id} />}

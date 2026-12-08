@@ -85,7 +85,7 @@ describe.skipIf(!run)('live database privacy', () => {
     if (objs?.length) await admin.storage.from('documents').remove(objs.map((o) => `${ids.fx}/${o.name}`));
     await admin.from('password_reset_requests').delete().like('email', `%${tag}%`);
     await admin.from('deletion_requests').delete().like('requester_name', `%${tag}%`);
-    for (const t of ['lesson_progress', 'answers', 'ratings', 'messages', 'tasks', 'documents', 'audit_events']) {
+    for (const t of ['giving_strategies', 'dd_requests', 'lesson_progress', 'answers', 'ratings', 'messages', 'tasks', 'documents', 'audit_events']) {
       await admin.from(t).delete().in('family_id', fam);
     }
     const people = (await admin.from('profiles').select('id').in('family_id', fam)).data?.map((p) => p.id) ?? [];
@@ -244,6 +244,49 @@ describe.skipIf(!run)('live database privacy', () => {
     expect((await b.allTasks()).some((x) => x.familyId === ids.fx)).toBe(false);
     expect((await b.team()).length).toBeGreaterThanOrEqual(2);
     await expect(m1.team()).rejects.toThrow();
+  });
+
+  it('giving: the Giving advisor sees giving only; families never see drafts; due diligence stays with who may see it', async () => {
+    await admin.from('families').update({ giving_advisor_id: ids.advB }).eq('id', ids.fx);
+    const a = await as('advA');
+    const g = await a.saveGivingStrategy({ familyId: ids.fx, title: `Giving ${tag}`, purpose: 'We give so that…', principles: 'Together: As a family.' });
+    const e1 = await a.saveGivingArea({ strategyId: g.id, name: 'Education', percent: 60 });
+    await a.saveGivingArea({ strategyId: g.id, name: 'Hunger', percent: 30 });
+    const m1 = await as('m1');
+    expect(await m1.givingStrategies(ids.fx)).toEqual([]);
+    await expect(a.shareGivingStrategy(g.id)).rejects.toThrow(/90 percent/);
+    await a.saveGivingArea({ ...e1, percent: 70 });
+    await a.shareGivingStrategy(g.id);
+    const seen = await m1.givingStrategies(ids.fx);
+    expect(seen.map((x) => x.status)).toEqual(['shared']);
+    expect(seen[0].areas.map((x) => x.percent)).toEqual([70, 30]);
+    await m1.reviewGivingStrategy(g.id, 'changes');
+    await m1.addGivingComment(g.id, 'More for hunger', { [e1.id]: 50 });
+    await expect(a.saveGivingArea({ ...e1, percent: 10 })).rejects.toThrow();
+    // The Giving advisor works on giving, and sees nothing else of the family.
+    const b = await as('advB');
+    expect((await b.givingFamilies()).some((f) => f.id === ids.fx)).toBe(true);
+    expect((await b.givingReviews(g.id))[0].decision).toBe('changes');
+    expect((await b.givingComments(g.id))[0].split).toEqual({ [e1.id]: 50 });
+    expect(await b.tasks(ids.fx)).toEqual([]);
+    expect((await b.sb.from('answers').select('id').eq('family_id', ids.fx)).data).toEqual([]);
+    expect((await b.sb.from('messages').select('id').eq('family_id', ids.fx)).data).toEqual([]);
+    const v2 = await b.newGivingDraft(g.id);
+    expect((await m1.givingStrategies(ids.fx)).map((x) => x.id)).not.toContain(v2);
+    // Due diligence: private to the requester and staff unless shared with the family.
+    const r = await m1.requestDueDiligence({ organisation: `Org ${tag}`, location: '', website: '', considering: '', areas: ['Safeguarding'], timing: 'standard', shareWith: 'me', note: '' });
+    const m2 = await as('m2');
+    expect(await m2.ddRequests(ids.fx)).toEqual([]);
+    await expect(m1.updateDueDiligence(r.id, { view: 'self-approved' })).rejects.toThrow();
+    await b.updateDueDiligence(r.id, { stage: 'research', findings: [{ area: 'Safeguarding', rating: 'strong', note: 'Policies in place.' }] });
+    await expect(m1.updateDueDiligence(r.id, { stage: 'withdrawn' })).rejects.toThrow(/until research starts/);
+    expect((await m1.ddRequests(ids.fx))[0].findings[0].rating).toBe('strong');
+    const y1 = await as('y1');
+    for (const t of ['giving_strategies', 'giving_areas', 'giving_comments', 'giving_reviews', 'dd_requests']) {
+      expect((await y1.sb.from(t).select('*')).data).toEqual([]);
+    }
+    await admin.from('families').update({ giving_advisor_id: null }).eq('id', ids.fx);
+    expect(await b.givingStrategies(ids.fx)).toEqual([]);
   });
 
   it('partners get totals and stages only', async () => {
