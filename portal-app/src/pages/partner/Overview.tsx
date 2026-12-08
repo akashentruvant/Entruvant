@@ -1,0 +1,41 @@
+import { Link } from 'react-router-dom';
+import { api } from '../../data';
+import { fmtDate, useLoad } from '../../ui/hooks';
+import { Loading, PageHead, StagePill } from '../../ui/bits';
+
+export default function PartnerOverview() {
+  const { data, error } = useLoad(async () => ({ cohorts: await api.cohortSummaries(), families: await api.partnerFamilies() }), []);
+  if (!data) return <Loading error={error} />;
+  return (
+    <>
+      <PageHead label="Partner portal" title="The partnership at a glance">
+        You see totals and where each family is. What families say stays between them and Entruvant.
+      </PageHead>
+      {data.cohorts.map(({ cohort, registered, snapshotsComplete, inDiscovery }) => (
+        <section key={cohort.id} className="card">
+          <div className="between">
+            <div><p className="lbl">{cohort.season}</p><h2>{cohort.name}</h2></div>
+            <span className="pill p-now">{cohort.status === 'registration' ? 'Registration open' : cohort.status}</span>
+          </div>
+          <div className="stats">
+            <div><b>{registered}</b><span>registered of {cohort.seats}</span></div>
+            <div><b>{snapshotsComplete}</b><span>Snapshots complete</span></div>
+            <div><b>{inDiscovery}</b><span>in Discovery</span></div>
+          </div>
+          <div className="bar"><i style={{ width: Math.min(100, (registered / cohort.seats) * 100) + '%' }} /></div>
+          <div><Link className="btn" to="/partner/introductions">Introduce a family</Link></div>
+        </section>
+      ))}
+      <section className="card">
+        <p className="lbl">Families you introduced</p>
+        {data.families.map((f) => (
+          <div key={f.familyName} className="row">
+            <span style={{ flex: 1 }}><b>{f.familyName}</b> <span className="muted small">since {fmtDate(f.since)}</span></span>
+            <StagePill stage={f.stage} />
+          </div>
+        ))}
+        {data.families.length === 0 && <p className="muted">None yet.</p>}
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { MockBackend, memoryKV } from './mock';
+import { DEMO_PASSWORD } from './seed';
+
+// These tests are the privacy promises the portal makes, written as checks.
+// The same tests must pass against the real database before any family uses it.
+
+let api: MockBackend;
+const as = (email: string) => api.signIn(email, DEMO_PASSWORD);
+
+beforeEach(() => {
+  api = new MockBackend(memoryKV(), memoryKV());
+});
+
+describe('sign in', () => {
+  it('rejects a wrong password', async () => {
+    await expect(api.signIn('margaret@lau.family', 'nope')).rejects.toThrow();
+  });
+  it('rejects an invited user who has not accepted yet', async () => {
+    await expect(as('grace@lau.family')).rejects.toThrow();
+  });
+  it('lets an invited user in after accepting, once', async () => {
+    const s = await api.acceptInvitation('GRACE-2027', 'a-long-password');
+    expect(s.user.name).toBe('Grace Lau');
+    await expect(api.acceptInvitation('GRACE-2027', 'a-long-password')).rejects.toThrow();
+  });
+});
+
+describe('"Each person sees only their own step"', () => {
+  it('a member sees their own answers and only what others chose to share', async () => {
+    await as('david@lau.family');
+    const ids = (await api.answers('f-lau')).map((a) => a.id).sort();
+    // a1 = Margaret, shared. a2 = Margaret, private. a3 = David's own.
+    expect(ids).toEqual(['a1', 'a3']);
+  });
+  it('ratings are private to the person', async () => {
+    await as('david@lau.family');
+    expect(await api.ratings('f-lau')).toEqual([]);
+  });
+  it('the assigned advisor sees every answer', async () => {
+    await as('bob@entruvant.com');
+    expect((await api.answers('f-lau')).length).toBe(3);
+  });
+  it('a different advisor cannot see this family', async () => {
+    await as('heath@entruvant.com');
+    await expect(api.answers('f-lau')).rejects.toThrow();
+    expect((await api.myFamilies()).map((f) => f.id)).toEqual(['f-okafor']);
+  });
+  it('one family cannot read another', async () => {
+    await as('peter@okafor.family');
+    await expect(api.answers('f-lau')).rejects.toThrow();
+    await expect(api.messages('f-lau')).rejects.toThrow();
+    await expect(api.documents('f-lau')).rejects.toThrow();
+  });
+  it('drafts stay with the advisor until published', async () => {
+    await as('margaret@lau.family');
+    expect((await api.documents('f-lau')).map((d) => d.id)).toEqual(['d1']);
+  });
+});
+
+describe('"CEF receives totals only, never content"', () => {
+  beforeEach(() => as('cef@partners.entruvant.com'));
+  it('partners cannot read answers, ratings, documents or messages', async () => {
+    await expect(api.answers('f-lau')).rejects.toThrow();
+    await expect(api.ratings('f-lau')).rejects.toThrow();
+    await expect(api.documents('f-lau')).rejects.toThrow();
+    await expect(api.messages('f-lau')).rejects.toThrow();
+  });
+  it('partners get cohort totals', async () => {
+    const [s] = await api.cohortSummaries();
+    expect(s).toMatchObject({ registered: 2, snapshotsComplete: 1, inDiscovery: 1 });
+  });
+  it('the family view for partners carries only name and stage', async () => {
+    const fams = await api.partnerFamilies();
+    for (const f of fams) expect(Object.keys(f).sort()).toEqual(['familyName', 'since', 'stage']);
+  });
+});
+
+describe('charities', () => {
+  it('cannot read any family data', async () => {
+    await as('eastside@charities.entruvant.com');
+    await expect(api.answers('f-lau')).rejects.toThrow();
+    await expect(api.myFamilies()).rejects.toThrow();
+    await expect(api.cohortSummaries()).rejects.toThrow();
+  });
+});
+
+describe('advisor actions', () => {
+  it('only the assigned advisor can invite into a family', async () => {
+    await as('heath@entruvant.com');
+    await expect(api.inviteMember('f-lau', 'Samuel Lau', 'samuel@lau.family', 'Son')).rejects.toThrow();
+    await as('bob@entruvant.com');
+    const inv = await api.inviteMember('f-lau', 'Samuel Lau', 'samuel@lau.family', 'Son');
+    expect(await api.lookupInvitation(inv.code)).toMatchObject({ name: 'Samuel Lau' });
+  });
+  it('family members cannot publish or create tasks', async () => {
+    await as('margaret@lau.family');
+    await expect(api.publishDocument('d2')).rejects.toThrow();
+    await expect(api.addTask('f-lau', 'x')).rejects.toThrow();
+  });
+});
