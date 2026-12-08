@@ -5,7 +5,7 @@ import { QUESTIONS, stageName } from '../../content';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { Greeting, Highlights, ScrollWords, type Highlight } from '../../ui/motion';
-import { STAGES, stageIndex } from '../../content';
+import { STAGES, STAGE_PAGE, stageIndex } from '../../content';
 import { ACTION_LABEL } from '../../ui/audit';
 
 export default function FamilyHome() {
@@ -72,19 +72,24 @@ export default function FamilyHome() {
   );
 }
 
-/** The journey as highlight cards: done, where you are, what is next; later stages stay closed. */
+/**
+ * The whole journey as highlight cards: done, where you are, what is next and what comes later.
+ * Each card carries the website's description and photo, with a link to read more there.
+ */
 function journey(stage: Parameters<typeof stageIndex>[0]): Highlight[] {
   const at = stageIndex(stage);
-  const shown = STAGES.slice(0, at + 2);
-  const hidden = STAGES.length - shown.length;
-  const items: Highlight[] = shown.map((s, i) => ({
-    id: s.id, short: s.name.replace(/^Stage \d+: /, ''), title: s.name.replace(/^Stage \d+: /, ''),
-    kicker: i < at ? `${s.step} · Done` : i === at ? `${s.step} · You are here` : `${s.step} · Next`,
-    body: s.blurb, mark: String(i + 1).padStart(2, '0'),
-    tone: i < at ? 'green' : i === at ? 'gold' : 'navy',
-    link: i === at ? { to: '/family/tasks', label: 'What is next for you' } : undefined,
-  }));
-  if (hidden > 0) items.push({ id: 'more', short: `${hidden} more`, title: `${hidden} more stage${hidden === 1 ? '' : 's'}`, kicker: 'Later',
-    body: 'Each opens when you reach it. You only ever pay for the stage you are in.', tone: 'locked', mark: '…' });
-  return items;
+  return STAGES.map((s, i) => {
+    const page = STAGE_PAGE[s.id];
+    const later = i > at + 1;
+    return {
+      id: s.id, short: s.name, title: s.name,
+      kicker: i < at ? `${s.step} · Done` : i === at ? `${s.step} · You are here` : i === at + 1 ? `${s.step} · Next` : `${s.step} · Later`,
+      body: later ? `${page.about} Opens when you reach it; you only ever pay for the stage you are in.` : page.about,
+      mark: String(i + 1).padStart(2, '0'),
+      tone: i < at ? 'green' : i === at ? 'gold' : later ? 'later' : 'navy',
+      img: page.img, pos: page.pos,
+      link: i === at ? { to: '/family/tasks', label: 'What is next for you' } : undefined,
+      href: { url: page.url, label: 'Read more on entruvant.com' },
+    };
+  });
 }

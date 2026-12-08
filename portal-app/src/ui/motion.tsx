@@ -307,8 +307,14 @@ export interface Highlight {
   /** Vertical label when closed; the title if not given. */
   short?: string;
   link?: { to: string; label: string };
-  tone?: 'navy' | 'gold' | 'green' | 'sand' | 'locked';
+  tone?: 'navy' | 'gold' | 'green' | 'sand' | 'locked' | 'later';
   mark?: string;
+  /** Photo behind the card, shaded in the card's tone. */
+  img?: string;
+  /** CSS background-position for the photo. */
+  pos?: string;
+  /** A link out, e.g. the stage's page on entruvant.com; opens in a new tab. */
+  href?: { url: string; label: string };
 }
 
 /**
@@ -327,7 +333,8 @@ export function Highlights({ items, start = 0, label }: { items: Highlight[]; st
       {items.map((it, i) => {
         const on = i === open;
         return (
-          <div key={it.id} className={`hl-card hl-${it.tone ?? 'navy'}${on ? ' on' : ''}`}>
+          <div key={it.id} className={`hl-card hl-${it.tone ?? 'navy'}${it.img ? ' has-img' : ''}${on ? ' on' : ''}`}
+            style={it.img ? { ['--img' as string]: `url(${it.img})`, ['--pos' as string]: it.pos ?? '50% 40%' } : undefined}>
             <button type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className="hl-hit" onClick={() => setOpen(i)} aria-label={`${it.kicker}: ${it.title}`}>
               <span className="hl-v" aria-hidden="true">{it.short ?? it.title}</span>
               <span className="hl-plus" aria-hidden="true">+</span>
@@ -337,7 +344,12 @@ export function Highlights({ items, start = 0, label }: { items: Highlight[]; st
               <p className="hl-k">{it.kicker}</p>
               <h3>{it.title}</h3>
               <p>{it.body}</p>
-              {it.link && <Link to={it.link.to} tabIndex={on ? 0 : -1}>{it.link.label} ›</Link>}
+              {(it.link || it.href) && (
+                <span className="hl-links">
+                  {it.link && <Link to={it.link.to} tabIndex={on ? 0 : -1}>{it.link.label} ›</Link>}
+                  {it.href && <a href={it.href.url} target="_blank" rel="noopener noreferrer" tabIndex={on ? 0 : -1}>{it.href.label} ↗</a>}
+                </span>
+              )}
             </div>
           </div>
         );

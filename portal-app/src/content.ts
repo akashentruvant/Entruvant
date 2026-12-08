@@ -43,6 +43,27 @@ export const STAGE_TASKS: Record<Stage, { key: string; title: string; assignTo: 
   cadence: [{ key: 'cad-freq', title: 'Choose how often the family meets', assignTo: 'family' }],
 };
 
+/**
+ * How each stage is described on entruvant.com, with the same photo the website uses, so a
+ * family can read ahead. Copy taken from the website; images bundled in public/img/journey.
+ */
+export const STAGE_PAGE: Record<Stage, { url: string; img: string; pos: string; about: string }> = {
+  snapshot: { url: 'https://www.entruvant.com/journey/snapshot/', img: '/img/journey/gen2.webp', pos: '35% 40%',
+    about: 'Fifteen questions to see where you stand and whether Discovery is right for you. About an hour, nothing to prepare, complimentary. You receive a written Snapshot in your own words.' },
+  discovery: { url: 'https://www.entruvant.com/journey/discovery/', img: '/img/journey/cn_table.webp', pos: '45% 35%',
+    about: 'A confidential exploration of the personal, family and business issues that matter most. 100 questions across 10 areas of life, about three hours each: you first, then your spouse, then adult children if you wish.' },
+  cornerstone: { url: 'https://www.entruvant.com/journey/cornerstone/', img: '/img/journey/in_pray.webp', pos: '50% 35%',
+    about: 'One weekend at a specially chosen location: prayer, shared adventure and real work. What Discovery uncovered becomes a covenant and a Blueprint everyone owns.' },
+  blueprint: { url: 'https://www.entruvant.com/journey/blueprint/', img: '/img/journey/bk_plan.webp', pos: '55% 35%',
+    about: 'Your vision, mission, principles, values and every promise, in one written plan with schedules, roles and responsibilities. Roughed out at Cornerstone, finalized within two weeks.' },
+  academy: { url: 'https://www.entruvant.com/journey/academy/', img: '/img/journey/mentor.webp', pos: '50% 35%',
+    about: 'A standing monthly appointment for each person, an agenda built around the actions they own, and development chosen for the role they are growing into. Progress is recorded every month.' },
+  mantle: { url: 'https://www.entruvant.com/journey/mantle/', img: '/img/journey/walk3.webp', pos: '30% 40%',
+    about: 'A weekend together where the year is celebrated, every person is named, Blueprints are read against what actually happened, and direction is set for the year ahead.' },
+  cadence: { url: 'https://www.entruvant.com/journey/cadence/', img: '/img/journey/cn_walk.webp', pos: '55% 30%',
+    about: 'Review, redraft, deliver, review again. An annual rhythm that keeps your family connected and moves your Blueprint to its next version.' },
+};
+
 export const stageIndex = (s: Stage) => STAGES.findIndex((x) => x.id === s);
 export const stageName = (s: Stage) => STAGES[stageIndex(s)]?.name ?? s;
 
