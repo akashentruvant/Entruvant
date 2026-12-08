@@ -20,6 +20,16 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: '2026-12-08',
+    title: 'The roadmap',
+    changes: [
+      { audience: 'family', text: 'A Roadmap page: what we are building for families now, next and later. Open any item to read more.' },
+      { audience: 'partner', text: 'A Roadmap page: what is coming for partners, now, next and later.' },
+      { audience: 'team', text: 'Roadmap with list and board views, filters by who it affects, a detail panel, and keyboard shortcuts (j and k to move, Enter to open, Esc to close). Families and partners see only their items, reworded for them, with no dates.' },
+      { audience: 'team', text: 'On desktop, Team, Roadmap, What’s new, Security and Sign out now sit in your account menu (your name, top right).' },
+    ],
+  },
+  {
+    date: '2026-12-08',
     title: 'Giving, and the portal on your phone',
     changes: [
       { audience: 'family', text: 'A new Giving page. When your Giving advisor shares a draft of your family’s Giving Strategy, you can read it, comment, suggest a different split, and tell us whether you are happy with it.' },

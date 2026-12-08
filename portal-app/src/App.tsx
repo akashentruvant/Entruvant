@@ -27,6 +27,7 @@ import AllTasks from './pages/advisor/AllTasks';
 import Team from './pages/advisor/Team';
 import FamilyGiving from './pages/family/Giving';
 import Updates from './pages/Updates';
+import Roadmap from './pages/Roadmap';
 import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
@@ -65,6 +66,9 @@ export default function App() {
       </Route>
       <Route path="/updates" element={<SignedIn />}>
         <Route index element={<Updates />} />
+      </Route>
+      <Route path="/roadmap" element={<SignedIn />}>
+        <Route index element={<Roadmap />} />
       </Route>
       <Route path="/family" element={<Guard role="family" />}>
         <Route index element={<FamilyHome />} />

@@ -1,0 +1,209 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useUser } from '../auth/AuthContext';
+import type { Audience } from '../changelog';
+import { PROJECTS, ROADMAP, type Horizon, type RItem, type RStatus } from '../roadmap';
+
+// Roadmap, in the spirit of a fast issue tracker: dense rows, status icons, a
+// side panel, keyboard navigation (j/k or arrows, Enter, Esc).
+
+type View = 'list' | 'board';
+type Filter = 'all' | Audience;
+
+const STATUS: Record<RStatus, string> = { done: 'Done', in_progress: 'In progress', planned: 'Planned', exploring: 'Exploring', parked: 'Parked' };
+const HORIZON: { id: Horizon; label: string; hint: string }[] = [
+  { id: 'now', label: 'Now', hint: 'Being built' },
+  { id: 'next', label: 'Next', hint: 'Coming soon' },
+  { id: 'later', label: 'Later', hint: 'On the horizon' },
+  { id: 'shipped', label: 'Done', hint: 'Already in the portal' },
+];
+const AUD: Record<Audience, string> = { family: 'Families', partner: 'Partners', team: 'Team' };
+
+export function StatusIcon({ s }: { s: RStatus }) {
+  const c = { done: '#1E5631', in_progress: '#C8871F', planned: '#8A94A3', exploring: '#8A94A3', parked: '#B4BAC3' }[s];
+  return (
+    <svg className="rm-si" viewBox="0 0 16 16" width="15" height="15" aria-label={STATUS[s]} role="img">
+      {s === 'exploring' && <circle cx="8" cy="8" r="6" fill="none" stroke={c} strokeWidth="1.6" strokeDasharray="2.2 2.2" />}
+      {s === 'planned' && <circle cx="8" cy="8" r="6" fill="none" stroke={c} strokeWidth="1.6" />}
+      {s === 'in_progress' && <><circle cx="8" cy="8" r="6" fill="none" stroke={c} strokeWidth="1.6" /><path d="M8 4a4 4 0 0 1 0 8z" fill={c} /></>}
+      {s === 'done' && <><circle cx="8" cy="8" r="7" fill={c} /><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></>}
+      {s === 'parked' && <><circle cx="8" cy="8" r="6" fill="none" stroke={c} strokeWidth="1.6" /><path d="M4.5 11.5l7-7" stroke={c} strokeWidth="1.6" /></>}
+    </svg>
+  );
+}
+
+const initials = (n: string) => n.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+
+export default function Roadmap() {
+  const me = useUser();
+  const team = me.role === 'advisor';
+  const audience: Audience | null = me.role === 'family' ? 'family' : me.role === 'partner' ? 'partner' : null;
+  const [view, setView] = useState<View>(() => (localStorage.getItem('rm_view') as View) || (team ? 'list' : 'board'));
+  const [filter, setFilter] = useState<Filter>('all');
+  const [open, setOpen] = useState<string | null>(null);
+  const [cursor, setCursor] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => localStorage.setItem('rm_view', view), [view]);
+
+  /** What this person sees, in their own words. */
+  const items = useMemo(() => ROADMAP
+    .filter((i) => (audience ? i.for.includes(audience) : filter === 'all' || (filter === 'team' ? i.for.length === 1 : i.for.includes(filter))))
+    .map((i) => {
+      const own = audience === 'family' ? i.family : audience === 'partner' ? i.partner : undefined;
+      return own ? { ...i, ...own } : i;
+    }), [audience, filter]);
+
+  // Groups: the team sees projects; families and partners see Now / Next / Later / Done.
+  const groups = useMemo(() => (team
+    ? PROJECTS.map((p) => ({ key: p.id, title: `${p.name}`, sub: p.when, items: items.filter((i) => i.project === p.id) }))
+    : HORIZON.map((h) => ({ key: h.id, title: h.label, sub: h.hint, items: items.filter((i) => i.horizon === h.id) }))
+  ).filter((g) => g.items.length), [team, items]);
+
+  const flat = useMemo(() => (view === 'list' ? groups.flatMap((g) => g.items) : HORIZON.flatMap((h) => items.filter((i) => i.horizon === h.id))), [view, groups, items]);
+  const current = flat.find((i) => i.id === open);
+
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (t.closest('input, textarea, select')) return;
+      if (e.key === 'Escape' && open) { setOpen(null); return; }
+      if (['j', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const n = Math.min(flat.length - 1, cursor + 1); setCursor(n); if (open) setOpen(flat[n].id); }
+      if (['k', 'ArrowUp'].includes(e.key)) { e.preventDefault(); const n = Math.max(0, cursor - 1); setCursor(n); if (open) setOpen(flat[n].id); }
+      if (e.key === 'Enter' && flat[cursor]) setOpen(flat[cursor].id);
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [flat, cursor, open]);
+
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-i="${cursor}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [cursor]);
+
+  const select = (i: RItem) => { setCursor(flat.findIndex((x) => x.id === i.id)); setOpen(i.id); };
+  const shipped = items.filter((i) => i.status === 'done').length;
+
+  return (
+    <div className={`rm ${current ? 'rm-has-panel' : ''}`}>
+      <div className="rm-head">
+        <div>
+          <p className="lbl">Roadmap</p>
+          <h1>{team ? 'What we are building' : audience === 'family' ? 'What is coming for your family' : 'What is coming for partners'}</h1>
+          <p className="muted rm-lead">
+            {team ? `${items.length} items · ${shipped} done. Families and partners see only their items, in their words, without dates.`
+              : 'What we are working on and what comes next. Plans can change; we will tell you here when they do.'}
+          </p>
+        </div>
+      </div>
+
+      <div className="rm-bar">
+        <div className="rm-seg" role="tablist" aria-label="View">
+          {(['list', 'board'] as View[]).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
+              {v === 'list' ? 'List' : 'Board'}
+            </button>
+          ))}
+        </div>
+        {team && (
+          <div className="rm-chips" role="group" aria-label="Who it affects">
+            {(['all', 'family', 'partner', 'team'] as Filter[]).map((f) => (
+              <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === 'all' ? 'Everything' : f === 'team' ? 'Team only' : `Seen by ${AUD[f].toLowerCase()}`}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="rm-keys" aria-hidden="true"><kbd>j</kbd><kbd>k</kbd> move · <kbd>↵</kbd> open · <kbd>esc</kbd> close</span>
+      </div>
+
+      {view === 'list' ? (
+        <div className="rm-list" ref={listRef}>
+          {groups.map((g) => {
+            const done = g.items.filter((i) => i.status === 'done').length;
+            return (
+              <section key={g.key} className="rm-group">
+                <header>
+                  <b>{g.title}</b><span className="rm-count">{g.items.length}</span>
+                  {team && <span className="rm-prog" title={`${done} of ${g.items.length} done`}><i style={{ width: `${(done / g.items.length) * 100}%` }} /></span>}
+                  <span className="rm-sub">{g.sub}</span>
+                </header>
+                {g.items.map((i) => {
+                  const n = flat.indexOf(i);
+                  return (
+                    <button key={i.id} data-i={n} className={`rm-row ${n === cursor ? 'cur' : ''} ${open === i.id ? 'sel' : ''}`}
+                      onClick={() => select(i)} onMouseMove={() => n !== cursor && setCursor(n)}>
+                      <StatusIcon s={i.status} />
+                      {team && <span className="rm-id">{i.id}</span>}
+                      <span className="rm-title">{i.title}</span>
+                      <span className="rm-meta">
+                        {team && i.for.filter((a) => a !== 'team').map((a) => <span key={a} className={`rm-tag t-${a}`}>{AUD[a]}</span>)}
+                        {!team && <span className="rm-tag">{STATUS[i.status]}</span>}
+                        {team && i.target && <span className="rm-date">{i.target}</span>}
+                        {team && (i.owner ? <span className="rm-av" title={i.owner}>{initials(i.owner)}</span> : <span className="rm-av empty" />)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rm-board">
+          {HORIZON.map((h) => {
+            const col = items.filter((i) => i.horizon === h.id);
+            return (
+              <section key={h.id} className="rm-col">
+                <header><b>{h.label}</b><span className="rm-count">{col.length}</span></header>
+                <p className="rm-sub">{h.hint}</p>
+                {col.map((i) => {
+                  const n = flat.indexOf(i);
+                  return (
+                    <button key={i.id} className={`rm-card ${n === cursor ? 'cur' : ''} ${open === i.id ? 'sel' : ''}`} onClick={() => select(i)}>
+                      <span className="rm-card-top">{team && <span className="rm-id">{i.id}</span>}<StatusIcon s={i.status} /></span>
+                      <span className="rm-title">{i.title}</span>
+                      {!team && <span className="rm-card-detail">{i.detail}</span>}
+                      <span className="rm-meta">
+                        {!team && <span className="rm-tag">{STATUS[i.status]}</span>}
+                        {team && i.for.filter((a) => a !== 'team').map((a) => <span key={a} className={`rm-tag t-${a}`}>{AUD[a]}</span>)}
+                        {team && i.target && <span className="rm-date">{i.target}</span>}
+                        {team && i.owner && <span className="rm-av" title={i.owner}>{initials(i.owner)}</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+                {col.length === 0 && <p className="rm-empty">Nothing here.</p>}
+              </section>
+            );
+          })}
+        </div>
+      )}
+
+      {current && (
+        <>
+          <div className="rm-scrim" onClick={() => setOpen(null)} />
+          <aside className="rm-panel" role="dialog" aria-label={current.title}>
+            <div className="rm-panel-top">
+              {team && <span className="rm-id">{current.id}</span>}
+              <button className="rm-x" onClick={() => setOpen(null)} aria-label="Close">×</button>
+            </div>
+            <h2>{current.title}</h2>
+            <p className="rm-detail">{current.detail}</p>
+            <dl className="rm-props">
+              <dt>Status</dt><dd><StatusIcon s={current.status} /> {STATUS[current.status]}</dd>
+              <dt>When</dt><dd>{HORIZON.find((h) => h.id === current.horizon)?.label}{team && current.target ? ` · ${current.target}` : ''}</dd>
+              {team && <><dt>Project</dt><dd>{PROJECTS.find((p) => p.id === current.project)?.name}</dd></>}
+              {team && <><dt>Owner</dt><dd>{current.owner ?? <span className="muted">Not set</span>}</dd></>}
+              {team && <><dt>Seen by</dt><dd>{['Team', ...current.for.filter((a) => a !== 'team').map((a) => AUD[a])].join(', ')}</dd></>}
+            </dl>
+            {team && (current.family || current.partner) && (
+              <div className="rm-views">
+                {current.family && <div><p className="lbl">How families see it</p><b>{current.family.title}</b><p>{current.family.detail}</p></div>}
+                {current.partner && <div><p className="lbl">How partners see it</p><b>{current.partner.title}</b><p>{current.partner.detail}</p></div>}
+              </div>
+            )}
+          </aside>
+        </>
+      )}
+    </div>
+  );
+}
