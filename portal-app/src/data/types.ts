@@ -124,10 +124,15 @@ export interface Message {
 export type TaskStatus = 'todo' | 'doing' | 'done';
 export type TaskPriority = 'low' | 'normal' | 'high';
 
+/** 'family': the family and its advisor see it. 'team': only the Entruvant team does. */
+export type TaskVisibility = 'family' | 'team';
+
 export interface Task {
   id: string;
-  familyId: string;
-  assigneeId?: string; // undefined = whole family
+  /** Undefined for a team task that is not about any family. */
+  familyId?: string;
+  assigneeId?: string; // undefined = whole family (or, for a team task, nobody yet)
+  visibility: TaskVisibility;
   title: string;
   due?: string;
   done: boolean;
@@ -165,6 +170,17 @@ export interface TaskComment {
 
 /** What can be changed on a task. Family members may move and tick; they rewrite only their own. */
 export type TaskPatch = Partial<Pick<Task, 'title' | 'due' | 'assigneeId' | 'priority' | 'notes' | 'status' | 'position'>>;
+
+/** The New task form. No family means a team task; a team task never reaches the family. */
+export interface NewTask {
+  title: string;
+  notes?: string;
+  familyId?: string;
+  assigneeId?: string;
+  due?: string;
+  priority?: TaskPriority;
+  visibility: TaskVisibility;
+}
 
 export interface Introduction {
   id: string;

@@ -8,8 +8,8 @@ export async function myFamiliesWithMembers() {
   const byFamily = new Map(families.map((f, i) => [f.id, members[i]]));
   return {
     families,
-    familyName: (id: string) => families.find((f) => f.id === id)?.name ?? '',
-    membersOf: (id: string) => byFamily.get(id) ?? [],
+    familyName: (id?: string) => (id ? families.find((f) => f.id === id)?.name ?? '' : ''),
+    membersOf: (id?: string) => (id ? byFamily.get(id) ?? [] : []),
   };
 }
 

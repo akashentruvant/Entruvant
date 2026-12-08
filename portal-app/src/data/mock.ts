@@ -27,6 +27,7 @@ import type {
   TaskItem,
   TaskPatch,
   TaskPriority,
+  NewTask,
   User,
   ShareLevel,
   TwoStepSetup,
@@ -43,8 +44,8 @@ import type {
 // the database's row-level security has to reproduce (supabase/migrations).
 
 /** A task as kept in the demo store; board fields are filled in when read (older demo data lacks them). */
-export type StoredTask = Omit<Task, 'status' | 'priority' | 'notes' | 'position' | 'checklist' | 'commentCount'> &
-  Partial<Pick<Task, 'status' | 'priority' | 'notes' | 'position'>>;
+export type StoredTask = Omit<Task, 'status' | 'priority' | 'notes' | 'position' | 'checklist' | 'commentCount' | 'visibility'> &
+  Partial<Pick<Task, 'status' | 'priority' | 'notes' | 'position' | 'visibility'>>;
 
 export interface DB {
   users: User[];
@@ -89,7 +90,7 @@ export const browserKV = (store: Storage): KV => ({
   set: (k, v) => (v === null ? store.removeItem(k) : store.setItem(k, v)),
 });
 
-const DB_KEY = 'entruvant_mock_db_v3';
+const DB_KEY = 'entruvant_mock_db_v4';
 const SESSION_KEY = 'entruvant_mock_session_v1';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -449,16 +450,25 @@ export class MockBackend implements PortalApi {
   private viewTask(t: StoredTask): Task {
     const items = (this.db.taskItems ?? []).filter((i) => i.taskId === t.id).sort((a, b) => a.position - b.position);
     return clone({
-      ...t, status: t.status ?? (t.done ? 'done' : 'todo'), priority: t.priority ?? 'normal', notes: t.notes ?? '',
+      ...t, visibility: t.visibility ?? 'family', status: t.status ?? (t.done ? 'done' : 'todo'), priority: t.priority ?? 'normal', notes: t.notes ?? '',
       position: t.position ?? 0, checklist: items, commentCount: (this.db.taskComments ?? []).filter((c) => c.taskId === t.id).length,
     });
+  }
+
+  /** Same rules as the database (migration 0013): who sees a task. */
+  private canSeeTask(u: User, t: StoredTask): boolean {
+    if (u.role === 'advisor') {
+      if (t.familyId && this.getFamily(t.familyId).advisorId === u.id) return true;
+      return !t.familyId || t.assigneeId === u.id || t.createdBy === u.id;
+    }
+    return u.role === 'family' && (t.visibility ?? 'family') === 'family' && !!t.familyId && u.familyId === t.familyId;
   }
 
   /** Same rules as the database: advisors manage; members work their own and whole-family tasks. */
   private taskFor(taskId: string, need: 'read' | 'work' | 'edit') {
     const t = this.db.tasks.find((x) => x.id === taskId);
-    if (!t) throw new AccessDenied();
-    const u = this.requireFamily(t.familyId);
+    const u = this.me();
+    if (!t || !this.canSeeTask(u, t)) throw new AccessDenied();
     const advisor = u.role === 'advisor';
     if (need === 'work' && !advisor && t.assigneeId && t.assigneeId !== u.id) throw new AccessDenied('This task belongs to someone else.');
     if (need === 'edit' && !advisor && t.createdBy !== u.id) throw new AccessDenied('Only your advisor can change this task.');
@@ -466,8 +476,8 @@ export class MockBackend implements PortalApi {
   }
 
   async tasks(familyId: string): Promise<Task[]> {
-    this.requireFamily(familyId);
-    return this.db.tasks.filter((t) => t.familyId === familyId).map((t) => this.viewTask(t));
+    const u = this.requireFamily(familyId);
+    return this.db.tasks.filter((t) => t.familyId === familyId && this.canSeeTask(u, t)).map((t) => this.viewTask(t));
   }
 
   async setTaskDone(taskId: string, done: boolean): Promise<Task> {
@@ -752,8 +762,7 @@ export class MockBackend implements PortalApi {
 
   async allTasks(): Promise<Task[]> {
     const u = this.requireRole('advisor');
-    const mine = new Set(this.db.families.filter((f) => f.advisorId === u.id).map((f) => f.id));
-    return this.db.tasks.filter((t) => mine.has(t.familyId)).map((t) => this.viewTask(t));
+    return this.db.tasks.filter((t) => this.canSeeTask(u, t)).map((t) => this.viewTask(t));
   }
 
   async addOwnTask(title: string, due?: string): Promise<Task> {
@@ -772,6 +781,7 @@ export class MockBackend implements PortalApi {
     const u = this.db.users.find((x) => x.id === userId);
     if (!u) return 'Unknown';
     if (u.id === me.id) return u.name;
+    if (u.role === 'advisor' && me.role === 'advisor') return u.name; // the team sees each other's names
     const sharesFamily =
       (u.familyId && this.canReadFamily(me, u.familyId)) ||
       (u.familyId && this.isGivingStaff(me, u.familyId)) ||
@@ -841,7 +851,9 @@ export class MockBackend implements PortalApi {
   }
 
   async family(familyId: string): Promise<Family> {
-    if (!this.isGivingStaff(this.me(), familyId)) this.requireFamily(familyId);
+    const me = this.me();
+    const holdsTask = me.role === 'advisor' && this.db.tasks.some((t) => t.familyId === familyId && (t.assigneeId === me.id || t.createdBy === me.id));
+    if (!holdsTask && !this.isGivingStaff(me, familyId)) this.requireFamily(familyId);
     return clone(this.getFamily(familyId));
   }
 
@@ -932,6 +944,25 @@ export class MockBackend implements PortalApi {
     const t: StoredTask = {
       id: id(), familyId, title: title.trim(), assigneeId: assigneeId || undefined, due: due || undefined, done: false,
       createdBy: u.id, stage: this.getFamily(familyId).stage, priority, position: Date.now(),
+    };
+    this.db.tasks.push(t);
+    this.persist();
+    return this.viewTask(t);
+  }
+
+  async createTask(n: NewTask): Promise<Task> {
+    const u = n.familyId ? this.requireAdvisorOf(n.familyId) : this.requireRole('advisor');
+    if (!n.title.trim()) throw new Error('Give the task a title.');
+    const visibility = n.familyId ? n.visibility : 'team';
+    if (n.assigneeId) {
+      const a = this.db.users.find((x) => x.id === n.assigneeId);
+      const ok = a && (a.role === 'advisor' || (visibility === 'family' && a.role === 'family' && a.familyId === n.familyId));
+      if (!ok) throw new Error('That person cannot be given this task.');
+    }
+    const t: StoredTask = {
+      id: id(), familyId: n.familyId || undefined, title: n.title.trim(), notes: n.notes?.trim() ?? '', assigneeId: n.assigneeId || undefined,
+      due: n.due || undefined, done: false, createdBy: u.id, stage: n.familyId ? this.getFamily(n.familyId).stage : undefined,
+      priority: n.priority ?? 'normal', visibility, position: Date.now(),
     };
     this.db.tasks.push(t);
     this.persist();

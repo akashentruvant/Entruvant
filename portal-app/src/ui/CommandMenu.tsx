@@ -4,6 +4,7 @@ import { api } from '../data';
 import type { Family } from '../data/types';
 import { STAGES, stageIndex } from '../content';
 import { typing } from './lin';
+import { openNewTask } from './team';
 
 // ⌘K / Ctrl+K: jump to any page or family, or start an action. Staff only.
 // Also "g" then a letter: g h Today, g f Families, g t Tasks, g i Inbox, g g Giving, g p Pipeline.
@@ -23,6 +24,7 @@ export default function CommandMenu() {
   const [q, setQ] = useState('');
   const [i, setI] = useState(0);
   const [families, setFamilies] = useState<Family[] | null>(null);
+  const [advised, setAdvised] = useState<Set<string>>(new Set());
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -51,6 +53,7 @@ export default function CommandMenu() {
     setTimeout(() => input.current?.focus(), 0);
     if (!families) {
       Promise.all([api.myFamilies(), api.givingFamilies().catch(() => [])]).then(([a, b]) => {
+        setAdvised(new Set(a.map((f) => f.id)));
         const all = new Map([...a, ...b].map((f) => [f.id, f]));
         setFamilies([...all.values()].sort((x, y) => x.name.localeCompare(y.name)));
       }).catch(() => setFamilies([]));
@@ -71,15 +74,17 @@ export default function CommandMenu() {
       { id: 'p-team', group: 'Go to', label: 'Team', run: go('/advisor/team') },
       { id: 'p-new', group: 'Go to', label: 'What’s new', run: go('/updates') },
       { id: 'p-sec', group: 'Go to', label: 'Security', run: go('/security') },
+      { id: 'a-task', group: 'Actions', label: 'New task', keys: 'c on Tasks', run: () => { setOpen(false); openNewTask(); } },
+      ...(families ?? []).filter((f) => advised.has(f.id)).map((f) => ({ id: `fn-${f.id}`, group: 'Actions', label: `New task for ${f.name}`, run: () => { setOpen(false); openNewTask({ familyId: f.id }); } })),
       { id: 'a-fam', group: 'Actions', label: 'New family', keys: 'c on Families', run: go('/advisor/families?new=1') },
     ];
-  }, [families, nav]);
+  }, [families, advised, nav]);
 
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = cmds.filter((c) => words.every((w) => `${c.label} ${c.hint ?? ''} ${c.group}`.toLowerCase().includes(w)));
     // With no query, keep it short: families' main entries, pages, actions.
-    return words.length ? hit.slice(0, 40) : hit.filter((c) => !/^f[mtg]-/.test(c.id));
+    return words.length ? hit.slice(0, 40) : hit.filter((c) => !/^f[mtgn]-/.test(c.id));
   }, [cmds, q]);
 
   useEffect(() => { list.current?.querySelector(`[data-c="${i}"]`)?.scrollIntoView({ block: 'nearest' }); }, [i]);

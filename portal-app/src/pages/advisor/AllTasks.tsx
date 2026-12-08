@@ -1,29 +1,43 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { Task } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading } from '../../ui/bits';
 import { Drawer } from '../../ui/TaskBoard';
-import { Avatar, PriorityIcon, Seg, TaskIcon, Toolbar, useListKeys } from '../../ui/lin';
+import { Avatar, PriorityIcon, Seg, TaskIcon, Toolbar, typing, useListKeys } from '../../ui/lin';
+import { openNewTask, useTasksChanged, useTeam } from '../../ui/team';
 import { myFamiliesWithMembers } from './staff';
 
 const day = (n = 0) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-type Show = 'open' | 'all';
+type Show = 'mine' | 'open' | 'all';
 
-/** Every task across the families you look after, grouped by when it is due. */
+/** Every task you can see: your families', the team's, and anything given to you. Grouped by when it is due. */
 export default function AllTasks() {
   const me = useUser();
-  const [show, setShow] = useState<Show>('open');
+  const [show, setShow] = useState<Show>(() => (localStorage.getItem('tasks_show') as Show) || 'open');
   const [fam, setFam] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const { data, error, reload } = useLoad(async () => {
     const [ctx, tasks] = await Promise.all([myFamiliesWithMembers(), api.allTasks()]);
-    return { ...ctx, tasks };
+    // Tasks you hold about families you do not advise: you may see those families' names.
+    const other = [...new Set(tasks.map((t) => t.familyId).filter((id): id is string => !!id && !ctx.families.some((f) => f.id === id)))];
+    const extra = await Promise.all(other.map((id) => api.family(id).catch(() => null)));
+    const names = new Map(extra.filter(Boolean).map((f) => [f!.id, f!.name]));
+    return { ...ctx, tasks, familyName: (id?: string) => (id ? ctx.familyName(id) || names.get(id) || 'A family' : '') };
   }, []);
+  useTasksChanged(useCallback(() => reload(), [reload]));
+  const team = useTeam(me.id, true);
+  useEffect(() => localStorage.setItem('tasks_show', show), [show]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (!typing(e) && e.key === 'c' && !document.querySelector('.cmdk, .rm-panel')) { e.preventDefault(); openNewTask(fam && fam !== 'team' ? { familyId: fam } : {}); } };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [fam]);
 
-  const tasks = (data?.tasks ?? []).filter((t) => (show === 'all' || !t.done) && (!fam || t.familyId === fam));
+  const tasks = (data?.tasks ?? []).filter((t) => (show === 'all' || !t.done) && (show !== 'mine' || t.assigneeId === me.id)
+    && (!fam || (fam === 'team' ? !t.familyId : t.familyId === fam)));
   const byDue = (a: Task, b: Task) => (a.due ?? '9').localeCompare(b.due ?? '9') || ({ high: 0, normal: 1, low: 2 }[a.priority] - { high: 0, normal: 1, low: 2 }[b.priority]);
   const groups = [
     { key: 'late', title: 'Overdue', rows: tasks.filter((t) => !t.done && t.due && t.due < day()) },
@@ -36,7 +50,7 @@ export default function AllTasks() {
   const [cursor, setCursor] = useListKeys(flat.length, (i) => flat[i] && setOpen(flat[i].id), { onEscape: () => setOpen(null) });
 
   if (!data) return <Loading error={error} />;
-  const owner = (t: Task) => (t.assigneeId ? data.membersOf(t.familyId).find((m) => m.id === t.assigneeId)?.name ?? 'Someone' : undefined);
+  const owner = (t: Task) => (t.assigneeId ? data.membersOf(t.familyId).find((m) => m.id === t.assigneeId)?.name ?? team.find((m) => m.id === t.assigneeId)?.name ?? 'Someone' : undefined);
   const current = data.tasks.find((t) => t.id === open);
 
   async function toggle(t: Task) {
@@ -48,12 +62,14 @@ export default function AllTasks() {
     <div className="rm">
       <div className="lx-head">
         <h1>Tasks</h1>
-        <span className="rm-count">{data.tasks.filter((t) => !t.done).length} open</span>
+        <span className="rm-count">{data.tasks.filter((t) => !t.done).length} open · {data.tasks.filter((t) => !t.done && t.assigneeId === me.id).length} yours</span>
+        <button className="lx-btn primary" onClick={() => openNewTask(fam && fam !== 'team' ? { familyId: fam } : {})}>New task <kbd>c</kbd></button>
       </div>
       <Toolbar>
-        <Seg label="Show" value={show} onChange={(v) => { setShow(v); setCursor(0); }} options={[['open', 'Open'], ['all', 'Everything']]} />
+        <Seg label="Show" value={show} onChange={(v) => { setShow(v); setCursor(0); }} options={[['mine', 'Mine'], ['open', 'All open'], ['all', 'Everything']]} />
         <select className="lx-select" value={fam} onChange={(e) => { setFam(e.target.value); setCursor(0); }} aria-label="Family">
-          <option value="">All families</option>
+          <option value="">All families and team</option>
+          <option value="team">Team tasks (no family)</option>
           {data.families.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </Toolbar>
@@ -74,7 +90,8 @@ export default function AllTasks() {
                   <span className="rm-meta">
                     {t.checklist.length > 0 && <span className="lx-stat">☑ {t.checklist.filter((x) => x.done).length}/{t.checklist.length}</span>}
                     {t.commentCount > 0 && <span className="lx-stat">💬 {t.commentCount}</span>}
-                    <span className="rm-tag">{data.familyName(t.familyId)}</span>
+                    {t.visibility === 'team' && <span className="rm-tag t-team" title="Only the Entruvant team sees this">🔒 Team</span>}
+                    {t.familyId && <span className="rm-tag">{data.familyName(t.familyId)}</span>}
                     <Avatar name={owner(t)} />
                     <span className={`rm-date ${!t.done && t.due && t.due < day() ? 'lx-late-t' : ''}`}>{t.due ? fmtDate(t.due) : '—'}</span>
                   </span>
@@ -83,10 +100,10 @@ export default function AllTasks() {
             })}
           </section>
         ))}
-        {flat.length === 0 && <p className="lx-empty">Nothing open. Well done.</p>}
+        {flat.length === 0 && <p className="lx-empty">{show === 'mine' ? 'Nothing assigned to you. Press c to create a task.' : 'Nothing open. Well done.'}</p>}
       </div>
       {current && (
-        <Drawer t={current} me={me} owner={owner(current) ?? 'Whole family'} members={data.membersOf(current.familyId)} family={data.familyName(current.familyId)}
+        <Drawer t={current} me={me} owner={owner(current) ?? (current.visibility === 'team' ? 'Nobody yet' : 'Whole family')} members={data.membersOf(current.familyId)} family={data.familyName(current.familyId) || undefined}
           canWork canEdit advisor onClose={() => setOpen(null)} onChange={reload} />
       )}
     </div>

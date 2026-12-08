@@ -399,5 +399,44 @@ select t.raises('the Giving advisor must be staff', $$update families set giving
 select t.as_user('lawrence');
 select t.eq('a former Giving advisor loses access', t.n('select * from dd_requests'), 0);
 
+-- team tasks
+select t.as_user('bob');
+update families set giving_advisor_id = '00000000-0000-0000-0000-0000000000b2' where id = '00000000-0000-0000-0000-00000000f001';
+insert into tasks (family_id, title, created_by, visibility, assignee_id) values
+ ('00000000-0000-0000-0000-00000000f001', 'Heath: call Margaret about the CEF cohort', '00000000-0000-0000-0000-0000000000b0', 'team', '00000000-0000-0000-0000-0000000000b1'),
+ ('00000000-0000-0000-0000-00000000f001', 'Bob: send the Snapshot', '00000000-0000-0000-0000-0000000000b0', 'family', '00000000-0000-0000-0000-0000000000b0'),
+ (null, 'Prepare the CEF deck', '00000000-0000-0000-0000-0000000000b0', 'team', '00000000-0000-0000-0000-0000000000b2');
+select t.raises('a task with no family must be team-only', $$insert into tasks (title, created_by) values ('x', '00000000-0000-0000-0000-0000000000b0')$$);
+select t.raises('a family member cannot hold a team-only task', $$insert into tasks (family_id, title, created_by, visibility, assignee_id) values ('00000000-0000-0000-0000-00000000f001', 'x', '00000000-0000-0000-0000-0000000000b0', 'team', '00000000-0000-0000-0000-0000000000a1')$$);
+select t.raises('a task cannot go to another family''s member', $$insert into tasks (family_id, title, created_by, assignee_id) values ('00000000-0000-0000-0000-00000000f001', 'x', '00000000-0000-0000-0000-0000000000b0', '00000000-0000-0000-0000-0000000000c1')$$);
+select t.raises('staff cannot add tasks to a family they do not advise', $$insert into tasks (family_id, title, created_by) values ('00000000-0000-0000-0000-00000000f002', 'x', '00000000-0000-0000-0000-0000000000b0')$$);
+select t.eq('staff can read the team''s names', t.n($$select * from profiles where role = 'advisor'$$), 3);
+insert into task_comments (task_id, body) select id, 'Margaret prefers Thursdays' from tasks where title like 'Heath:%';
+select t.as_user('margaret');
+select t.eq('the family never sees a team-only task about them', t.n($$select * from tasks where visibility = 'team'$$), 0);
+select t.eq('... or its comments', t.n($$select * from task_comments where body = 'Margaret prefers Thursdays'$$), 0);
+select t.eq('... but sees a task given to their advisor', t.n($$select * from tasks where title = 'Bob: send the Snapshot'$$), 1);
+select t.eq('... and cannot make it team-only', t.changed($$update tasks set visibility = 'team' where title = 'Bob: send the Snapshot'$$), 0);
+select t.eq('the family''s download has no team task', (select count(*) from jsonb_array_elements(export_my_data() -> 'tasks') x where x ->> 'title' like 'Heath:%'), 0);
+select t.raises('a family cannot make a team-only task', $$insert into tasks (family_id, title, created_by, visibility) values ('00000000-0000-0000-0000-00000000f001', 'x', '00000000-0000-0000-0000-0000000000a1', 'team')$$);
+select t.eq('families cannot read the team''s names beyond their advisor', t.n($$select * from profiles where role = 'advisor'$$), 2);
+select t.as_user('heath');
+select t.eq('the assignee sees their task about a family they do not advise', t.n($$select * from tasks where title like 'Heath:%'$$), 1);
+select t.eq('... and its comments', t.n($$select * from task_comments where body = 'Margaret prefers Thursdays'$$), 1);
+select t.eq('... and the family''s name', t.n($$select * from families where id = '00000000-0000-0000-0000-00000000f001'$$), 1);
+select t.eq('... but none of the family''s other tasks', t.n($$select * from tasks where family_id = '00000000-0000-0000-0000-00000000f001' and title not like 'Heath:%'$$), 0);
+select t.eq('... nor its answers or messages', t.n($$select 1 from answers where family_id = '00000000-0000-0000-0000-00000000f001' union all select 1 from messages where family_id = '00000000-0000-0000-0000-00000000f001'$$), 0);
+select t.eq('... and can tick it done', t.changed($$update tasks set status = 'done' where title like 'Heath:%'$$), 1);
+select t.eq('every staff member sees team tasks with no family', t.n('select * from tasks where family_id is null'), 1);
+select t.as_user('lawrence');
+select t.eq('... including Lawrence', t.n('select * from tasks where family_id is null'), 1);
+insert into task_comments (task_id, body) select id, 'Draft by Friday' from tasks where family_id is null;
+select t.as_user('peter');
+select t.eq('families never see team tasks with no family', t.n('select * from tasks where family_id is null'), 0);
+select t.as_user('cef');
+select t.eq('partners see no tasks', t.n('select * from tasks'), 0);
+select t.as_user('heath', 'aal1');
+select t.eq('no team tasks without two-step', t.n('select * from tasks'), 0);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

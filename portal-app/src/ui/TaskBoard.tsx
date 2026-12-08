@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../data';
+import { useTeam } from './team';
 import { STAGES } from '../content';
 import { fmtDate, useLoad } from './hooks';
 import type { Task, TaskComment, TaskPriority, TaskStatus, User } from '../data/types';
@@ -23,10 +24,10 @@ type Props = {
   tasks: Task[];
   me: User;
   /** Members of a task's family, for names and (advisors) assigning. */
-  membersOf: (familyId: string) => User[];
+  membersOf: (familyId?: string) => User[];
   onChange: () => void;
   /** Shown on cards when the board spans several families. */
-  familyName?: (familyId: string) => string;
+  familyName?: (familyId?: string) => string;
   view?: 'board' | 'list';
 };
 
@@ -41,7 +42,9 @@ export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, 
 
   const canWork = (t: Task) => advisor || !t.assigneeId || t.assigneeId === me.id;
   const canEdit = (t: Task) => advisor || t.createdBy === me.id;
-  const nameOf = (t: Task) => (!t.assigneeId ? 'Whole family' : t.assigneeId === me.id ? 'You' : membersOf(t.familyId).find((m) => m.id === t.assigneeId)?.name ?? 'Someone');
+  const team = useTeam(me.id, advisor);
+  const nameOf = (t: Task) => (!t.assigneeId ? (t.visibility === 'team' ? 'Nobody yet' : 'Whole family') : t.assigneeId === me.id ? 'You'
+    : membersOf(t.familyId).find((m) => m.id === t.assigneeId)?.name ?? team.find((m) => m.id === t.assigneeId)?.name ?? 'Someone');
   const shown = tasks.filter((t) => who === 'all' || (advisor ? true : !t.assigneeId || t.assigneeId === me.id));
   const inCol = (c: TaskStatus) => shown.filter((t) => t.status === c).sort((a, b) => a.position - b.position);
 
@@ -132,7 +135,7 @@ export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, 
         </div>
       )}
       <p className="small muted" style={{ marginTop: 8 }}>
-        Drag a card to move it, or open it and choose its status. {advisor ? 'Families see every task in their family, with its checklist and comments.' : 'Everyone in your family and your advisor can see tasks, checklists and comments.'}
+        Drag a card to move it, or open it and choose its status. {advisor ? 'Families see every task in their family, with its checklist and comments, except tasks marked Team only.' : 'Everyone in your family and your advisor can see tasks, checklists and comments.'}
       </p>
 
       {openTask && (
@@ -169,6 +172,7 @@ function Card({ t, owner, family, movable, onOpen, onDragStart, onDragEnd, onDro
         <span className={t.done ? 'struck' : ''}>{t.title}</span>
       </button>
       {family && <p className="small muted" style={{ margin: '2px 0 0' }}>{family}</p>}
+      {t.visibility === 'team' && <p className="small" style={{ margin: '2px 0 0', color: 'var(--goldtx)', fontWeight: 600 }}>🔒 Team only</p>}
       <p className="small muted" style={{ margin: '4px 0 0', display: 'flex', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'center' }}>
         <span>{owner}</span>
         {t.due && <span style={overdue(t) ? LATE : undefined}>{overdue(t) ? 'overdue · ' : 'due '}{fmtDate(t.due)}</span>}
@@ -186,6 +190,7 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
   onClose: () => void; onChange: () => void;
 }) {
   const [f, setF] = useState({ title: t.title, notes: t.notes, due: t.due ?? '', priority: t.priority, assigneeId: t.assigneeId ?? '' });
+  const team = useTeam(me.id, advisor);
   const [item, setItem] = useState('');
   const [comment, setComment] = useState('');
   const [err, setErr] = useState('');
@@ -215,10 +220,13 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t.title} onClick={(e) => e.stopPropagation()}
         style={{ background: 'var(--cream, #FBF8F3)', width: 'min(560px, 100%)', height: '100%', overflowY: 'auto', padding: 24, boxShadow: '-8px 0 24px rgba(0,0,0,.12)', outline: 'none' }}>
         <div className="row" style={{ marginBottom: 8 }}>
-          <p className="lbl" style={{ flex: 1, margin: 0 }}>{family ? `${family} · ` : ''}Task</p>
+          <p className="lbl" style={{ flex: 1, margin: 0 }}>{family ? `${family} · ` : ''}{t.visibility === 'team' ? 'Team task' : 'Task'}</p>
           <button className="link" onClick={onClose}>Close</button>
         </div>
 
+        {advisor && (t.visibility === 'team'
+          ? <p className="small" style={{ background: '#FBF4E6', border: '1px solid #EBD7B0', borderRadius: 8, padding: '6px 10px', color: 'var(--goldtx)' }}>🔒 Team only. {t.familyId ? 'The family cannot see this task or its comments.' : 'Not about any family.'}</p>
+          : <p className="small muted">The family can see this task, its checklist and comments.</p>)}
         <label className="small">Status
           <select value={t.status} disabled={!canWork} onChange={(e) => run(() => api.updateTask(t.id, { status: e.target.value as TaskStatus }))}>
             {COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -240,8 +248,11 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
               {advisor && (
                 <label style={{ flex: 1 }}>For
                   <select value={f.assigneeId} onChange={(e) => setF({ ...f, assigneeId: e.target.value })}>
-                    <option value="">Whole family</option>
-                    {members.filter((m) => m.role === 'family').map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    <option value="">{t.visibility === 'team' ? 'Nobody yet' : 'Whole family'}</option>
+                    {t.visibility === 'family' && members.some((m) => m.role === 'family') && (
+                      <optgroup label="Family">{members.filter((m) => m.role === 'family').map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
+                    )}
+                    {team.length > 0 && <optgroup label="Entruvant team">{team.map((m) => <option key={m.id} value={m.id}>{m.id === me.id ? `${m.name} (you)` : m.name}</option>)}</optgroup>}
                   </select>
                 </label>
               )}

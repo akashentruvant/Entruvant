@@ -8,7 +8,7 @@ import type {
   TwoStepSetup,
   DeletionRequest,
   Pipeline,
-  TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember,
+  TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember, NewTask,
   AccessPreview,
   DealDetail,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
@@ -61,7 +61,7 @@ const toMessage = (r: Row): Message => ({
 });
 const toItem = (r: Row): TaskItem => ({ id: r.id, taskId: r.task_id, title: r.title, done: r.done, position: r.position, createdBy: r.created_by });
 const toTask = (r: Row): Task => ({
-  id: r.id, familyId: r.family_id, assigneeId: r.assignee_id ?? undefined, title: r.title, due: r.due ?? undefined,
+  id: r.id, familyId: r.family_id ?? undefined, assigneeId: r.assignee_id ?? undefined, visibility: r.visibility ?? 'family', title: r.title, due: r.due ?? undefined,
   done: r.done, createdBy: r.created_by, stage: r.stage ?? undefined, templateKey: r.template_key ?? undefined,
   status: r.status ?? (r.done ? 'done' : 'todo'), priority: r.priority ?? 'normal', notes: r.notes ?? '', position: r.position ?? 0,
   doneAt: r.done_at ?? undefined,
@@ -730,6 +730,17 @@ export class SupabaseBackend implements PortalApi {
     if (!title.trim()) throw new Error('Give the task a title.');
     const f = await this.family(familyId);
     const row = { family_id: familyId, title: title.trim(), assignee_id: assigneeId || null, due: due || null, created_by: u.id, stage: f.stage, priority };
+    return toTask(check(await this.sb.from('tasks').insert(row).select(TASK).single()));
+  }
+
+  async createTask(t: NewTask): Promise<Task> {
+    const u = this.role('advisor');
+    if (!t.title.trim()) throw new Error('Give the task a title.');
+    const stage = t.familyId ? (await this.family(t.familyId)).stage : null;
+    const row = {
+      family_id: t.familyId || null, title: t.title.trim(), notes: t.notes?.trim() ?? '', assignee_id: t.assigneeId || null, due: t.due || null,
+      created_by: u.id, stage, priority: t.priority ?? 'normal', visibility: t.familyId ? t.visibility : 'team',
+    };
     return toTask(check(await this.sb.from('tasks').insert(row).select(TASK).single()));
   }
 

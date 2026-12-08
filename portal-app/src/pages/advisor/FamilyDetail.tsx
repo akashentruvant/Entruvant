@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { AREAS, QUESTIONS, STAGES } from '../../content';
-import type { Doc, Family, Invitation, Stage, TaskPriority, User } from '../../data/types';
+import type { Doc, Family, Invitation, Stage, User } from '../../data/types';
 import { useUser } from '../../auth/AuthContext';
 import TaskBoard from '../../ui/TaskBoard';
 import { fmtDate, useLoad } from '../../ui/hooks';
@@ -11,6 +11,7 @@ import { FileView, readFile } from '../../ui/files';
 import { ACTION_LABEL } from '../../ui/audit';
 import Thread from '../../ui/Thread';
 import GivingWorkspace from './Giving';
+import { openNewTask, useTasksChanged } from '../../ui/team';
 
 type Tab = 'people' | 'answers' | 'documents' | 'tasks' | 'giving' | 'academy' | 'messages' | 'activity';
 const TABS: [Tab, string][] = [
@@ -261,38 +262,16 @@ function PublishButton({ onPublish }: { onPublish: () => void }) {
 
 function Tasks({ familyId, members }: { familyId: string; members: User[] }) {
   const me = useUser();
-  const [t, setT] = useState({ title: '', assignee: '', due: '', priority: 'normal' as TaskPriority });
-  const [err, setErr] = useState('');
   const { data, error, reload } = useLoad(() => api.tasks(familyId), [familyId]);
+  useTasksChanged(reload);
   if (!data) return <Loading error={error} />;
   return (
     <>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
+        <p className="muted small" style={{ margin: 0 }}>Each stage’s standard tasks are created automatically when you move the family on. Team-only tasks are marked 🔒 and never shown to the family.</p>
+        <button className="lx-btn primary" onClick={() => openNewTask({ familyId })}>New task</button>
+      </div>
       <TaskBoard tasks={data} me={me} membersOf={() => members} onChange={reload} />
-      <form className="card" style={{ marginTop: 16 }} onSubmit={async (e) => {
-        e.preventDefault(); setErr('');
-        try { await api.addTask(familyId, t.title, t.assignee, t.due, t.priority); setT({ title: '', assignee: '', due: '', priority: 'normal' }); reload(); }
-        catch (x) { setErr((x as Error).message); }
-      }}>
-        <p className="lbl">Add a task</p>
-        <div className="row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <label style={{ flex: 3, minWidth: 220 }}>Task<input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} /></label>
-          <label style={{ flex: 1, minWidth: 150 }}>For
-            <select value={t.assignee} onChange={(e) => setT({ ...t, assignee: e.target.value })}>
-              <option value="">Whole family</option>
-              {members.filter((m) => m.role === 'family').map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-          </label>
-          <label style={{ flex: 1, minWidth: 140 }}>Due<input type="date" value={t.due} onChange={(e) => setT({ ...t, due: e.target.value })} /></label>
-          <label style={{ flex: 1, minWidth: 120 }}>Priority
-            <select value={t.priority} onChange={(e) => setT({ ...t, priority: e.target.value as TaskPriority })}>
-              <option value="high">High</option><option value="normal">Normal</option><option value="low">Low</option>
-            </select>
-          </label>
-          <button className="btn">Add task</button>
-        </div>
-        <p className="err" role="alert">{err}</p>
-        <p className="muted small">Each stage’s standard tasks are created automatically when you move the family to it. Open a task to add a checklist.</p>
-      </form>
     </>
   );
 }

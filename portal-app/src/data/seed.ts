@@ -57,6 +57,8 @@ export function seed(): DB {
     tasks: [
       { id: 't1', familyId: 'f-lau', title: 'Read your Legacy Snapshot', done: true, createdBy: 'u-bob', stage: 'discovery' },
       { id: 't2', familyId: 'f-lau', assigneeId: 'u-david', title: 'Answer the fifteen questions', due: '2026-12-19', done: false, createdBy: 'u-bob', stage: 'snapshot', status: 'doing', priority: 'high', notes: 'Take your time with question 9. There is no wrong answer.' },
+      { id: 't-team1', familyId: 'f-lau', assigneeId: 'u-heath', visibility: 'team', title: 'Ask CEF whether the Laus can join the spring cohort', due: '2026-12-12', done: false, createdBy: 'u-bob', priority: 'high', notes: 'Margaret asked on our last call. Only the team sees this.' },
+      { id: 't-team2', assigneeId: 'u-lawrence', visibility: 'team', title: 'Draft the Giving one-pager for partner meetings', due: '2026-12-18', done: false, createdBy: 'u-bob', status: 'doing' },
       { id: 't3', familyId: 'f-lau', title: 'Book your first Discovery conversation', due: '2027-01-15', done: false, createdBy: 'u-bob', stage: 'discovery', templateKey: 'disc-book' },
     ],
     taskItems: [

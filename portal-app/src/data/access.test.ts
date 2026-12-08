@@ -205,3 +205,43 @@ describe('tasks and stages', () => {
     expect((await api.outbox()).map((e) => e.kind).sort()).toEqual(['family.stage_changed', 'member.invited']);
   });
 });
+
+describe('team tasks', () => {
+  it('the family never sees a team-only task about them, or its comments', async () => {
+    await as('margaret@lau.family');
+    const titles = (await api.tasks('f-lau')).map((t) => t.title);
+    expect(titles).not.toContain('Ask CEF whether the Laus can join the spring cohort');
+    await expect(api.taskComments('t-team1')).rejects.toThrow();
+  });
+  it('the assignee sees a task about a family they do not advise, and that family’s name only', async () => {
+    await as('heath@entruvant.com');
+    const mine = (await api.allTasks()).filter((t) => t.assigneeId === 'u-heath');
+    expect(mine.map((t) => t.id)).toContain('t-team1');
+    expect((await api.family('f-lau')).name).toBe('The Lau family');
+    await expect(api.tasks('f-lau')).rejects.toThrow();
+    await expect(api.answers('f-lau')).rejects.toThrow();
+    await api.updateTask('t-team1', { status: 'done' });
+  });
+  it('every staff member sees team tasks with no family; families and partners never do', async () => {
+    await as('heath@entruvant.com');
+    expect((await api.allTasks()).some((t) => t.id === 't-team2')).toBe(true);
+    await as('peter@okafor.family');
+    await expect(api.taskComments('t-team2')).rejects.toThrow();
+  });
+  it('one form: a colleague, a family member, or the whole family; team-only or visible', async () => {
+    await as('bob@entruvant.com');
+    const a = await api.createTask({ title: 'Prepare the CEF deck', assigneeId: 'u-heath', visibility: 'family' });
+    expect(a.visibility).toBe('team'); // no family means team only, whatever was asked
+    const b = await api.createTask({ title: 'Send Margaret the reading list', familyId: 'f-lau', assigneeId: 'u-bob', visibility: 'family' });
+    const c = await api.createTask({ title: 'Read chapter 2', familyId: 'f-lau', assigneeId: 'u-david', visibility: 'family' });
+    await expect(api.createTask({ title: 'x', familyId: 'f-lau', assigneeId: 'u-david', visibility: 'team' })).rejects.toThrow();
+    await expect(api.createTask({ title: 'x', familyId: 'f-lau', assigneeId: 'u-peter', visibility: 'family' })).rejects.toThrow();
+    await expect(api.createTask({ title: 'x', familyId: 'f-okafor', visibility: 'family' })).rejects.toThrow();
+    await as('david@lau.family');
+    const seen = (await api.tasks('f-lau')).map((t) => t.id);
+    expect(seen).toEqual(expect.arrayContaining([b.id, c.id]));
+    expect(seen).not.toContain(a.id);
+    await as('heath@entruvant.com');
+    expect((await api.allTasks()).map((t) => t.id)).toContain(a.id);
+  });
+});

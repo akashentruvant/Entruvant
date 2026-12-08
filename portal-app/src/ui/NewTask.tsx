@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { api } from '../data';
+import { useUser } from '../auth/AuthContext';
+import type { Family, TaskPriority, TaskVisibility, User } from '../data/types';
+import { Seg } from './lin';
+import { loadTeam, tasksChanged, type NewTaskPreset } from './team';
+import type { TeamMember } from '../data/types';
+
+// One form for every task the team gives: to a colleague, to a family member, or to the whole
+// family; about a family or about nothing in particular. Opened from the + button in the header,
+// the command menu, the Tasks page ("c") and a family's Tasks tab.
+
+const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
+const EMPTY = { title: '', notes: '', familyId: '', assigneeId: '', due: '', priority: 'normal' as TaskPriority, visibility: 'team' as TaskVisibility };
+
+export default function NewTask() {
+  const me = useUser();
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState(EMPTY);
+  const [families, setFamilies] = useState<Family[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [members, setMembers] = useState<User[]>([]);
+  const [more, setMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [made, setMade] = useState('');
+  const title = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const show = (e: Event) => {
+      const p = ((e as CustomEvent).detail ?? {}) as NewTaskPreset;
+      setF({ ...EMPTY, familyId: p.familyId ?? '', assigneeId: p.assigneeId ?? '', visibility: p.familyId ? 'family' : 'team' });
+      setErr(''); setMade(''); setOpen(true);
+    };
+    window.addEventListener('entruvant-new-task', show);
+    return () => window.removeEventListener('entruvant-new-task', show);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setTimeout(() => title.current?.focus(), 0);
+    api.myFamilies().then((x) => setFamilies([...x].sort((a, b) => a.name.localeCompare(b.name)))).catch(() => setFamilies([]));
+    loadTeam(me.id).then(setTeam);
+  }, [open, me.id]);
+
+  useEffect(() => {
+    setMembers([]);
+    if (open && f.familyId) api.familyMembers(f.familyId).then((m) => setMembers(m.filter((x) => x.role === 'family'))).catch(() => setMembers([]));
+  }, [open, f.familyId]);
+
+  if (!open) return null;
+
+  const toFamily = !!f.familyId && (f.assigneeId === '' || members.some((m) => m.id === f.assigneeId));
+  const toColleague = team.some((m) => m.id === f.assigneeId);
+  // Who can see it: no family means team only; a family member's task must be visible to the family.
+  const visibility: TaskVisibility = !f.familyId ? 'team' : members.some((m) => m.id === f.assigneeId) ? 'family' : f.visibility;
+  const lockedVis = !f.familyId || members.some((m) => m.id === f.assigneeId);
+
+  function pickAssignee(id: string) {
+    const staff = team.some((m) => m.id === id);
+    // A colleague's task is usually internal; a family's is usually for them to see. Either can be changed.
+    setF({ ...f, assigneeId: id, visibility: staff ? 'team' : 'family' });
+  }
+
+  async function submit(e?: FormEvent) {
+    e?.preventDefault();
+    if (!f.title.trim() || busy) return;
+    if (f.familyId && !f.assigneeId && visibility === 'team') { setErr('Choose who it is for, or let the family see it.'); return; }
+    setBusy(true); setErr('');
+    try {
+      const t = await api.createTask({ title: f.title, notes: f.notes, familyId: f.familyId || undefined, assigneeId: f.assigneeId || undefined, due: f.due || undefined, priority: f.priority, visibility });
+      tasksChanged();
+      if (more) { setF({ ...f, title: '', notes: '' }); setMade(`Created “${t.title}”.`); title.current?.focus(); }
+      else setOpen(false);
+    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+
+  const who = f.assigneeId === me.id ? 'you' : team.find((m) => m.id === f.assigneeId)?.name ?? members.find((m) => m.id === f.assigneeId)?.name;
+  const fam = families.find((x) => x.id === f.familyId)?.name;
+  const summary = !f.familyId
+    ? `${who ? `For ${who}` : 'Nobody yet'} · team only`
+    : visibility === 'team' ? `For ${who ?? '…'} · about ${fam} · the family won’t see it` : `For ${who ?? `the whole family`} · ${fam} can see it`;
+
+  return (
+    <div className="cmdk-scrim" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+      <form className="cmdk nt" role="dialog" aria-label="New task" onSubmit={submit}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(); }}>
+        <div className="nt-top"><span className="lx-crumb">New task</span>{fam && <span className="rm-tag">{fam}</span>}<button type="button" className="rm-x" onClick={() => setOpen(false)} aria-label="Close">×</button></div>
+        <input ref={title} className="nt-title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="What needs doing?" aria-label="Task" maxLength={300} />
+        <textarea className="nt-notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Add details (optional)" aria-label="Details" rows={2} />
+
+        <div className="nt-grid">
+          <label>About
+            <select value={f.familyId} onChange={(e) => setF({ ...f, familyId: e.target.value, assigneeId: team.some((m) => m.id === f.assigneeId) ? f.assigneeId : '', visibility: e.target.value ? (toColleague ? 'team' : 'family') : 'team' })}>
+              <option value="">No family (team task)</option>
+              {families.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          <label>For
+            <select value={f.assigneeId} onChange={(e) => pickAssignee(e.target.value)}>
+              <option value="">{f.familyId ? 'Whole family' : 'Nobody yet'}</option>
+              <optgroup label="Entruvant team">{team.map((m) => <option key={m.id} value={m.id}>{m.id === me.id ? `${m.name} (me)` : m.name}</option>)}</optgroup>
+              {members.length > 0 && <optgroup label={fam ?? 'Family'}>{members.map((m) => <option key={m.id} value={m.id}>{m.name}{m.status === 'invited' ? ' (invited)' : ''}</option>)}</optgroup>}
+            </select>
+          </label>
+          <label>Due
+            <input type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
+          </label>
+          <div className="nt-field"><span>Priority</span>
+            <Seg label="Priority" value={f.priority} onChange={(p) => setF({ ...f, priority: p })} options={[['high', 'High'], ['normal', 'Normal'], ['low', 'Low']]} />
+          </div>
+        </div>
+        <div className="nt-chips" aria-label="Quick due dates">
+          {[['Today', day(0)], ['Tomorrow', day(1)], ['Next Monday', nextMonday()], ['In 2 weeks', day(14)]].map(([l, d]) => (
+            <button type="button" key={l} className={f.due === d ? 'on' : ''} onClick={() => setF({ ...f, due: f.due === d ? '' : d })}>{l}</button>
+          ))}
+        </div>
+
+        <div className="nt-vis">
+          <span>Who can see it</span>
+          {lockedVis
+            ? <b>{visibility === 'team' ? '🔒 Team only' : `The family and the team`}</b>
+            : <Seg label="Who can see it" value={visibility} onChange={(v) => setF({ ...f, visibility: v })} options={[['family', 'Family and team'], ['team', '🔒 Team only']]} />}
+        </div>
+
+        {err && <p className="err small" role="alert" style={{ margin: '0 18px' }}>{err}</p>}
+        <div className="nt-foot">
+          <span className="small muted nt-sum">{made || summary}</span>
+          <label className="nt-more"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} /> Create more</label>
+          <button className="lx-btn primary" disabled={!f.title.trim() || busy}>{busy ? 'Creating…' : 'Create task'} <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}↵</kbd></button>
+        </div>
+        {toFamily && visibility === 'family' && <p className="nt-note">The family will see this on their Tasks page.</p>}
+      </form>
+    </div>
+  );
+}

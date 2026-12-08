@@ -20,6 +20,15 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: '2026-12-08',
+    title: 'Give anyone a task',
+    changes: [
+      { audience: 'team', text: 'New task, from the + button top right, from ⌘K, or press c on Tasks: one form to give a task to a colleague, to someone in a family, or to the whole family, with details, a due date and a priority.' },
+      { audience: 'team', text: 'Team-only tasks (🔒): about a family, but never shown to them, with comments kept inside the team. A task with no family is always team-only. A colleague you give a task to sees that task and the family’s name, nothing else of the family.' },
+      { audience: 'team', text: 'Tasks page: “Mine” shows what is on your plate, and a filter for team tasks.' },
+    ],
+  },
+  {
+    date: '2026-12-08',
     title: 'A faster console',
     changes: [
       { audience: 'team', text: 'Families, Tasks, Inbox and Pipeline are now compact lists. Click a row to open it in a side panel without leaving the page; double-click (or Open family) for the full page.' },

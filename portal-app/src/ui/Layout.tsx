@@ -4,6 +4,8 @@ import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
 import { hasNewChanges } from '../pages/Updates';
 import CommandMenu, { openCommandMenu } from './CommandMenu';
+import NewTask from './NewTask';
+import { openNewTask } from './team';
 import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
@@ -104,6 +106,11 @@ export default function Layout() {
             ))}
           </nav>
           {user.role === 'advisor' && (
+            <button className="searchbtn newbtn" onClick={() => openNewTask()} aria-label="New task" title="New task">
+              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          )}
+          {user.role === 'advisor' && (
             <button className="searchbtn" onClick={openCommandMenu} aria-label="Search or jump (Ctrl+K)" title="Search or jump (⌘K / Ctrl+K)">
               <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
               <span className="sb-text">Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
@@ -117,7 +124,7 @@ export default function Layout() {
         </div>
       </header>
       <main><Outlet /></main>
-      {user.role === 'advisor' && <CommandMenu />}
+      {user.role === 'advisor' && <><CommandMenu /><NewTask /></>}
 
       <nav className="tabbar" aria-label="Main (phone)">
         {primary.map(([to, label]) => (

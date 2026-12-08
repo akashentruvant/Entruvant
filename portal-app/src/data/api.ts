@@ -28,6 +28,7 @@ import type {
   TaskComment,
   TaskItem,
   TaskPatch,
+  NewTask,
   AccessPreview,
   DealDetail,
 } from './types';
@@ -117,6 +118,8 @@ export interface PortalApi {
   saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc>;
   publishDocument(docId: string): Promise<Doc>;
   addTask(familyId: string, title: string, assigneeId?: string, due?: string, priority?: TaskPriority): Promise<Task>;
+  /** Staff: a task for a family member, a colleague, or the whole family; team-only or visible to the family. */
+  createTask(t: NewTask): Promise<Task>;
   // ---- B2 Giving. Staff = the family's advisor or its Giving advisor.
   /** Families whose giving this staff member works on (as advisor or Giving advisor). */
   givingFamilies(): Promise<Family[]>;
