@@ -28,6 +28,7 @@ import type {
   DeletionRequest,
   Pipeline,
   AccessPreview,
+  DealDetail,
 } from './types';
 
 // MOCK BACKEND. Data lives in the visitor's browser. Passwords are stored in
@@ -668,6 +669,22 @@ export class MockBackend implements PortalApi {
     return {
       pipelines, pipelineId: pipelineId ?? 'default', stages, ownersShown: true, fetchedAt: nowIso(),
       deals: [d('The Lau family', 2, 'Bob Embury', 48000, lau), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
+    };
+  }
+
+  async deal(dealId: string): Promise<DealDetail> {
+    this.requireRole('advisor');
+    const last = dealId.replace(/^The | family$/g, '');
+    return {
+      id: dealId, name: `${dealId}: journey`, pipeline: 'Family Journey', stage: 'Discovery', amount: 36000,
+      fields: [{ label: 'Deal owner', value: 'Bob Embury' }, { label: 'Close Date', value: '30 Jan 2027' }, { label: 'Deal source', value: 'CEF Scotland introduction' }],
+      contacts: [{ id: 'c1', name: `Sam ${last}`, email: `sam.${last.toLowerCase()}@example.com`, title: 'Founder', fields: [{ label: 'Lifecycle stage', value: 'Opportunity' }], url: 'https://app.hubspot.com/' }],
+      companies: [{ id: 'co1', name: dealId, fields: [{ label: 'City', value: 'Edinburgh' }], url: 'https://app.hubspot.com/' }],
+      activity: [
+        { id: 'a1', kind: 'Meeting', at: nowIso(), title: 'Discovery session one', body: 'Talked through the family\'s hopes for the next generation.' },
+        { id: 'a2', kind: 'Note', at: nowIso(), title: 'Note', body: 'Introduced by CEF Scotland. Keen to involve the grandchildren.' },
+      ],
+      activityHidden: [], url: 'https://app.hubspot.com/', fetchedAt: nowIso(),
     };
   }
 

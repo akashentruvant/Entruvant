@@ -16,7 +16,7 @@ export default function HubSpot() {
   return (
     <>
       <PageHead label="Advisor console" title="Pipeline">
-        Live from HubSpot, read-only. Every Entruvant team member sees every pipeline. The Family Journey pipeline also follows the portal: stages move there when an advisor moves a family.
+        Live from HubSpot, read-only. Click a name for everything HubSpot holds about it. Every Entruvant team member sees every pipeline. The Family Journey pipeline also follows the portal: stages move there when an advisor moves a family.
       </PageHead>
       {pipe.data ? <Board p={pipe.data} onRefresh={() => setN(n + 1)} onPick={setPid} /> : <Loading error={pipe.error} />}
       <section className="card">
@@ -78,9 +78,9 @@ function Board({ p, onRefresh, onPick }: { p: Pipeline; onRefresh: () => void; o
                 <p className="lbl" style={{ display: 'flex', justifyContent: 'space-between' }}><span>{s.label}</span><span>{ds.length}</span></p>
                 {ds.map((d) => (
                   <div key={d.id} style={{ borderTop: '1px solid var(--line, #E3DBCD)', padding: '8px 0' }}>
-                    <a href={d.url} target="_blank" rel="noreferrer"><b>{d.name.replace(/: journey$/, '')}</b></a>
+                    <Link to={`/advisor/hubspot/${d.id}`}><b>{d.name.replace(/: journey$/, '')}</b></Link>
                     <p className="small muted" style={{ margin: '2px 0' }}>
-                      {d.owner && <>{d.owner} · </>}{d.amount ? money(d.amount) + ' · ' : ''}updated {fmtDate(d.updated)}
+                      {d.owner && <>{d.owner} · </>}{d.amount ? money(d.amount) + ' · ' : ''}updated {fmtDate(d.updated)} · <a href={d.url} target="_blank" rel="noreferrer">HubSpot ↗</a>
                     </p>
                     {d.familyId ? <Link className="small" to={`/advisor/families/${d.familyId}`}>Open in portal</Link> : <SendAccess deal={d} onDone={onRefresh} />}
                   </div>

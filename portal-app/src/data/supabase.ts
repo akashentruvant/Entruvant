@@ -9,6 +9,7 @@ import type {
   DeletionRequest,
   Pipeline,
   AccessPreview,
+  DealDetail,
 } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
@@ -544,6 +545,11 @@ export class SupabaseBackend implements PortalApi {
   async pipeline(pipelineId?: string): Promise<Pipeline> {
     this.role('advisor');
     return this.callFunction<Pipeline>('hubspot-pipeline', { pipelineId });
+  }
+
+  async deal(dealId: string): Promise<DealDetail> {
+    this.role('advisor');
+    return this.callFunction<DealDetail>('hubspot-deal', { dealId });
   }
 
   async accessPreview(dealId: string): Promise<AccessPreview> {

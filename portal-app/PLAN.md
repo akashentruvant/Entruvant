@@ -20,6 +20,7 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | Access log | Advisor reads of answers, document views, uploads, publishing, invitations, stage changes, sign-ins. Families see who viewed their information. Nobody can edit or forge it | Live checks |
 | Files | Private storage, 25 MB limit, 1-hour download links, a file is exactly as private as its record | Live checks |
 | HubSpot | Each family → company + "Family Journey" deal; each member → contact. Stage follows the portal. Names, emails, stages only. Runs every 5 minutes | Tested end to end 8 Dec |
+| Pipeline in the portal | Every HubSpot pipeline as a board (staff only); each deal opens inside the portal with all its fields, people, organisation and activity, read live and never stored; "Send access" turns a deal into a family and emails the invitation | Live checks 8 Dec |
 | Hosting | Cloudflare Pages, auto-deploys from GitHub; entruvant.com DNS on Cloudflare | Live |
 
 ## Phase A: staff can use it (we build, by 19 Dec)
@@ -67,6 +68,27 @@ updated before it goes to TechVision, so they price the gap and not a rebuild.
 | D2 | Charity portal: gifts and pledges, volunteer rota, due diligence documents, updates to donors; families choose whether to be named |
 | D3 | Community: moderated forum, groups, family-only posts, gatherings |
 | D4 | Insights and specialists: website articles in the portal, vetted specialist directory |
+
+## Phase F: our own CRM (scoping only; decide by end of March)
+
+**The honest position.** HubSpot today does four jobs: records (people, organisations, deals), pipeline
+stages, activity logging (notes, calls, meetings, tasks) and email (inbox sync, logging, sequences). The
+portal can already show the first three. The fourth is where the cost is: inbox sync and sequences are
+months of work and a deliverability risk, and they are the part HubSpot does best. So the plan is to
+replace HubSpot in steps, and only for as long as each step pays for itself.
+
+| # | Step | What it means | Size |
+|---|---|---|---|
+| F1 | Read everything in the portal | Pipeline board and deal page, live from HubSpot | **Done 8 Dec** |
+| F2 | Write from the portal | Move a deal's stage, add a note, log a call or meeting, create a task, edit key fields: saved to HubSpot, so HubSpot stays the record | 1–2 weeks |
+| F3 | Our own records, mirrored | People, organisations and deals in our database (Canada), synced both ways with HubSpot; portal search across families, partners, charities and prospects; owner per role (Sales, Delivery, Giving, Ops) | 3–4 weeks |
+| F4 | Relationship views HubSpot cannot give | One timeline per family joining CRM activity with the portal journey (stage, sessions, tasks, giving), partner and charity relationships, introductions by source, cohort reporting for partners | 2–3 weeks |
+| F5 | Cut-over decision | If F2–F4 cover daily work: drop to HubSpot's free tier or keep it only for email; export and archive the rest | decision |
+| F6 | Email (only if F5 says so) | Gmail/Outlook sync, logging and templates; sequences last, if ever | 6+ weeks |
+
+Rules that carry over: prospects' data stays separate from family journey content; nothing a family
+writes goes into the CRM side; every read of a record is in the access log; partners see only their
+own introductions. Decide F3 onward after Release 1 ships, with costs from TechVision for the review.
 
 ## Phase E: TechVision (finishing and security, before any real family signs in)
 

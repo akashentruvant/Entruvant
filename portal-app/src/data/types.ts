@@ -181,6 +181,24 @@ export interface Pipeline {
   fetchedAt: string;
 }
 
+/** Everything HubSpot holds about one deal, read live (staff only). */
+export interface DealDetail {
+  id: string;
+  name: string;
+  pipeline: string;
+  stage: string;
+  amount?: number;
+  fields: { label: string; value: string }[];
+  contacts: { id: string; name: string; email?: string; phone?: string; title?: string; fields: { label: string; value: string }[]; url: string }[];
+  companies: { id: string; name: string; domain?: string; fields: { label: string; value: string }[]; url: string }[];
+  activity: { id: string; kind: string; at: string; title: string; body: string }[];
+  /** Activity types the HubSpot key may not read. */
+  activityHidden: string[];
+  familyId?: string;
+  url: string;
+  fetchedAt: string;
+}
+
 /** Who a HubSpot deal's invitation would go to. */
 export interface AccessPreview {
   dealName: string;

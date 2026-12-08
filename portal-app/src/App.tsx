@@ -20,6 +20,7 @@ import FamilyDetail from './pages/advisor/FamilyDetail';
 import AdvisorIntros from './pages/advisor/Introductions';
 import AdvisorAcademy from './pages/advisor/Academy';
 import HubSpot from './pages/advisor/HubSpot';
+import Deal from './pages/advisor/Deal';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
 import CharityOverview from './pages/charity/Overview';
@@ -71,6 +72,7 @@ export default function App() {
         <Route path="introductions" element={<AdvisorIntros />} />
         <Route path="academy" element={<AdvisorAcademy />} />
         <Route path="hubspot" element={<HubSpot />} />
+        <Route path="hubspot/:dealId" element={<Deal />} />
       </Route>
       <Route path="/partner" element={<Guard role="partner" />}>
         <Route index element={<PartnerOverview />} />

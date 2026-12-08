@@ -23,6 +23,7 @@ import type {
   DeletionRequest,
   Pipeline,
   AccessPreview,
+  DealDetail,
 } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -109,6 +110,8 @@ export interface PortalApi {
   outbox(): Promise<OutboxEvent[]>;
   /** A HubSpot deal pipeline (Entruvant team only); with no id, the busiest one. */
   pipeline(pipelineId?: string): Promise<Pipeline>;
+  /** Everything HubSpot holds about one deal (Entruvant team only). */
+  deal(dealId: string): Promise<DealDetail>;
   /** Who would be invited from this HubSpot deal. */
   accessPreview(dealId: string): Promise<AccessPreview>;
   /** Create the family from a HubSpot deal and email the contact their invitation. */
