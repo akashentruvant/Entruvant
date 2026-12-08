@@ -1,6 +1,6 @@
 # Entruvant portal: build plan
 
-Last updated 8 December 2026. Owner: Akash Thakrar.
+Last updated 8 December 2026 (Phase 1 built the same day). Owner: Akash Thakrar.
 
 ## Where we are
 
@@ -11,7 +11,8 @@ Last updated 8 December 2026. Owner: Akash Thakrar.
 | Family: journey, tasks, fifteen questions, ten areas, documents, family messages | Built |
 | Partner: cohort totals, introductions | Built |
 | Privacy rules in one data layer, 15 automated tests | Passing |
-| Data model for Academy, uploads, private messages, audit log, HubSpot queue | In progress, not yet committed |
+| Phase 1 items 1.1 to 1.8 and 1.10 | Built; 30 app tests and 69 database checks passing |
+| Phase 1 item 1.9 (Bob's questions and course content) | Waiting on Bob; sample content in place |
 
 Everything today runs on a stand-in backend that stores data in the browser. Nothing real goes in until Phase 2 is finished and the security review in Phase 4 is passed.
 

@@ -1,0 +1,168 @@
+-- The portal's privacy promises, checked against the database's own rules.
+-- Mirrors src/data/access.test.ts. Run with scripts/test-db.sh. Stops at the first failure.
+
+create schema t;
+create function t.as_user(who text) returns void language sql as
+$$ select set_config('request.jwt.claim.sub', case who
+     when 'bob' then '00000000-0000-0000-0000-0000000000b0' when 'heath' then '00000000-0000-0000-0000-0000000000b1'
+     when 'margaret' then '00000000-0000-0000-0000-0000000000a1' when 'david' then '00000000-0000-0000-0000-0000000000a2'
+     when 'grace' then '00000000-0000-0000-0000-0000000000a3' when 'peter' then '00000000-0000-0000-0000-0000000000c1'
+     when 'cef' then '00000000-0000-0000-0000-0000000000d1' when 'eastside' then '00000000-0000-0000-0000-0000000000e1'
+     else '' end, false) $$;
+create function t.eq(label text, actual bigint, expected bigint) returns void language plpgsql as $$
+begin
+  if actual is distinct from expected then raise exception 'FAIL: % (got %, expected %)', label, actual, expected; end if;
+  raise notice 'ok  %', label;
+end $$;
+create function t.raises(label text, stmt text) returns void language plpgsql as $$
+begin
+  begin execute stmt; exception when others then raise notice 'ok  % (refused: %)', label, sqlerrm; return; end;
+  raise exception 'FAIL: % (was allowed)', label;
+end $$;
+create function t.n(q text) returns bigint language plpgsql as $$
+declare c bigint; begin execute 'select count(*) from (' || q || ') x' into c; return c; end $$;
+create function t.changed(stmt text) returns bigint language plpgsql as $$
+declare c bigint; begin execute stmt; get diagnostics c = row_count; return c; end $$;
+grant usage on schema t to authenticated;
+grant execute on all functions in schema t to authenticated;
+
+set role authenticated;
+
+-- ---------- answers
+select t.as_user('david');
+select t.eq('member sees own answers and shared ones only', t.n('select * from answers where family_id = ''00000000-0000-0000-0000-00000000f001'''), 2);
+select t.eq('member never sees another member''s private answer', t.n('select * from answers where text = ''Private worry'''), 0);
+select t.raises('member cannot write an answer as someone else',
+  'insert into answers (user_id, family_id, question_id, text) values (''00000000-0000-0000-0000-0000000000a1'', ''00000000-0000-0000-0000-00000000f001'', ''q09'', ''forged'')');
+select t.eq('member cannot edit another member''s answer', t.changed('update answers set text = ''x'' where text = ''Shared story'''), 0);
+select t.eq('ratings are private to the person', t.n('select * from ratings'), 0);
+
+select t.as_user('bob');
+select t.eq('advisor has no direct read of answers (must use the logged function)', t.n('select * from answers'), 0);
+select t.eq('advisor reads answers through advisor_answers()', t.n('select * from advisor_answers(''00000000-0000-0000-0000-00000000f001'')'), 3);
+select t.eq('that read is in the audit log', t.n('select * from audit_events where action = ''viewed_answers'''), 1);
+select t.eq('advisor sees ratings of their family', t.n('select * from ratings'), 1);
+select t.eq('answer counts give numbers only', t.n('select * from answer_counts(''00000000-0000-0000-0000-00000000f001'')'), 2);
+
+select t.as_user('heath');
+select t.raises('another advisor cannot read the Lau answers', 'select * from advisor_answers(''00000000-0000-0000-0000-00000000f001'')');
+select t.eq('another advisor does not see the Lau family', t.n('select * from families where name = ''The Lau family'''), 0);
+select t.eq('another advisor sees their own family', t.n('select * from families'), 1);
+
+select t.as_user('margaret');
+select t.eq('family sees advisor actions in its access log', t.n('select * from audit_events where action = ''viewed_answers'''), 1);
+
+-- ---------- other families, partners, charities, invited users
+select t.as_user('peter');
+select t.eq('one family cannot see another', t.n('select * from families where name = ''The Lau family'''), 0);
+select t.eq('one family cannot read another''s messages', t.n('select * from messages'), 0);
+select t.eq('one family cannot read another''s documents', t.n('select * from documents'), 0);
+select t.eq('one family cannot see another''s members', t.n('select * from profiles where family_id = ''00000000-0000-0000-0000-00000000f001'''), 0);
+
+select t.as_user('cef');
+select t.eq('partner reads no answers', t.n('select * from answers'), 0);
+select t.eq('partner reads no families directly', t.n('select * from families'), 0);
+select t.eq('partner reads no documents', t.n('select * from documents'), 0);
+select t.eq('partner reads no messages', t.n('select * from messages'), 0);
+select t.eq('partner reads no audit log', t.n('select * from audit_events'), 0);
+select t.eq('partner gets cohort totals', (select registered from cohort_summaries()), 2);
+select t.eq('partner sees in-discovery count', (select in_discovery from cohort_summaries()), 1);
+select t.eq('partner sees families it introduced (name and stage)', t.n('select * from partner_families()'), 2);
+select t.eq('partner sees no courses', t.n('select * from courses'), 0);
+
+select t.as_user('eastside');
+select t.eq('charity reads no families', t.n('select * from families'), 0);
+select t.eq('charity reads no answers', t.n('select * from answers'), 0);
+select t.eq('charity gets no cohort totals', t.n('select * from cohort_summaries()'), 0);
+
+select t.as_user('grace');
+select t.eq('invited (not yet accepted) user sees nothing', t.n('select * from families'), 0);
+
+select t.as_user('');
+select t.eq('signed-out visitor sees nothing', t.n('select * from profiles'), 0);
+
+-- ---------- documents
+select t.as_user('margaret');
+select t.eq('drafts stay with the advisor', t.n('select * from documents'), 1);
+select t.raises('member cannot publish', 'insert into documents (family_id, title, kind, status, author_id) values (''00000000-0000-0000-0000-00000000f001'', ''x'', ''snapshot'', ''published'', ''00000000-0000-0000-0000-0000000000a1'')');
+insert into documents (family_id, title, kind, status, audience, author_id, file_path)
+  values ('00000000-0000-0000-0000-00000000f001', 'Margaret private upload', 'submission', 'submitted', 'author', '00000000-0000-0000-0000-0000000000a1', 'f/1.pdf');
+select t.eq('members do not see their own actions in the staff access log', t.n('select * from audit_events where action = ''uploaded_document'''), 0);
+select t.as_user('david');
+select t.eq('private upload hidden from rest of family', t.n('select * from documents where title = ''Margaret private upload'''), 0);
+select t.raises('cannot record a view of a document you cannot see',
+  'select record_document_view((select id from documents where title = ''Blueprint draft''))');
+select t.as_user('bob');
+select t.eq('advisor sees the private upload', t.n('select * from documents where title = ''Margaret private upload'''), 1);
+select t.eq('advisor sees upload in audit log', t.n('select * from audit_events where action = ''uploaded_document'''), 1);
+select t.eq('advisor can publish a draft', t.changed('update documents set status = ''published'', published_at = now() where title = ''Blueprint draft'''), 1);
+select t.eq('publishing is logged', t.n('select * from audit_events where action = ''published_document'''), 1);
+select t.eq('advisor cannot alter a family upload', t.changed('update documents set title = ''x'' where title = ''Margaret private upload'''), 0);
+
+-- ---------- messages
+select t.as_user('david');
+select t.eq('member reads family thread and own private thread', t.n('select * from messages'), 2);
+select t.as_user('margaret');
+select t.eq('member cannot read another member''s private thread', t.n('select * from messages where private_to is not null'), 0);
+select t.raises('member cannot post into another member''s private thread',
+  'insert into messages (family_id, private_to, from_user_id, body) values (''00000000-0000-0000-0000-00000000f001'', ''00000000-0000-0000-0000-0000000000a2'', ''00000000-0000-0000-0000-0000000000a1'', ''hi'')');
+select t.raises('cannot post as someone else',
+  'insert into messages (family_id, from_user_id, body) values (''00000000-0000-0000-0000-00000000f001'', ''00000000-0000-0000-0000-0000000000b0'', ''hi'')');
+
+-- ---------- tasks and stages
+select t.as_user('bob');
+update families set stage = 'cornerstone' where name = 'The Lau family';
+select t.eq('stage change creates per-member tasks', t.n('select * from tasks where template_key = ''corn-travel'''), 2);
+update families set stage = 'discovery' where name = 'The Lau family';
+update families set stage = 'cornerstone' where name = 'The Lau family';
+select t.eq('stage tasks are created only once', t.n('select * from tasks where template_key = ''corn-travel'''), 2);
+select t.eq('stage change logged', t.n('select * from audit_events where action = ''changed_stage'''), 3);
+select t.as_user('heath');
+select t.eq('another advisor cannot change the stage', t.changed('update families set stage = ''mantle'' where name = ''The Lau family'''), 0);
+
+select t.as_user('margaret');
+insert into tasks (family_id, assignee_id, title, created_by) values
+  ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a1', 'Call the lawyer', '00000000-0000-0000-0000-0000000000a1');
+select t.raises('member cannot assign tasks to others',
+  'insert into tasks (family_id, assignee_id, title, created_by) values (''00000000-0000-0000-0000-00000000f001'', ''00000000-0000-0000-0000-0000000000a2'', ''x'', ''00000000-0000-0000-0000-0000000000a1'')');
+select t.eq('member can tick a shared task', t.changed('update tasks set done = true where template_key = ''disc-book'''), 1);
+select t.raises('member cannot rewrite an advisor task', 'update tasks set title = ''changed'' where template_key = ''disc-book''');
+select t.as_user('david');
+select t.eq('member cannot tick someone else''s task', t.changed('update tasks set done = true where title = ''Call the lawyer'''), 0);
+
+-- ---------- Academy
+select t.as_user('peter');
+select t.eq('Snapshot family sees only the Snapshot course', t.n('select * from courses'), 1);
+select t.as_user('margaret');
+select t.eq('Cornerstone family sees courses up to its stage', t.n('select * from courses'), 2);
+select t.eq('locked lessons are invisible', t.n('select * from lessons where title = ''Locked lesson'''), 0);
+select t.raises('cannot complete a locked lesson',
+  'insert into lesson_progress (user_id, family_id, lesson_id) values (''00000000-0000-0000-0000-0000000000a1'', ''00000000-0000-0000-0000-00000000f001'', ''00000000-0000-0000-0000-0000000e0301'')');
+select t.as_user('david');
+select t.eq('Academy progress is private to the person', t.n('select * from lesson_progress'), 0);
+insert into lesson_progress (user_id, family_id, lesson_id, response) values
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000e0101', 'David reflection');
+select t.as_user('bob');
+select t.eq('advisor sees all progress in their family', t.n('select * from lesson_progress'), 2);
+select t.eq('assignment submission logged', t.n('select * from audit_events where action = ''submitted_assignment'''), 1);
+
+-- ---------- audit and HubSpot queue are append-only
+select t.raises('nobody can delete audit history', 'delete from audit_events');
+select t.raises('nobody can rewrite audit history', 'update audit_events set actor_name = ''x''');
+select t.raises('nobody can forge audit entries',
+  'insert into audit_events (actor_id, actor_name, action) values (''00000000-0000-0000-0000-0000000000b0'', ''x'', ''signed_in'')');
+select t.eq('stage changes queued for HubSpot', t.n('select * from outbox where kind = ''family.stage_changed'''), 3);
+select t.raises('clients cannot write to the HubSpot queue', 'insert into outbox (kind, payload) values (''x'', ''{}'')');
+select t.as_user('margaret');
+select t.eq('families cannot read the HubSpot queue', t.n('select * from outbox'), 0);
+
+-- ---------- partner introductions
+select t.as_user('cef');
+insert into introductions (partner_id, family_name, contact_name, contact_email) values ('00000000-0000-0000-0000-00000000aa01', 'Test family', 'Tess', 'tess@example.com');
+select t.raises('partner cannot introduce on behalf of another partner',
+  'insert into introductions (partner_id, family_name, contact_name, contact_email) values (gen_random_uuid(), ''x'', ''x'', ''x@example.com'')');
+select t.as_user('bob');
+select t.eq('introduction queued for HubSpot', t.n('select * from outbox where kind = ''introduction.received'''), 1);
+
+reset role;
+\echo ALL DATABASE PRIVACY TESTS PASSED
