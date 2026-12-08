@@ -446,3 +446,10 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;backg
   .nt-foot kbd{display:none}
 }
 @media (max-width:760px){.newbtn + .searchbtn{margin-left:0}}
+/* Header on phones: the bottom bar's More tab is the menu, so the header keeps only round icon buttons. */
+@media (max-width:1180px){.menubtn .mb-phone{display:inline-flex;align-items:center;gap:6px;line-height:1}.menubtn .mb-phone svg{display:block}}
+@media (max-width:760px){
+  header.top .menubtn{display:none!important}
+  header.top .in{gap:8px}
+  .searchbtn{width:40px;height:40px;border-radius:999px}
+}
