@@ -86,7 +86,7 @@ select t.as_user('margaret');
 select t.eq('drafts stay with the advisor', t.n('select * from documents'), 1);
 select t.raises('member cannot publish', 'insert into documents (family_id, title, kind, status, author_id) values (''00000000-0000-0000-0000-00000000f001'', ''x'', ''snapshot'', ''published'', ''00000000-0000-0000-0000-0000000000a1'')');
 insert into documents (family_id, title, kind, status, audience, author_id, file_path)
-  values ('00000000-0000-0000-0000-00000000f001', 'Margaret private upload', 'submission', 'submitted', 'author', '00000000-0000-0000-0000-0000000000a1', 'f/1.pdf');
+  values ('00000000-0000-0000-0000-00000000f001', 'Margaret private upload', 'submission', 'submitted', 'author', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000f001/margaret.pdf');
 select t.eq('members do not see their own actions in the staff access log', t.n('select * from audit_events where action = ''uploaded_document'''), 0);
 select t.as_user('david');
 select t.eq('private upload hidden from rest of family', t.n('select * from documents where title = ''Margaret private upload'''), 0);
@@ -163,6 +163,28 @@ select t.raises('partner cannot introduce on behalf of another partner',
   'insert into introductions (partner_id, family_name, contact_name, contact_email) values (gen_random_uuid(), ''x'', ''x'', ''x@example.com'')');
 select t.as_user('bob');
 select t.eq('introduction queued for HubSpot', t.n('select * from outbox where kind = ''introduction.received'''), 1);
+
+-- ---------------------------------------------------------------- file storage
+select t.as_user('margaret');
+insert into storage.objects (bucket_id, name) values ('documents', '00000000-0000-0000-0000-00000000f001/margaret.pdf');
+select t.raises('member cannot upload into another family''s folder',
+  'insert into storage.objects (bucket_id, name) values (''documents'', ''00000000-0000-0000-0000-00000000f002/x.pdf'')');
+select t.raises('member cannot upload outside a family folder',
+  'insert into storage.objects (bucket_id, name) values (''documents'', ''loose.pdf'')');
+select t.as_user('bob');
+select t.eq('advisor can download a file in a family they advise', t.n('select * from storage.objects where name like ''%margaret.pdf'''), 1);
+select t.as_user('david');
+select t.eq('a private upload''s file is hidden from the rest of the family', t.n('select * from storage.objects'), 0);
+select t.as_user('peter');
+select t.eq('another family cannot download it', t.n('select * from storage.objects'), 0);
+select t.as_user('heath');
+select t.eq('another advisor cannot download it', t.n('select * from storage.objects'), 0);
+select t.raises('another advisor cannot upload into the family''s folder',
+  'insert into storage.objects (bucket_id, name) values (''documents'', ''00000000-0000-0000-0000-00000000f001/h.pdf'')');
+select t.as_user('margaret');
+select record_sign_in();
+select t.as_user('bob');
+select t.eq('sign-ins are logged', t.n('select * from audit_events where action = ''signed_in'''), 1);
 
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED
