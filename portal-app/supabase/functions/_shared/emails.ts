@@ -9,6 +9,7 @@ const NAVY = '#0C2C55';
 const GOLD = '#C8871F';
 const INK = '#1F2A37';
 const MUTE = '#5A6472';
+const LOGO = 'https://portal.entruvant.com/email-logo.png';
 
 export interface Email {
   subject: string;
@@ -22,17 +23,19 @@ export const esc = (s: string) =>
 // Everything below takes strings that are already safe to place in HTML:
 // either escaped values, or Resend placeholders such as {{{FAMILY_NAME}}}.
 
-function layout(o: { preheader: string; heading: string; paras: string[]; cta?: { label: string; url: string }; after?: string[]; why: string }): string {
+function layout(o: { preheader: string; heading: string; paras: string[]; cta?: { label: string; url: string }; steps?: { title: string; steps: string[] }; sign?: string[]; after?: string[]; why: string }): string {
   const p = (t: string) => `<p style="margin:0 0 16px;font:16px/1.55 Georgia,serif;color:${INK}">${t}</p>`;
   const small = (t: string) => `<p style="margin:0 0 8px;font:13px/1.5 Arial,sans-serif;color:${MUTE}">${t}</p>`;
   return `<!doctype html><html><body style="margin:0;background:#FCFAF6">
 <span style="display:none;max-height:0;overflow:hidden">${o.preheader}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FCFAF6"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border:1px solid #E3DBCD;border-top:4px solid ${GOLD}">
-<tr><td style="padding:28px 32px 8px;font:700 12px/1 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8E5C12">Entruvant</td></tr>
+<tr><td style="padding:28px 32px 8px"><img src="${LOGO}" width="180" height="37" alt="Entruvant" style="display:block;border:0;width:180px;height:auto;font:700 16px Arial,sans-serif;color:${NAVY}"></td></tr>
 <tr><td style="padding:8px 32px 0"><h1 style="margin:0 0 20px;font:400 26px/1.25 Georgia,serif;color:${NAVY}">${o.heading}</h1>
 ${o.paras.map(p).join('')}
 ${o.cta ? `<p style="margin:24px 0"><a href="${o.cta.url}" style="display:inline-block;background:${GOLD};color:#071B33;font:700 15px/1 Arial,sans-serif;text-decoration:none;padding:15px 24px;border-radius:4px">${o.cta.label}</a></p>` : ''}
+${o.steps ? `<p style="margin:8px 0 8px;font:700 13px/1.4 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8E5C12">${o.steps.title}</p><ol style="margin:0 0 20px;padding-left:20px;font:15px/1.55 Georgia,serif;color:${INK}">${o.steps.steps.map((s) => `<li style="margin:0 0 10px">${s}</li>`).join('')}</ol>` : ''}
+${o.sign ? `<p style="margin:8px 0 20px;font:16px/1.55 Georgia,serif;color:${INK}">${o.sign.join('<br>')}</p>` : ''}
 ${(o.after ?? []).map(small).join('')}
 </td></tr>
 <tr><td style="padding:16px 32px 28px;border-top:1px solid #E3DBCD">${small('Entruvant · Building legacy through leadership')}${small(o.why)}</td></tr>
@@ -43,34 +46,49 @@ const WHY_MEMBER = 'You are receiving this because you have an account on the En
 
 // ---------- invitation
 
-interface InviteParts { first: string; advisor: string; family: string; code: string; url: string; portal: string }
+interface InviteParts { first: string; advisor: string; advisorFirst: string; advisorEmail: string; family: string; code: string; url: string; portal: string }
 
 function invitationParts(v: InviteParts): Email {
   return {
     subject: `${v.advisor} has invited you to the Entruvant family portal`,
     html: layout({
-      preheader: `Your private place for ${v.family}'s journey.`,
+      preheader: `${v.advisorFirst} has opened a private place for you on the Entruvant portal.`,
       heading: `${v.first}, a place has been opened for you.`,
       paras: [
-        `${v.advisor} has invited you to join ${v.family} on the Entruvant portal.`,
-        'It is a private place for your part of the journey. What you write is seen only by you and your advisor, unless you choose to share it with your family.',
+        `I have invited you to join ${v.family} on the Entruvant portal. It is a private place for your part of the journey: your questions, your reflections, and the documents we prepare together.`,
+        'What you write is seen only by you and me, unless you choose to share it with your family. You can also keep an answer just for yourself.',
       ],
       cta: { label: 'Accept your invitation', url: v.url },
+      steps: {
+        title: 'Getting started',
+        steps: [
+          '<b>Accept and choose a password.</b> The button above takes you straight there. Use at least 10 characters; a short sentence you will remember works well.',
+          '<b>Turn on two-step verification.</b> Once you are in, open <i>Security</i> at the top of the page. It takes a minute with an app such as Google Authenticator on your phone, and means no one can get in with your password alone. We strongly recommend it.',
+          '<b>Go at your own pace.</b> Start with your questions whenever suits you. Nothing is shared with your family unless you choose.',
+        ],
+      },
+      sign: [
+        `If anything is unclear, or you would simply rather talk it through, reply to this email and it comes straight to me.`,
+        '',
+        'Warmly,',
+        `<b>${v.advisor}</b>`,
+        `Entruvant · <a href="mailto:${v.advisorEmail}" style="color:${NAVY}">${v.advisorEmail}</a>`,
+      ],
       after: [
-        `Or go to ${v.portal} and enter this code: <b style="color:${NAVY};letter-spacing:.06em">${v.code}</b>`,
-        'This invitation is for you alone. If you were not expecting it, you can ignore this email.',
+        `Button not working? Go to ${v.portal}/invite and enter this code: <b style="color:${NAVY};letter-spacing:.06em">${v.code}</b>`,
+        'This invitation is for you alone. Entruvant will never ask for your password or a verification code, and never changes bank or payment details by email.',
       ],
       why: 'You are receiving this because your advisor invited you to the Entruvant family portal. Accounts are by invitation only.',
     }),
-    text: `${v.first},\n\n${v.advisor} has invited you to join ${v.family} on the Entruvant portal.\n\nIt is a private place for your part of the journey. What you write is seen only by you and your advisor, unless you choose to share it with your family.\n\nAccept your invitation: ${v.url}\nOr enter this code at ${v.portal}: ${v.code}\n\nIf you were not expecting this, you can ignore it.\n\nEntruvant`,
+    text: `${v.first},\n\nI have invited you to join ${v.family} on the Entruvant portal. It is a private place for your part of the journey. What you write is seen only by you and me, unless you choose to share it with your family.\n\nAccept your invitation: ${v.url}\n(Or go to ${v.portal}/invite and enter this code: ${v.code})\n\nGetting started\n1. Accept and choose a password of at least 10 characters.\n2. Turn on two-step verification: once you are in, open Security at the top of the page. It takes a minute with an app such as Google Authenticator, and means no one can get in with your password alone.\n3. Go at your own pace. Nothing is shared with your family unless you choose.\n\nIf anything is unclear, reply to this email and it comes straight to me.\n\nWarmly,\n${v.advisor}\nEntruvant · ${v.advisorEmail}\n\nEntruvant will never ask for your password or a verification code, and never changes bank or payment details by email.`,
   };
 }
 
-export function invitationEmail(o: { name: string; advisorName: string; familyName: string; code: string; portalUrl: string }): Email {
+export function invitationEmail(o: { name: string; advisorName: string; advisorEmail: string; familyName: string; code: string; portalUrl: string }): Email {
   const portal = o.portalUrl.replace(/\/$/, '');
   return invitationParts({
-    first: esc(o.name.split(' ')[0]), advisor: esc(o.advisorName), family: esc(o.familyName), code: esc(o.code),
-    url: esc(`${portal}/invite/${encodeURIComponent(o.code)}`), portal: esc(portal),
+    first: esc(o.name.split(' ')[0]), advisor: esc(o.advisorName), advisorFirst: esc(o.advisorName.split(' ')[0]), advisorEmail: esc(o.advisorEmail),
+    family: esc(o.familyName), code: esc(o.code), url: esc(`${portal}/invite/${encodeURIComponent(o.code)}`), portal: esc(portal),
   });
 }
 
@@ -164,12 +182,14 @@ export function resendTemplates(): ResendTemplateDef[] {
       alias: 'portal-invitation',
       name: 'Portal: invitation',
       ...invitationParts({
-        first: V('MEMBER_FIRST_NAME'), advisor: V('ADVISOR_NAME'), family: V('FAMILY_NAME'),
-        code: V('INVITE_CODE'), url: V('INVITE_URL'), portal: V('PORTAL_URL'),
+        first: V('MEMBER_FIRST_NAME'), advisor: V('ADVISOR_NAME'), advisorFirst: V('ADVISOR_FIRST_NAME'), advisorEmail: V('ADVISOR_EMAIL'),
+        family: V('FAMILY_NAME'), code: V('INVITE_CODE'), url: V('INVITE_URL'), portal: V('PORTAL_URL'),
       }),
       variables: [
         { key: 'MEMBER_FIRST_NAME', type: 'string', fallbackValue: 'Hello' },
         { key: 'ADVISOR_NAME', type: 'string', fallbackValue: 'Your advisor' },
+        { key: 'ADVISOR_FIRST_NAME', type: 'string', fallbackValue: 'Your advisor' },
+        { key: 'ADVISOR_EMAIL', type: 'string', fallbackValue: 'hello@entruvant.com' },
         { key: 'FAMILY_NAME', type: 'string', fallbackValue: 'your family' },
         { key: 'INVITE_CODE', type: 'string' },
         { key: 'INVITE_URL', type: 'string' },

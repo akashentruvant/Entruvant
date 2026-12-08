@@ -31,7 +31,7 @@ Deno.serve(handler(async (req) => {
   if (existing) throw new UserError('Someone already has an account with that email.');
 
   const [{ data: me }, { data: fam }] = await Promise.all([
-    db.from('profiles').select('id, name').eq('id', who.user.id).single(),
+    db.from('profiles').select('id, name, email').eq('id', who.user.id).single(),
     db.from('families').select('id, name').eq('id', familyId).single(),
   ]);
 
@@ -49,7 +49,8 @@ Deno.serve(handler(async (req) => {
   await db.from('outbox').insert({ kind: 'member.invited', payload: { family_id: familyId, family: fam!.name, name: n, email: e } });
 
   const portalUrl = Deno.env.get('PORTAL_URL') ?? 'https://entruvant-portal.pages.dev';
-  const emailed = await sendEmail(e, invitationEmail({ name: n, advisorName: me!.name, familyName: fam!.name, code: inv.data.code, portalUrl }));
+  const emailed = await sendEmail(e, invitationEmail({ name: n, advisorName: me!.name, advisorEmail: me!.email, familyName: fam!.name, code: inv.data.code, portalUrl }),
+    { fromName: me!.name, replyTo: me!.email });
 
   return json({ code: inv.data.code, userId: uid, createdAt: inv.data.created_at, emailed });
 }));

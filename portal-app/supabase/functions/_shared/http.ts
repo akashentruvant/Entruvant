@@ -41,14 +41,16 @@ export const asCaller = (req: Request) =>
   });
 
 /** Send through Resend when it is configured; otherwise skip (the advisor still sees the code). */
-export async function sendEmail(to: string, email: { subject: string; html: string; text: string }): Promise<boolean> {
+export async function sendEmail(to: string, email: { subject: string; html: string; text: string }, opts: { fromName?: string; replyTo?: string } = {}): Promise<boolean> {
   const key = Deno.env.get('RESEND_API_KEY');
-  const from = Deno.env.get('EMAIL_FROM');
+  let from = Deno.env.get('EMAIL_FROM');
   if (!key || !from) return false;
+  // "Akash Thakrar at Entruvant <portal@entruvant.com>": personal, but always from our own address.
+  if (opts.fromName) from = `${opts.fromName.replace(/[<>"]/g, '')} at Entruvant <${/<([^>]+)>/.exec(from)?.[1] ?? from}>`;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to, subject: email.subject, html: email.html, text: email.text }),
+    body: JSON.stringify({ from, to, subject: email.subject, html: email.html, text: email.text, ...(opts.replyTo ? { reply_to: opts.replyTo } : {}) }),
   });
   if (!r.ok) console.error('resend', r.status, await r.text());
   return r.ok;
