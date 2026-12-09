@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 115,
+  commits: 116,
   migrations: 42,
   serverFunctions: 10,
   databaseChecks: 722,
@@ -44,7 +44,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Migration 0041: the first live send failed because new tables give the server role no rights (since 0031). It now reads both tables and may set emailed_at, nothing more.',
     ],
     proof: '6 new database checks (722 in all); email previewed in a browser; first email sent to Heath on live (13 releases)',
-    commits: ['c5aeb7b'],
+    commits: ['c5aeb7b', '3213e14'],
   },
   {
     date: '2026-12-10', time: '00:15', ref: 'What’s new', area: 'Charities', status: 'built',
