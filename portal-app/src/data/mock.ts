@@ -304,7 +304,7 @@ export class MockBackend implements PortalApi {
     if (u.role === 'advisor') return true;
     if (d.authorId === u.id) return true;
     if (d.status === 'draft') return false;
-    return d.audience === 'family' && (!d.forUserId || d.forUserId === u.id);
+    return d.audience === 'family' && (!d.forUserId || d.forUserId === u.id || !!d.sharedWithFamily);
   }
 
   /** Courses unlock when the family reaches the course's stage. Advisors see all. */
@@ -483,6 +483,23 @@ export class MockBackend implements PortalApi {
     const d = this.db.docs.find((x) => x.id === docId);
     if (!d || !this.canSeeDoc(u, d)) throw new AccessDenied();
     this.audit('viewed_document', d.familyId, d.title, d.id);
+    this.persist();
+  }
+
+  async shareMyDocument(docId: string, share: boolean) {
+    const u = this.me();
+    const d = this.db.docs.find((x) => x.id === docId);
+    if (!d || d.forUserId !== u.id || u.familyId !== d.familyId) throw new AccessDenied('Only the person a document is for can share it.');
+    if (d.status !== 'published') throw new Error('This document is not ready yet.');
+    if (!!d.sharedWithFamily === share) return;
+    d.sharedWithFamily = share;
+    this.audit(share ? 'shared_document' : 'unshared_document', d.familyId, d.title, d.id);
+    if (share) {
+      const staff = `/advisor/families/${d.familyId}?tab=documents`;
+      for (const x of this.db.users.filter((x) => x.familyId === d.familyId && x.role === 'family' && x.status === 'active'))
+        this.notify(x.id, u.id, 'document', `${u.name} shared a document with the family: ${d.title}`, d.familyId, '/family/documents', staff);
+      this.notify(this.getFamily(d.familyId).advisorId, u.id, 'document', `${u.name} shared a document with their family: ${d.title}`, d.familyId, '/family/documents', staff);
+    }
     this.persist();
   }
 

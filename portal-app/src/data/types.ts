@@ -107,6 +107,8 @@ export interface Doc {
   audience: 'family' | 'author';
   /** Written for one family member (a personal Discovery Report): only they and the advisor see it. */
   forUserId?: string;
+  /** The person it is for chose to share it with the rest of their family (0029). */
+  sharedWithFamily?: boolean;
   authorId: string;
   body: string;
   file?: FileRef;
@@ -461,7 +463,9 @@ export type AuditAction =
   | 'requested_deletion'
   | 'shared_giving_strategy'
   | 'requested_due_diligence'
-  | 'updated_due_diligence';
+  | 'updated_due_diligence'
+  | 'shared_document'
+  | 'unshared_document';
 
 // Append-only record of who did what to a family's information.
 export interface AuditEvent {

@@ -24,6 +24,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Share a document written for you',
+    changes: [
+      { audience: 'family', text: 'A document your advisor wrote for you alone can now be shared with your family, with one button, and taken back at any time. Your family is told you shared it.' },
+      { audience: 'team', text: 'Documents: a personal document shows when its owner has shared it with the family; sharing and taking back appear in the access log. Only the person it is for can share it.' },
+      { audience: 'team', text: 'Header: the menu now measures what fits and puts the rest under More, so no link is ever cut off at any width or zoom. Today’s tabs name who holds each role.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'Build log brought up to date',
     changes: [

@@ -151,6 +151,8 @@ describe('"Each person sees only their own step"', () => {
   });
   it('drafts stay with the advisor until published', async () => {
     await as('margaret@lau.family');
+    expect((await api.documents('f-lau')).map((d) => d.id).sort()).toEqual(['d1', 'd3']);
+    await as('david@lau.family');
     expect((await api.documents('f-lau')).map((d) => d.id)).toEqual(['d1']);
   });
 
@@ -160,6 +162,25 @@ describe('"Each person sees only their own step"', () => {
     await api.publishDocument(d.id);
     await as('margaret@lau.family');
     expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(true);
+    await as('david@lau.family');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(false);
+  });
+
+  it('only the person it is for can share it with their family, and take it back', async () => {
+    await as('bob@entruvant.com');
+    const d = await api.saveDocument({ familyId: 'f-lau', forUserId: 'u-margaret', kind: 'discovery', title: 'Priority actions', body: 'x' });
+    await api.publishDocument(d.id);
+    await expect(api.shareMyDocument(d.id, true)).rejects.toThrow();
+    await as('david@lau.family');
+    await expect(api.shareMyDocument(d.id, true)).rejects.toThrow();
+    await as('margaret@lau.family');
+    await api.shareMyDocument(d.id, true);
+    await as('david@lau.family');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(true);
+    await as('peter@okafor.family');
+    await expect(api.documents('f-lau')).rejects.toThrow();
+    await as('margaret@lau.family');
+    await api.shareMyDocument(d.id, false);
     await as('david@lau.family');
     expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(false);
   });

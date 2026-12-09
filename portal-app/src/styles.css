@@ -228,10 +228,10 @@ main>*,.stack>*,.card>*{min-width:0;max-width:100%}
 .changes .pill{flex:none;min-width:86px;text-align:center;font-size:11px}
 .newdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:5px;vertical-align:middle}
 @media (max-width:760px){.changes li{flex-direction:column;gap:6px}}
-@media (max-width:1400px){header.top .who{display:none}header.top .in{gap:12px}header nav a{padding:8px 7px}}
+@media (max-width:1400px){header.top .who{display:none}header.top .in{gap:12px}}
 /* one line always: drop the console label, then the name beside the avatar, before anything wraps */
 @media (min-width:1181px) and (max-width:1440px){header.top .role{display:none}}
-@media (min-width:1181px) and (max-width:1320px){.mb-desk>span:nth-child(2){display:none}header nav a{padding:8px 6px;font-size:15px}}
+@media (min-width:1181px) and (max-width:1320px){.mb-desk>span:nth-child(2){display:none}}
 /* desktop: account menu opens the side panel */
 .mb-desk{display:none}
 @media (min-width:1181px){
@@ -1151,3 +1151,18 @@ ul.plain.pf-people li{display:flex;flex-direction:column;padding:10px 16px;borde
 .cm-queue{gap:14px}
 .cm-qi{display:flex;flex-direction:column;gap:6px;padding-top:14px;border-top:1px solid var(--line)}
 .cm-qi p{margin:0}.cm-qt{font-family:'Lora',Georgia,serif;font-size:19px;color:var(--navy)}
+.tab-who{font-weight:500;color:var(--mute)}
+
+/* desktop menu: measured, never overflows (DeskNav) */
+header nav.desk{position:relative;align-items:center}
+.desk-ruler{position:absolute;visibility:hidden;pointer-events:none;display:flex;gap:2px;left:0;top:0;white-space:nowrap}
+.desk-ruler a{padding:8px 9px;font-weight:600}
+.desk-morewrap{position:relative;flex:none}
+.desk-more{font:inherit;font-weight:600;color:var(--navy);background:none;border:0;padding:8px 9px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.desk-more:hover,.desk-more[aria-expanded=true]{background:var(--sand)}
+.desk-more.active{background:var(--sand)}
+.desk-more span{font-size:11px;color:var(--mute);margin-left:2px}
+.desk-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:40;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(7,27,51,.12);padding:6px;display:flex;flex-direction:column}
+.desk-pop a{padding:10px 12px;border-radius:6px}
+.desk-pop a:hover{background:var(--ivory)}
+.confirm-share{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--ivory)}.confirm-share p{margin:0 0 10px}

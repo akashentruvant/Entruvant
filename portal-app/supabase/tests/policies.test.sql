@@ -904,6 +904,30 @@ select t.eq('the rest of the family never sees it', t.n($$select * from document
 select t.eq('... nor hears of it', t.n($$select * from notifications where title like '%Margaret''s Discovery Report'$$), 0);
 select t.raises('... nor can log a view of it', $$select record_document_view((select id from t.doc))$$);
 
+-- Sharing a document written for you with your family (0029)
+select t.as_user('bob');
+select t.raises('the advisor cannot share a personal document for them', $$select share_my_document((select id from t.doc), true)$$);
+select t.raises('... nor flip the flag directly', $$update documents set shared_with_family = true where title = 'Margaret''s Discovery Report'$$);
+select t.as_user('david');
+select t.raises('someone else in the family cannot share it', $$select share_my_document((select id from t.doc), true)$$);
+select t.as_user('margaret');
+select share_my_document((select id from t.doc), true);
+select t.eq('the person it is for shares it', t.n($$select * from documents where title = 'Margaret''s Discovery Report' and shared_with_family$$), 1);
+select t.as_user('david');
+select t.eq('the family now reads it', t.n($$select * from documents where title = 'Margaret''s Discovery Report'$$), 1);
+select t.eq('... and is told it was shared', t.n($$select * from notifications where title like '%shared a document%'$$), 1);
+select record_document_view((select id from t.doc));
+select t.as_user('peter');
+select t.eq('another family still never sees it', t.n($$select * from documents where title = 'Margaret''s Discovery Report'$$), 0);
+select t.as_user('margaret');
+select share_my_document((select id from t.doc), false);
+select t.as_user('david');
+select t.eq('once taken back, the family no longer sees it', t.n($$select * from documents where title = 'Margaret''s Discovery Report'$$), 0);
+select t.as_user('bob');
+select t.eq('the sharing and taking back are in the advisor''s access log', t.n($$select * from audit_events where action in ('shared_document', 'unshared_document')$$), 2);
+select t.eq('... and the family member''s view', t.n($$select * from audit_events where action = 'viewed_document' and target = 'Margaret''s Discovery Report' and actor_id = '00000000-0000-0000-0000-0000000000a2'$$), 1);
+select t.eq('the advisor sees it throughout', t.n($$select * from documents where title = 'Margaret''s Discovery Report'$$), 1);
+
 -- Academy 2 (0027): quizzes marked on the server, private notes, family-only discussion, feedback, sessions
 select t.as_user('bob');
 insert into lessons (course_id, ord, title, kind, quiz, pass_mark)

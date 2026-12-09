@@ -9,6 +9,7 @@ import { useUsageLog } from './usage';
 import CommandMenu, { openCommandMenu } from './CommandMenu';
 import NewTask from './NewTask';
 import Bell from './Bell';
+import DeskNav from './DeskNav';
 import { openNewTask } from './team';
 import type { Role } from '../data/types';
 
@@ -121,11 +122,7 @@ export default function Layout() {
         <div className="in">
           <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}logo-dark.webp`} alt="Entruvant" /></Link>
           <span className="role">{ROLE_LABEL[user.role]}</span>
-          <nav aria-label="Main" className="desk">
-            {items.map(([to, label]) => (
-              <NavLink key={to} to={to} end={end(to)}>{label}</NavLink>
-            ))}
-          </nav>
+          <DeskNav items={items} end={end} />
           {user.role === 'advisor' && (
             <button className="searchbtn newbtn" onClick={() => openNewTask()} aria-label="New task" title="New task">
               <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>

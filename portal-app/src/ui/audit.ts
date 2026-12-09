@@ -15,4 +15,6 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   shared_giving_strategy: 'shared a Giving Strategy draft',
   requested_due_diligence: 'asked for due diligence on an organisation',
   updated_due_diligence: 'updated a due diligence request',
+  shared_document: 'shared a document with the family',
+  unshared_document: 'stopped sharing a document with the family',
 };

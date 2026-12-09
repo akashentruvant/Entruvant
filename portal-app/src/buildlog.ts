@@ -23,18 +23,39 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 98,
-  migrations: 29,
+  commits: 99,
+  migrations: 30,
   serverFunctions: 9,
-  databaseChecks: 483,
+  databaseChecks: 494,
   liveChecks: 20,
-  appChecks: 54,
+  appChecks: 55,
   linesOfCode: 17000,
   screens: 41,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '14:15', ref: 'B4', area: 'Families', status: 'built',
+    title: 'Share a document written for you with your family',
+    detail: [
+      'Migration 0029: a published document written for one person can be shared with the rest of their family by that person only, and taken back. The advisor cannot share it for them, and no edit can change the setting by the back door.',
+      'The family is told it was shared, never what it says. Sharing and taking back are in the access log.',
+      'Family Documents: a Share with my family button with a plain confirmation; others see who shared it. The advisor sees it marked as shared.',
+    ],
+    proof: '11 new database checks (494 in all); 1 new app check (55 in all); browser run as the owner and as another family member',
+    commits: [],
+  },
+  {
+    date: '2026-12-09', time: '14:10', ref: 'B27', area: 'Design', status: 'built',
+    title: 'Header that never cuts a link off',
+    detail: [
+      'The team menu measures the room it has and moves whatever does not fit under More, instead of guessing from the screen width. Checked at 1200 to 1920 wide and at 125% and 150% zoom: nothing overflows.',
+      'Today’s tabs name who holds each role: Delivery · Bob, Sales & Relationships · Heath, Giving · Lawrence.',
+    ],
+    proof: 'Browser run at five widths and zoom levels',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '12:24', ref: 'B8 D3', area: 'Process', status: 'live',
     title: 'Release: “The community and the admin console”',

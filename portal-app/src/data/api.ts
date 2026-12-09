@@ -99,6 +99,8 @@ export interface PortalApi {
   documents(familyId: string): Promise<Doc[]>;
   uploadDocument(title: string, file: FileRef, shareWithFamily: boolean): Promise<Doc>;
   recordDocumentView(docId: string): Promise<void>;
+  /** The person a published document is for shares it with their family, or takes it back. */
+  shareMyDocument(docId: string, share: boolean): Promise<void>;
   /** privateTo undefined = family thread; a member's id = that member's private thread with the advisor. */
   messages(familyId: string, privateTo?: string): Promise<Message[]>;
   sendMessage(familyId: string, body: string, privateTo?: string): Promise<Message>;

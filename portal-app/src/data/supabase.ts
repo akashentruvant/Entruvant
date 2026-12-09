@@ -201,7 +201,7 @@ export class SupabaseBackend implements PortalApi {
   private async toDocs(rows: Row[]): Promise<Doc[]> {
     const urls = await this.signed(rows.map((r) => r.file_path));
     return rows.map((r) => ({
-      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience, forUserId: r.for_user_id ?? undefined,
+      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience, forUserId: r.for_user_id ?? undefined, sharedWithFamily: !!r.shared_with_family,
       authorId: r.author_id, body: r.body, file: this.fileRef(r, urls), createdAt: r.created_at, publishedAt: r.published_at ?? undefined,
     }));
   }
@@ -436,6 +436,10 @@ export class SupabaseBackend implements PortalApi {
 
   async recordDocumentView(docId: string) {
     check(await this.sb.rpc('record_document_view', { doc: docId }));
+  }
+
+  async shareMyDocument(docId: string, share: boolean) {
+    check(await this.sb.rpc('share_my_document', { doc: docId, share }));
   }
 
   async messages(familyId: string, privateTo?: string): Promise<Message[]> {

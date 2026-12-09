@@ -21,6 +21,9 @@ const iso = (offsetDays: number) => localDay(offsetDays);
 export default function Today() {
   const me = useUser();
   const [role, setRole] = useState<TeamRole>(me.teamRole ?? 'delivery');
+  // Name the person behind each view, so it is clear whose desk each tab is.
+  const team = useLoad(() => api.team(), []);
+  const holder = (r: TeamRole) => (r === me.teamRole ? 'you' : team.data?.filter((m) => m.teamRole === r).map((m) => m.name.split(' ')[0]).join(', '));
   return (
     <>
       <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={<Greeting name={me.name.split(' ')[0]} staff />}>
@@ -29,7 +32,7 @@ export default function Today() {
       <div className="tabs wide" role="tablist" aria-label="View" style={{ marginBottom: 16 }}>
         {ROLES.map((r) => (
           <button key={r} role="tab" aria-selected={role === r} className={role === r ? 'on' : ''} onClick={() => setRole(r)}>
-            {TEAM_ROLE[r]}{r === me.teamRole ? ' (you)' : ''}
+            {TEAM_ROLE[r]}{holder(r) ? <span className="tab-who"> · {holder(r)}</span> : null}
           </button>
         ))}
       </div>

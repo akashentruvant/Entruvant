@@ -213,7 +213,7 @@ function Docs({ familyId, members }: { familyId: string; members: User[] }) {
           {advisorDocs.map((x) => (
             <div key={x.id}>
               <div className="row">
-                <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{x.kind} · {x.forUserId ? `for ${nameOf(x.forUserId)} only` : 'for the whole family'} · {x.status === 'published' ? `published ${fmtDate(x.publishedAt)}` : 'draft, not visible to the family'}{x.file ? ' · file attached' : ''}</span></div>
+                <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{x.kind} · {x.forUserId ? (x.sharedWithFamily ? `for ${nameOf(x.forUserId)}, who shared it with the family` : `for ${nameOf(x.forUserId)} only`) : 'for the whole family'} · {x.status === 'published' ? `published ${fmtDate(x.publishedAt)}` : 'draft, not visible to the family'}{x.file ? ' · file attached' : ''}</span></div>
                 <button className="link" onClick={() => setHist(hist === x.id ? null : x.id)}>History</button>
                 {x.status === 'draft' && <button className="link" onClick={() => setD(x)}>Edit</button>}
                 {x.status === 'draft' && <PublishButton to={x.forUserId ? nameOf(x.forUserId) : undefined} onPublish={async () => { await api.publishDocument(x.id); reload(); }} />}
