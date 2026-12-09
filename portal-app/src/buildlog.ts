@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 92,
+  commits: 94,
   migrations: 29,
   serverFunctions: 9,
   databaseChecks: 483,
@@ -36,7 +36,16 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
   {
-    date: '2026-12-09', time: '10:50', ref: 'B27', area: 'Design', status: 'built',
+    date: '2026-12-09', time: '11:41', ref: 'B27 B28 B29', area: 'Process', status: 'live',
+    title: 'Release: “A month calendar, badges and your profile”',
+    detail: [
+      'Migration 0028 (badges and profiles) applied to the live database; both new tables confirmed closed to families and the public, and the profile function closed to the public.',
+      '20 live privacy checks passed before release. Released to portal.entruvant.com with the month calendar and the new tabs; Cloudflare build passed.',
+    ],
+    commits: ['5bf8fe9'],
+  },
+  {
+    date: '2026-12-09', time: '10:50', ref: 'B27', area: 'Design', status: 'live',
     title: 'Tabs restyled as an underlined row',
     detail: [
       'Every tab bar in the portal (13 of them, including a family’s page, the admin console, sign-in, two-step setup and the calendars) is now a row of words with a navy line under the one you are on, in place of grey segmented blocks.',
@@ -47,7 +56,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['9a185f8'],
   },
   {
-    date: '2026-12-09', time: '10:49', ref: 'B28', area: 'Calendar', status: 'built',
+    date: '2026-12-09', time: '10:49', ref: 'B28', area: 'Calendar', status: 'live',
     title: 'Month calendar',
     detail: [
       'The family and team calendars open on the whole month: Monday-first weeks, today marked in gold, previous and next month, and a Today button.',
@@ -59,7 +68,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['74bae91'],
   },
   {
-    date: '2026-12-09', time: '10:49', ref: 'B29', area: 'Academy', status: 'built',
+    date: '2026-12-09', time: '10:49', ref: 'B29', area: 'Academy', status: 'live',
     title: 'Academy badges and member profiles',
     detail: [
       'A member earns a course’s badge when every lesson in it is complete, checked by the database itself when the last lesson is finished. A badge is kept if a lesson is added later. Courses already completed were awarded on the day.',
