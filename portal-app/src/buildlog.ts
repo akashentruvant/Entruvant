@@ -11,7 +11,7 @@ export interface BuildEntry {
   time: string;
   /** PLAN.md reference, e.g. B1 or A4. */
   ref?: string;
-  area: 'Foundations' | 'Security' | 'Families' | 'Team console' | 'Giving' | 'Discovery' | 'Academy' | 'Calendar' | 'Hours' | 'HubSpot' | 'Email' | 'Design' | 'Quality' | 'Process';
+  area: 'Foundations' | 'Security' | 'Families' | 'Team console' | 'Giving' | 'Partners' | 'Charities' | 'Discovery' | 'Academy' | 'Calendar' | 'Hours' | 'HubSpot' | 'Email' | 'Design' | 'Quality' | 'Process';
   title: string;
   /** What it does, one line each. */
   detail: string[];
@@ -24,9 +24,9 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 110,
-  migrations: 37,
+  migrations: 38,
   serverFunctions: 9,
-  databaseChecks: 605,
+  databaseChecks: 649,
   liveChecks: 21,
   appChecks: 68,
   linesOfCode: 17000,
@@ -35,6 +35,18 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '21:45', ref: 'D2 B9', area: 'Charities', status: 'built',
+    title: 'Charity portal: gifts and thank-yous, updates to donors, volunteer rota, due diligence',
+    detail: [
+      'Migration 0037: gifts and pledges recorded by Giving staff, with no amount columns at all. The charity sees "A family giving through Entruvant" unless the family names itself, and never the family record.',
+      'A charity may mark a gift received or thanked, nothing else; the family is told only that a charity has said thank you.',
+      'Updates go to every member of a family that gives to the charity. The volunteer rota is open only to those families; places cannot be overbooked, and the charity sees the names of people who sign up.',
+      'Due diligence documents go to a private storage folder per charity. Only the charity and the Giving team or Operations can open them, and the Giving team is told when something arrives.',
+    ],
+    proof: '44 new database checks (649 in all); 4 new app checks (72); browser run as Eastside Night Shelter, Margaret and Lawrence',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '20:40', ref: 'D1 B1.7', area: 'Partners', status: 'built',
     title: 'Partner portal: opportunity, joint plan, impact, agreement outline, co-branded documents',

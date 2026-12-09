@@ -4,6 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -77,6 +78,11 @@ export interface DB {
   partnerWorkspaces?: Omit<PartnerWorkspace, 'partnerName' | 'leadName'>[];
   partnerPlan?: (Omit<PartnerPlanItem, 'createdByName' | 'mine'> & { partnerId: string; createdBy: string })[];
   partnerDocs?: PartnerDoc[];
+  gifts?: (Omit<CharityGift, 'charityName' | 'familyName'> & { familyId: string })[];
+  charityUpdates?: Omit<CharityUpdate, 'charityName'>[];
+  volunteerSlots?: Omit<VolunteerSlot, 'charityName' | 'taken' | 'mine' | 'volunteers'>[];
+  volunteerSignups?: { slotId: string; userId: string; at: string }[];
+  ddItems?: DdItem[];
   featuredInsight?: string;
   specialistRequests?: Omit<SpecialistRequest, 'specialistName' | 'area' | 'familyName' | 'userName'>[];
   docVersions?: DocVersion[];
@@ -795,6 +801,207 @@ export class MockBackend implements PortalApi {
       const lead = this.db.partnerWorkspaces!.find((w) => w.partnerId === p.id)?.leadId;
       return { id: p.id, name: p.name, families: this.db.families.filter((f) => f.partnerId === p.id).length,
         openItems: this.db.partnerPlan!.filter((x) => x.partnerId === p.id && !x.doneAt).length, leadName: lead ? this.db.users.find((x) => x.id === lead)?.name : undefined };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private charitySeed() {
+    if (this.db.gifts) return;
+    const day = (n: number, h = 18) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+    this.db.gifts = [
+      { id: 'g1', charityId: 'c-eastside', familyId: 'f-lau', kind: 'pledge', purpose: 'Winter beds', giftDate: '2027-01-10', status: 'pledged', named: false, updatedAt: nowIso() },
+      { id: 'g2', charityId: 'c-eastside', familyId: 'f-okafor', kind: 'gift', purpose: 'Evening meals', giftDate: '2026-11-28', status: 'received', named: true, updatedAt: nowIso() },
+    ];
+    this.db.charityUpdates = [{ id: 'cu1', charityId: 'c-eastside', title: 'Forty beds open this winter', body: 'Thanks to the families who give with us, the shelter opened forty beds on the first cold night of December. Every bed was taken by midnight.\n\nWe will write again in January.', createdAt: nowIso() }];
+    this.db.volunteerSlots = [
+      { id: 'vs1', charityId: 'c-eastside', title: 'Serve the evening meal', startsAt: day(5), endsAt: day(5, 21), place: 'Main hall, Eastside', spots: 4, details: 'Arrive fifteen minutes early. Aprons provided.' },
+      { id: 'vs2', charityId: 'c-eastside', title: 'Sort winter coats', startsAt: day(12, 10), endsAt: day(12, 13), place: 'Donations room', spots: 6, details: '' },
+    ];
+    this.db.volunteerSignups = [];
+    this.db.ddItems = [{ id: 'dd1', charityId: 'c-eastside', item: 'registration', title: 'Charity registration', link: 'https://example.org/registration', note: '', status: 'reviewed', reviewNote: '', updatedAt: nowIso() }];
+  }
+
+  private givingTeam(u: User) { return u.role === 'advisor' && u.status === 'active' && (u.teamRole === 'ops' || u.teamRole === 'giving'); }
+  private givingStaffOf(u: User, familyId: string) {
+    const f = this.db.families.find((x) => x.id === familyId);
+    return u.role === 'advisor' && u.status === 'active' && !!f && (f.advisorId === u.id || f.givingAdvisorId === u.id);
+  }
+  private givesTo(familyId: string | undefined, charityId: string) { return !!familyId && (this.db.gifts ?? []).some((g) => g.familyId === familyId && g.charityId === charityId); }
+  private charityName(id: string) { return this.db.charities.find((c) => c.id === id)?.name ?? ''; }
+
+  async giftList(): Promise<CharityGift[]> {
+    const u = this.me();
+    this.charitySeed();
+    return clone(this.db.gifts!.filter((g) =>
+      (u.role === 'charity' && g.charityId === u.charityId) || (u.role === 'family' && g.familyId === u.familyId) || (u.role === 'advisor' && (this.givingTeam(u) || this.givingStaffOf(u, g.familyId))))
+      .map((g) => ({ ...g, charityName: this.charityName(g.charityId), familyId: u.role === 'charity' ? undefined : g.familyId,
+        familyName: u.role !== 'charity' || g.named ? this.getFamily(g.familyId).name : undefined }))
+      .sort((a, b) => (b.giftDate ?? '9999').localeCompare(a.giftDate ?? '9999')));
+  }
+
+  async recordGift(gid: string | null, charityId: string, familyId: string, kind: CharityGift['kind'], purpose: string, giftDate: string | null): Promise<string> {
+    const u = this.me();
+    this.charitySeed();
+    if (!gid) {
+      if (!(this.givingTeam(u) || this.givingStaffOf(u, familyId))) throw new AccessDenied('Giving staff record gifts.');
+      if (!this.db.charities.some((c) => c.id === charityId)) throw new Error('No such charity.');
+      const g = { id: id(), charityId, familyId, kind, purpose, giftDate: giftDate || undefined, status: 'pledged' as const, named: false, updatedAt: nowIso() };
+      this.db.gifts!.push(g);
+      this.persist();
+      return g.id;
+    }
+    const g = this.db.gifts!.find((x) => x.id === gid);
+    if (!g) throw new Error('No such gift.');
+    if (!(this.givingTeam(u) || this.givingStaffOf(u, g.familyId))) throw new AccessDenied('Giving staff record gifts.');
+    Object.assign(g, { kind, purpose, giftDate: giftDate || undefined, updatedAt: nowIso() });
+    this.persist();
+    return g.id;
+  }
+
+  async setGiftNamed(gid: string, named: boolean) {
+    const u = this.me();
+    this.charitySeed();
+    const g = this.db.gifts!.find((x) => x.id === gid);
+    if (!g || u.role !== 'family' || g.familyId !== u.familyId) throw new AccessDenied('Only the family decides whether it is named.');
+    g.named = named; g.updatedAt = nowIso();
+    this.persist();
+  }
+
+  async setGiftStatus(gid: string, status: CharityGift['status']) {
+    const u = this.me();
+    this.charitySeed();
+    const g = this.db.gifts!.find((x) => x.id === gid);
+    if (!g) throw new Error('No such gift.');
+    if (!((u.role === 'charity' && u.charityId === g.charityId && (status === 'received' || status === 'thanked')) || this.givingTeam(u) || this.givingStaffOf(u, g.familyId))) throw new AccessDenied('Not allowed.');
+    const was = g.status;
+    g.status = status; g.updatedAt = nowIso();
+    if (status === 'thanked' && was !== 'thanked')
+      for (const m of this.db.users.filter((x) => x.familyId === g.familyId && x.role === 'family' && x.status === 'active'))
+        this.notify(m.id, u.id, 'document', 'A charity you give to has said thank you', g.familyId, '/family/giving/charities', '/advisor/giving');
+    this.persist();
+  }
+
+  async charityUpdates(): Promise<CharityUpdate[]> {
+    const u = this.me();
+    this.charitySeed();
+    return clone(this.db.charityUpdates!.filter((x) => (u.role === 'charity' && x.charityId === u.charityId) || (u.role === 'family' && this.givesTo(u.familyId, x.charityId)) || u.role === 'advisor')
+      .map((x) => ({ ...x, charityName: this.charityName(x.charityId) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }
+
+  async postCharityUpdate(title: string, body: string): Promise<string> {
+    const u = this.me();
+    if (u.role !== 'charity' || !u.charityId) throw new AccessDenied('Only the charity posts its updates.');
+    if (!title.trim() || !body.trim()) throw new Error('Give the update a title and some words.');
+    this.charitySeed();
+    const x = { id: id(), charityId: u.charityId, title: title.trim(), body: body.trim(), createdAt: nowIso() };
+    this.db.charityUpdates!.push(x);
+    for (const m of this.db.users.filter((p) => p.role === 'family' && p.status === 'active' && this.givesTo(p.familyId, u.charityId!)))
+      this.notify(m.id, u.id, 'document', 'An update from a charity you give to', m.familyId, '/family/giving/charities', '/advisor/giving');
+    this.persist();
+    return x.id;
+  }
+
+  async deleteCharityUpdate(uid: string) {
+    const u = this.me();
+    this.charitySeed();
+    const x = this.db.charityUpdates!.find((c) => c.id === uid);
+    if (!x || u.role !== 'charity' || x.charityId !== u.charityId) throw new AccessDenied('Not allowed.');
+    this.db.charityUpdates = this.db.charityUpdates!.filter((c) => c.id !== uid);
+    this.persist();
+  }
+
+  async volunteerRota(): Promise<VolunteerSlot[]> {
+    const u = this.me();
+    this.charitySeed();
+    const now = nowIso();
+    const signups = this.db.volunteerSignups!;
+    return clone(this.db.volunteerSlots!.filter((s) => (u.role === 'charity' && s.charityId === u.charityId) || (u.role === 'family' && this.givesTo(u.familyId, s.charityId) && s.endsAt > now) || u.role === 'advisor')
+      .map((s) => {
+        const who = signups.filter((v) => v.slotId === s.id);
+        return { ...s, charityName: this.charityName(s.charityId), taken: who.length, mine: who.some((v) => v.userId === u.id),
+          volunteers: u.role === 'charity' ? who.map((v) => this.db.users.find((x) => x.id === v.userId)?.name ?? '') : undefined };
+      }).sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
+  }
+
+  async saveVolunteerSlot(sid: string | null, x: { title: string; startsAt: string; endsAt: string; place: string; spots: number; details: string }): Promise<string> {
+    const u = this.me();
+    if (u.role !== 'charity' || !u.charityId) throw new AccessDenied('Only the charity runs its rota.');
+    if (!x.title.trim()) throw new Error('Give the slot a title.');
+    if (!(x.endsAt > x.startsAt)) throw new Error('A slot ends after it starts.');
+    if (!(x.spots >= 1 && x.spots <= 200)) throw new Error('Between 1 and 200 places.');
+    this.charitySeed();
+    const all = this.db.volunteerSlots!;
+    if (!sid) { const s = { id: id(), charityId: u.charityId, ...x, title: x.title.trim() }; all.push(s); this.persist(); return s.id; }
+    const s = all.find((v) => v.id === sid && v.charityId === u.charityId);
+    if (!s) throw new Error('No such slot.');
+    Object.assign(s, x);
+    this.persist();
+    return s.id;
+  }
+
+  async deleteVolunteerSlot(sid: string) {
+    const u = this.me();
+    this.charitySeed();
+    if (u.role !== 'charity' || !this.db.volunteerSlots!.some((s) => s.id === sid && s.charityId === u.charityId)) throw new AccessDenied('Not allowed.');
+    this.db.volunteerSlots = this.db.volunteerSlots!.filter((s) => s.id !== sid);
+    this.persist();
+  }
+
+  async volunteer(slotId: string, on: boolean) {
+    const u = this.me();
+    this.charitySeed();
+    const s = this.db.volunteerSlots!.find((x) => x.id === slotId);
+    if (!s || u.role !== 'family' || !this.givesTo(u.familyId, s.charityId)) throw new AccessDenied('This slot is not open to you.');
+    const all = this.db.volunteerSignups!;
+    if (!on) { this.db.volunteerSignups = all.filter((v) => !(v.slotId === slotId && v.userId === u.id)); this.persist(); return; }
+    if (s.endsAt <= nowIso()) throw new Error('This slot has passed.');
+    if (all.some((v) => v.slotId === slotId && v.userId === u.id)) return;
+    if (all.filter((v) => v.slotId === slotId).length >= s.spots) throw new Error('This slot is full.');
+    all.push({ slotId, userId: u.id, at: nowIso() });
+    this.persist();
+  }
+
+  async ddItems(charityId?: string): Promise<DdItem[]> {
+    const u = this.me();
+    this.charitySeed();
+    const c = u.role === 'charity' ? u.charityId : this.givingTeam(u) ? charityId : undefined;
+    if (!c) throw new AccessDenied('Due diligence documents are for the charity and the Giving team.');
+    return clone(this.db.ddItems!.filter((d) => d.charityId === c));
+  }
+
+  async saveDdItem(iid: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string): Promise<string> {
+    const u = this.me();
+    if (u.role !== 'charity' || !u.charityId) throw new AccessDenied('Only the charity provides its documents.');
+    if (!title.trim()) throw new Error('Give the document a title.');
+    if (link && !/^https:\/\/\S+$/.test(link)) throw new Error('A link must start with https://');
+    this.charitySeed();
+    const all = this.db.ddItems!;
+    let d = iid ? all.find((x) => x.id === iid && x.charityId === u.charityId) : undefined;
+    if (iid && !d) throw new Error('No such document.');
+    if (!(file || link || d?.file)) throw new Error('Attach a file or give a link.');
+    if (!d) { d = { id: id(), charityId: u.charityId, item, title: title.trim(), file: file ?? undefined, link, note, status: 'provided', reviewNote: '', updatedAt: nowIso() }; all.push(d); }
+    else Object.assign(d, { item, title: title.trim(), file: file ?? d.file, link, note, status: 'provided', updatedAt: nowIso() });
+    for (const m of this.db.users.filter((x) => x.role === 'advisor' && x.status === 'active' && x.teamRole === 'giving'))
+      this.notify(m.id, u.id, 'document', `${this.charityName(u.charityId)} provided a due diligence document`, undefined, '/family', `/advisor/charities/${u.charityId}`);
+    this.persist();
+    return d.id;
+  }
+
+  async reviewDdItem(iid: string, status: DdItem['status'], note: string) {
+    if (!this.givingTeam(this.me())) throw new AccessDenied('The Giving team reviews documents.');
+    this.charitySeed();
+    const d = this.db.ddItems!.find((x) => x.id === iid);
+    if (!d) throw new Error('No such document.');
+    Object.assign(d, { status, reviewNote: note, updatedAt: nowIso() });
+    this.persist();
+  }
+
+  async staffCharities(): Promise<StaffCharity[]> {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.status !== 'active') throw new AccessDenied('For the team.');
+    this.charitySeed();
+    return this.db.charities.map((c) => {
+      const gs = this.db.gifts!.filter((g) => g.charityId === c.id);
+      return { id: c.id, name: c.name, gifts: gs.length, families: new Set(gs.map((g) => g.familyId)).size, toReview: this.db.ddItems!.filter((d) => d.charityId === c.id && d.status === 'provided').length };
     }).sort((a, b) => a.name.localeCompare(b.name));
   }
 

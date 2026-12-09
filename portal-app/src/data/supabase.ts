@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -183,19 +184,19 @@ export class SupabaseBackend implements PortalApi {
 
   // ---------- files ----------
 
-  private async upload(familyId: string, file: FileRef): Promise<string> {
+  private async upload(familyId: string, file: FileRef, bucket = BUCKET): Promise<string> {
     if (file.size > MAX_FILE_BYTES) throw new Error('Files over 2 MB cannot be uploaded yet.');
     const path = `${familyId}/${uuid()}-${safeName(file.name)}`;
-    check(await this.sb.storage.from(BUCKET).upload(path, dataUrlToBlob(file.data), { contentType: file.type, upsert: false }));
+    check(await this.sb.storage.from(bucket).upload(path, dataUrlToBlob(file.data), { contentType: file.type, upsert: false }));
     return path;
   }
 
   /** Signed download links, valid for an hour, for rows the database already let us read. */
-  private async signed(paths: string[]): Promise<Map<string, string>> {
+  private async signed(paths: string[], bucket = BUCKET): Promise<Map<string, string>> {
     const out = new Map<string, string>();
     const unique = [...new Set(paths.filter(Boolean))];
     if (!unique.length) return out;
-    const { data } = await this.sb.storage.from(BUCKET).createSignedUrls(unique, SIGNED_URL_SECONDS);
+    const { data } = await this.sb.storage.from(bucket).createSignedUrls(unique, SIGNED_URL_SECONDS);
     for (const s of data ?? []) if (s.signedUrl && s.path) out.set(s.path, s.signedUrl);
     return out;
   }
@@ -533,6 +534,76 @@ export class SupabaseBackend implements PortalApi {
 
   async staffPartners(): Promise<StaffPartner[]> {
     return (check(await this.sb.rpc('staff_partners')) as Row[]).map((r) => ({ id: r.id, name: r.name, families: r.families, openItems: r.open_items, leadName: r.lead_name === 'Entruvant' ? undefined : r.lead_name }));
+  }
+
+  async giftList(): Promise<CharityGift[]> {
+    return (check(await this.sb.rpc('gift_list')) as Row[]).map((r) => ({ id: r.id, charityId: r.charity_id, charityName: r.charity_name, familyId: r.family_id ?? undefined,
+      familyName: r.family_name ?? undefined, kind: r.kind, purpose: r.purpose ?? '', giftDate: r.gift_date ?? undefined, status: r.status, named: r.named, updatedAt: r.updated_at }));
+  }
+
+  async recordGift(id: string | null, charityId: string, familyId: string, kind: CharityGift['kind'], purpose: string, giftDate: string | null): Promise<string> {
+    return check(await this.sb.rpc('record_gift', { gid: id, cid: charityId, fid: familyId, kind_: kind, purpose_: purpose, date_: giftDate || null })) as string;
+  }
+
+  async setGiftNamed(id: string, named: boolean) {
+    check(await this.sb.rpc('set_gift_named', { gid: id, named_: named }));
+  }
+
+  async setGiftStatus(id: string, status: CharityGift['status']) {
+    check(await this.sb.rpc('set_gift_status', { gid: id, status_: status }));
+  }
+
+  async charityUpdates(): Promise<CharityUpdate[]> {
+    return (check(await this.sb.rpc('charity_update_list')) as Row[]).map((r) => ({ id: r.id, charityId: r.charity_id, charityName: r.charity_name, title: r.title, body: r.body, createdAt: r.created_at }));
+  }
+
+  async postCharityUpdate(title: string, body: string): Promise<string> {
+    return check(await this.sb.rpc('post_charity_update', { title_: title, body_: body })) as string;
+  }
+
+  async deleteCharityUpdate(id: string) {
+    check(await this.sb.rpc('delete_charity_update', { uid_: id }));
+  }
+
+  async volunteerRota(): Promise<VolunteerSlot[]> {
+    return (check(await this.sb.rpc('volunteer_rota')) as Row[]).map((r) => ({ id: r.id, charityId: r.charity_id, charityName: r.charity_name, title: r.title, startsAt: r.starts_at,
+      endsAt: r.ends_at, place: r.place ?? '', spots: r.spots, details: r.details ?? '', taken: r.taken, mine: !!r.mine, volunteers: r.volunteers ?? undefined }));
+  }
+
+  async saveVolunteerSlot(id: string | null, x: { title: string; startsAt: string; endsAt: string; place: string; spots: number; details: string }): Promise<string> {
+    return check(await this.sb.rpc('save_volunteer_slot', { sid: id, title_: x.title, starts_: x.startsAt, ends_: x.endsAt, place_: x.place, spots_: x.spots, details_: x.details })) as string;
+  }
+
+  async deleteVolunteerSlot(id: string) {
+    check(await this.sb.rpc('delete_volunteer_slot', { sid: id }));
+  }
+
+  async volunteer(slotId: string, on: boolean) {
+    check(await this.sb.rpc('volunteer', { sid: slotId, on_: on }));
+  }
+
+  async ddItems(charityId?: string): Promise<DdItem[]> {
+    const rows = check(await this.sb.rpc('dd_items', { cid: charityId ?? null })) as Row[];
+    const urls = await this.signed(rows.map((r) => r.file_path), 'charity');
+    return rows.map((r) => ({
+      id: r.id, charityId: r.charity_id, item: r.item, title: r.title, link: r.link ?? '', note: r.note ?? '', status: r.status, reviewNote: r.review_note ?? '', updatedAt: r.updated_at,
+      file: r.file_path ? { name: String(r.file_path).split('/').pop()!.replace(/^[0-9a-f-]{36}-/, ''), type: /\.pdf$/i.test(r.file_path) ? 'application/pdf' : 'application/octet-stream', size: 0, data: urls.get(r.file_path) ?? '' } : undefined,
+    }));
+  }
+
+  async saveDdItem(id: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string): Promise<string> {
+    const cid = this.role('charity').charityId;
+    if (!cid) throw new Error('Only the charity provides its documents.');
+    const path = file ? await this.upload(cid, file, 'charity') : null;
+    return check(await this.sb.rpc('save_dd_item', { iid: id, item_: item, title_: title, file_path_: path, link_: link, note_: note })) as string;
+  }
+
+  async reviewDdItem(id: string, status: DdItem['status'], note: string) {
+    check(await this.sb.rpc('review_dd_item', { iid: id, status_: status, note_: note }));
+  }
+
+  async staffCharities(): Promise<StaffCharity[]> {
+    return (check(await this.sb.rpc('staff_charities')) as Row[]).map((r) => ({ id: r.id, name: r.name, gifts: r.gifts, families: r.families, toReview: r.to_review }));
   }
 
   async insightMarks(): Promise<InsightMark[]> {

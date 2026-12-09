@@ -1,3 +1,4 @@
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -142,6 +143,26 @@ export interface PortalApi {
   savePartnerDoc(id: string | null, pid: string, title: string, kind: PartnerDocKind, body: string, published: boolean): Promise<string>;
   deletePartnerDoc(id: string): Promise<void>;
   staffPartners(): Promise<StaffPartner[]>;
+  /** Charity portal (D2). Gifts as the caller may see them: a charity its own, a family its own, Giving staff theirs. No amounts. */
+  giftList(): Promise<CharityGift[]>;
+  /** Giving staff only. */
+  recordGift(id: string | null, charityId: string, familyId: string, kind: CharityGift['kind'], purpose: string, giftDate: string | null): Promise<string>;
+  /** A family member decides whether the charity sees the family's name on this gift. */
+  setGiftNamed(id: string, named: boolean): Promise<void>;
+  /** The charity marks received or thanked; Giving staff any status. */
+  setGiftStatus(id: string, status: CharityGift['status']): Promise<void>;
+  charityUpdates(): Promise<CharityUpdate[]>;
+  postCharityUpdate(title: string, body: string): Promise<string>;
+  deleteCharityUpdate(id: string): Promise<void>;
+  volunteerRota(): Promise<VolunteerSlot[]>;
+  saveVolunteerSlot(id: string | null, s: { title: string; startsAt: string; endsAt: string; place: string; spots: number; details: string }): Promise<string>;
+  deleteVolunteerSlot(id: string): Promise<void>;
+  volunteer(slotId: string, on: boolean): Promise<void>;
+  /** The charity its own; the Giving team any (pass charityId). */
+  ddItems(charityId?: string): Promise<DdItem[]>;
+  saveDdItem(id: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string): Promise<string>;
+  reviewDdItem(id: string, status: DdItem['status'], note: string): Promise<void>;
+  staffCharities(): Promise<StaffCharity[]>;
   /** Insights (D4): my own read and saved marks. */
   insightMarks(): Promise<InsightMark[]>;
   /** read/saved: true sets, false clears, undefined leaves as is. */

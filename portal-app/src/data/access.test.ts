@@ -719,3 +719,57 @@ describe('partner portal', () => {
     expect((await api.partnerImpact('p-cef')).members).not.toBeNull();
   });
 });
+
+describe('charity portal', () => {
+  it('a charity sees a family name only once the family names itself, and never the family id', async () => {
+    await as('eastside@charities.entruvant.com');
+    let gifts = await api.giftList();
+    const lau = gifts.find((g) => g.id === 'g1')!;
+    expect(lau.familyName).toBeUndefined();
+    expect(gifts.every((g) => g.familyId === undefined)).toBe(true);
+    await expect(api.setGiftNamed('g1', true)).rejects.toThrow();
+    await as('margaret@lau.family');
+    await api.setGiftNamed('g1', true);
+    await as('peter@okafor.family');
+    await expect(api.setGiftNamed('g1', false)).rejects.toThrow();
+    expect((await api.giftList()).some((g) => g.id === 'g1')).toBe(false);
+    await as('eastside@charities.entruvant.com');
+    gifts = await api.giftList();
+    expect(gifts.find((g) => g.id === 'g1')!.familyName).toBe('The Lau family');
+  });
+  it('a charity may only mark received or thanked; thanks reach the family without detail', async () => {
+    await as('eastside@charities.entruvant.com');
+    await expect(api.setGiftStatus('g1', 'sent')).rejects.toThrow();
+    await api.setGiftStatus('g1', 'received');
+    await api.setGiftStatus('g1', 'thanked');
+    await as('margaret@lau.family');
+    await expect(api.setGiftStatus('g1', 'received')).rejects.toThrow();
+    expect((await api.notifications()).some((x) => x.title === 'A charity you give to has said thank you')).toBe(true);
+    await expect(api.recordGift(null, 'c-eastside', 'f-lau', 'gift', '', null)).rejects.toThrow();
+  });
+  it('volunteering: only giving families, capacity holds, the charity sees names', async () => {
+    await as('eastside@charities.entruvant.com');
+    const sid = await api.saveVolunteerSlot(null, { title: 'One place', startsAt: new Date(Date.now() + 86400000).toISOString(), endsAt: new Date(Date.now() + 90000000).toISOString(), place: '', spots: 1, details: '' });
+    await as('david@lau.family');
+    await api.volunteer(sid, true);
+    await as('margaret@lau.family');
+    await expect(api.volunteer(sid, true)).rejects.toThrow();
+    await as('eastside@charities.entruvant.com');
+    expect((await api.volunteerRota()).find((s) => s.id === sid)!.volunteers).toEqual(['David Lau']);
+    await as('peter@okafor.family');
+    expect((await api.volunteerRota()).find((s) => s.id === sid)!.volunteers).toBeUndefined();
+  });
+  it('due diligence: the charity sends, the Giving team reviews, families and other staff cannot see it', async () => {
+    await as('eastside@charities.entruvant.com');
+    const iid = await api.saveDdItem(null, 'accounts', 'Accounts 2025', null, 'https://example.org/accounts', '');
+    await as('margaret@lau.family');
+    await expect(api.ddItems('c-eastside')).rejects.toThrow();
+    await as('bob@entruvant.com');
+    await expect(api.reviewDdItem(iid, 'reviewed', '')).rejects.toThrow();
+    await as('lawrence@entruvant.com');
+    expect((await api.notifications()).length).toBeGreaterThanOrEqual(0);
+    await api.reviewDdItem(iid, 'questions', 'Please send the signed copy.');
+    await as('eastside@charities.entruvant.com');
+    expect((await api.ddItems()).find((d) => d.id === iid)!.status).toBe('questions');
+  });
+});

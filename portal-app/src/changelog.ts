@@ -39,6 +39,8 @@ export const CHANGELOG: Release[] = [
       { audience: 'family', text: 'Insights: our articles, read inside the portal, with the ones for where your family is picked out for you. Save any article for later.' },
       { audience: 'team', text: 'Insights: how many family members read and saved each article (counts only, never who). Operations chooses the featured article. Articles are copied from entruvant.com by a script, so the portal shows text only, never the website’s code.' },
       { audience: 'partner', text: 'Your partner portal now shows the opportunity, impact so far, a joint plan both teams can add to and tick off, the agreement in outline, and documents under both our names that you can print or save as PDF.' },
+      { audience: 'family', text: 'Giving: a page for the charities you give to. See each gift and pledge as it arrives and is thanked, read the charities’ updates, and sign up for times to help in person. Each charity sees “A family giving through Entruvant” unless you choose to share your name.' },
+      { audience: 'team', text: 'Charities: record gifts and pledges for your families (no amounts), and the Giving team and Operations review each charity’s due diligence documents. Charities now have their own portal: gifts received, thank-yous, updates to donors, a volunteer rota and document uploads. A charity never sees a family’s name unless the family names itself, and sees a volunteer’s name only when that person signs up.' },
       { audience: 'team', text: 'Partners (Sales and Operations edit, everyone reads): each partner’s opportunity, lead, joint plan, agreement outline and co-branded documents, with drafts the partner does not see. You are told when a partner adds to the plan.' },
     ],
   },

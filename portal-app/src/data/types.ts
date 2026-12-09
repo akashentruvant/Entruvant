@@ -376,6 +376,57 @@ export interface PartnerDoc {
 
 export interface StaffPartner { id: string; name: string; families: number; openItems: number; leadName?: string }
 
+/** D2. A gift or pledge, never with an amount. A charity sees familyName only if the family chose to be named. */
+export interface CharityGift {
+  id: string;
+  charityId: string;
+  charityName: string;
+  familyId?: string;
+  familyName?: string;
+  kind: 'gift' | 'pledge' | 'recurring';
+  purpose: string;
+  giftDate?: string;
+  status: 'pledged' | 'sent' | 'received' | 'thanked';
+  named: boolean;
+  updatedAt: string;
+}
+
+export interface CharityUpdate { id: string; charityId: string; charityName: string; title: string; body: string; createdAt: string }
+
+export interface VolunteerSlot {
+  id: string;
+  charityId: string;
+  charityName: string;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  place: string;
+  spots: number;
+  details: string;
+  taken: number;
+  /** The person looking has signed up. */
+  mine: boolean;
+  /** Names of who signed up: the charity only. */
+  volunteers?: string[];
+}
+
+export type DdItemKind = 'registration' | 'accounts' | 'annual_report' | 'safeguarding' | 'governance' | 'other';
+
+export interface DdItem {
+  id: string;
+  charityId: string;
+  item: DdItemKind;
+  title: string;
+  file?: FileRef;
+  link: string;
+  note: string;
+  status: 'provided' | 'reviewed' | 'questions';
+  reviewNote: string;
+  updatedAt: string;
+}
+
+export interface StaffCharity { id: string; name: string; gifts: number; families: number; toReview: number }
+
 export interface Session {
   user: User;
   /** Signed in with a password, but a code is still needed ('two-step') or must first be set up ('two-step-setup'). */

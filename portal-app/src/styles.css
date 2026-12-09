@@ -1342,3 +1342,8 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
 .cb-foot{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 @media print{.cb{border:0;padding:0;max-width:none}}
 @media (max-width:640px){.cb{padding:28px 22px}}
+/* D2 charity portal: gift and due-diligence states */
+.tv-pill.ch-pledged,.tv-pill.dd-provided{background:var(--navy);color:var(--ivory);border-color:var(--navy)}
+.tv-pill.ch-sent{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
+.tv-pill.ch-received,.tv-pill.ch-thanked,.tv-pill.dd-reviewed{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}
+.tv-pill.dd-questions{background:#F0CF86;color:var(--deep);border-color:#F0CF86}

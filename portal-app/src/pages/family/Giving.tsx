@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
@@ -54,6 +55,7 @@ export default function Giving() {
         {s ? 'Written with you from your Giving Discovery. What your giving is for, before where it goes.'
           : `Your Giving Strategy appears here once ${first} shares the first draft. You can ask for due diligence on an organisation at any time.`}
       </PageHead>
+      <p className="small"><Link to="/family/giving/charities">The charities you give to: gifts, updates and volunteering →</Link></p>
       <p className="err" role="alert">{err}</p>
 
       {s && (

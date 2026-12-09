@@ -42,7 +42,8 @@ import Roadmap from './pages/Roadmap';
 import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
-import CharityOverview from './pages/charity/Overview';
+import { CharityDueDiligence, CharityHome, CharityRota, CharityUpdates, FamilyCharities } from './pages/charity/Portal';
+import { CharitiesList, CharityConsole } from './pages/advisor/Charities';
 import FamilyTravel from './pages/family/Travel';
 import TravelRequests from './pages/advisor/Travel';
 import FamilySpecialists from './pages/family/Specialists';
@@ -107,6 +108,7 @@ export default function App() {
         <Route path="plan" element={<Plan />} />
         <Route path="discovery/:area" element={<DiscoveryArea />} />
         <Route path="giving" element={<FamilyGiving />} />
+        <Route path="giving/charities" element={<FamilyCharities />} />
         <Route path="documents" element={<Documents />} />
         <Route path="messages" element={<Messages />} />
         <Route path="travel" element={<FamilyTravel />} />
@@ -135,6 +137,8 @@ export default function App() {
         <Route path="specialists" element={<SpecialistsConsole />} />
         <Route path="partners" element={<PartnersList />} />
         <Route path="partners/:id" element={<PartnerConsole />} />
+        <Route path="charities" element={<CharitiesList />} />
+        <Route path="charities/:id" element={<CharityConsole />} />
         <Route path="insights" element={<Insights />} />
         <Route path="insights/:slug" element={<InsightArticle />} />
         <Route path="hubspot" element={<HubSpot />} />
@@ -149,7 +153,10 @@ export default function App() {
         <Route path="documents/:id" element={<PartnerDocument />} />
       </Route>
       <Route path="/charity" element={<Guard role="charity" />}>
-        <Route index element={<CharityOverview />} />
+        <Route index element={<CharityHome />} />
+        <Route path="updates" element={<CharityUpdates />} />
+        <Route path="rota" element={<CharityRota />} />
+        <Route path="documents" element={<CharityDueDiligence />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
