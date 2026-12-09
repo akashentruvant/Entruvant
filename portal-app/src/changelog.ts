@@ -32,6 +32,7 @@ export const CHANGELOG: Release[] = [
       { audience: 'family', text: 'Your profile is seen by your family and your advisers only. You can choose to let other Entruvant families see your name, your line and your badges; never anything else.' },
       { audience: 'team', text: 'Calendar: a month view with families’ dates and unpublished events shown faintly, alongside the list.' },
       { audience: 'team', text: 'Family Academy tab: the badges each person has earned.' },
+      { audience: 'team', text: 'Tabs across the portal (a family’s page, the admin console, sign-in, calendars and others) are now a simple underlined row instead of grey blocks.' },
     ],
   },
   {
