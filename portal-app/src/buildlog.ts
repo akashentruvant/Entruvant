@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 96,
+  commits: 98,
   migrations: 29,
   serverFunctions: 9,
   databaseChecks: 483,
@@ -36,7 +36,16 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
   {
-    date: '2026-12-09', time: '11:47', ref: 'B8 D3', area: 'Families', status: 'built',
+    date: '2026-12-09', time: '12:24', ref: 'B8 D3', area: 'Process', status: 'live',
+    title: 'Release: “The community and the admin console”',
+    detail: [
+      'Migrations 0017 (admin) and 0018 (community) applied to the live database after 0019 to 0028, the order tested beforehand. The five new tables are closed to direct reads; the community is closed to families.',
+      '20 live privacy checks passed before release. Released to portal.entruvant.com; Cloudflare build passed.',
+    ],
+    commits: ['36a84ab'],
+  },
+  {
+    date: '2026-12-09', time: '11:47', ref: 'B8 D3', area: 'Families', status: 'live',
     title: 'Community pages and the admin console in the app',
     detail: [
       'Community for families: conversations for all Entruvant families or for your own family only, six topics, posting without your name (the team still sees who), replies, report and take down. A post or reply for all families waits for the team; a report hides it again at once.',
@@ -258,12 +267,12 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['0c77bc4'],
   },
   {
-    date: '2026-12-09', time: '00:13', ref: 'B8 D3', area: 'Security', status: 'built',
+    date: '2026-12-09', time: '00:13', ref: 'B8 D3', area: 'Security', status: 'live',
     title: 'Admin console and Community: database',
     detail: [
       'Admin console for the Ops lead: create families and members, manage partners and charities, one access log across the portal. Every admin change is recorded.',
       'Community: moderated posts and groups, family-only posts.',
-      'Not yet applied to the live database.',
+      'Applied to the live database on 9 Dec, after the later migrations; Community starts closed.',
     ],
     proof: 'Migrations 0017 and 0018 with database checks',
     commits: ['f65ce01', 'bce7307', 'da996f3'],
