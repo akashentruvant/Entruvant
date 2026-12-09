@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 111,
+  commits: 112,
   migrations: 39,
   serverFunctions: 9,
   databaseChecks: 675,
@@ -46,7 +46,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'A null comparison in the first draft let a family read a profile of a charity it does not give to; a database check caught it before commit.',
     ],
     proof: '26 new database checks (675 in all); 3 new app checks (75); browser run as Eastside Night Shelter and Lawrence',
-    commits: [],
+    commits: ['88dee2f'],
   },
   {
     date: '2026-12-09', time: '21:45', ref: 'D2 B9', area: 'Charities', status: 'built',
