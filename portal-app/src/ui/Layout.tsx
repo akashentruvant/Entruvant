@@ -17,7 +17,7 @@ const NAV: Record<Role, [string, string][]> = {
   family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
   advisor: [['/advisor', 'Today'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
   partner: [['/partner', 'Overview'], ['/partner/plan', 'Joint plan'], ['/partner/introductions', 'Introductions'], ['/partner/documents', 'Documents'], ['/partner/agreement', 'Agreement']],
-  charity: [['/charity', 'Overview'], ['/charity/updates', 'Updates'], ['/charity/rota', 'Volunteer rota'], ['/charity/documents', 'Due diligence'], ['/charity/messages', 'Messages'], ['/charity/profile', 'Profile']],
+  charity: [['/charity', 'Overview'], ['/charity/visits', 'In person'], ['/charity/reports', 'Reports'], ['/charity/updates', 'Updates'], ['/charity/rota', 'Volunteer rota'], ['/charity/documents', 'Due diligence'], ['/charity/messages', 'Messages'], ['/charity/profile', 'Profile']],
 };
 
 const ROLE_LABEL: Record<Role, string> = { family: 'Family portal', advisor: 'Advisor console', partner: 'Partner portal', charity: 'Charity portal' };
@@ -27,7 +27,7 @@ const PRIMARY: Record<Role, string[]> = {
   family: ['/family', '/family/tasks', '/family/giving', '/family/messages'],
   advisor: ['/advisor', '/advisor/families', '/advisor/tasks', '/advisor/inbox'],
   partner: ['/partner', '/partner/plan', '/partner/introductions', '/partner/documents', '/partner/agreement'],
-  charity: ['/charity', '/charity/updates', '/charity/rota', '/charity/documents', '/charity/messages', '/charity/profile'],
+  charity: ['/charity', '/charity/visits', '/charity/reports', '/charity/updates', '/charity/rota', '/charity/documents', '/charity/messages', '/charity/profile'],
 };
 
 const ICON: Record<string, string> = {

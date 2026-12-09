@@ -1360,6 +1360,78 @@ select t.eq('the Giving team gets the reminders too', t.n($$select * from notifi
 select t.as_user('margaret');
 select t.eq('a donor family sees the approval', t.n($$select * from charity_profile('00000000-0000-0000-0000-00000000cc01') where approved$$), 1);
 
+-- Charity portal, phase 2 (0039): report requests, impact reports, in-person giving
+select t.as_user('eastside');
+select t.raises('a charity cannot ask itself for a report', $$select request_charity_report('00000000-0000-0000-0000-00000000cc01', 'Winter', current_date + 20, '')$$);
+select t.as_user('bob');
+select t.raises('delivery staff do not ask for reports', $$select request_charity_report('00000000-0000-0000-0000-00000000cc01', 'Winter', current_date + 20, '')$$);
+select t.as_user('lawrence');
+select t.raises('a report cannot be due in the past', $$select request_charity_report('00000000-0000-0000-0000-00000000cc01', 'Winter', current_date - 1, '')$$);
+insert into t.cg select request_charity_report('00000000-0000-0000-0000-00000000cc01', 'Winter report', current_date + 5, 'Beds and meals, please'), 'req';
+insert into t.cg select request_charity_report('00000000-0000-0000-0000-00000000cc01', 'Spring report', current_date, ''), 'req2';
+select t.raises('request tables are closed to direct reads', 'select * from charity_report_requests');
+select t.as_user('eastside');
+select t.eq('the charity is told a report is wanted', t.n($$select * from notifications where title = 'Entruvant has asked for an impact report'$$), 2);
+select t.eq('... and sees its requests', t.n('select * from report_requests(null) where report_id is null'), 2);
+select t.raises('reports are outcomes, not money', $$select post_charity_report(null, 'X', '', 'Summary', '[{"label": "Raised", "value": "£40,000"}]', '')$$);
+select t.raises('... each outcome needs a label and a value', $$select post_charity_report(null, 'X', '', 'Summary', '[{"label": "Beds"}]', '')$$);
+insert into t.cg select post_charity_report((select id from t.cg where kind = 'req'), 'Winter report', 'Dec 2026', 'Forty beds opened.', '[{"label": "Beds", "value": "40"}, {"label": "Meals", "value": "1,200"}]', ''), 'rep';
+select t.raises('... and only one report per request', $$select post_charity_report((select id from t.cg where kind = 'req'), 'Again', '', 'x', '[]', '')$$);
+select t.eq('the request shows as answered', t.n('select * from report_requests(null) where report_id is not null'), 1);
+select t.as_user('margaret');
+select t.eq('a donor family is told of the report', t.n($$select * from notifications where title = 'An impact report from a charity you give to'$$), 1);
+select t.eq('... and reads it', t.n($$select * from charity_report_list() where outcomes @> '[{"label": "Beds"}]'$$), 1);
+select t.raises('a family reads no report requests', 'select * from report_requests(null)');
+select t.as_user('cef');
+select t.eq('a partner reads no reports', t.n('select * from charity_report_list()'), 0);
+select t.as_user('lawrence');
+select t.eq('the Giving team is told of the report', t.n($$select * from notifications where title = 'Eastside Night Shelter sent an impact report'$$), 1);
+select t.raises('... and cannot delete an answered request', $$select delete_report_request((select id from t.cg where kind = 'req'))$$);
+
+select t.as_user('cef');
+select t.raises('a partner cannot ask to give in person', $$select request_visit('00000000-0000-0000-0000-00000000cc01', 'visit', array[current_date + 10], array['00000000-0000-0000-0000-0000000000d1'::uuid], '', true, false)$$);
+select t.as_user('margaret');
+select t.raises('giving in person needs the family''s agreement to be known', $$select request_visit('00000000-0000-0000-0000-00000000cc01', 'visit', array[current_date + 10], array['00000000-0000-0000-0000-0000000000a1'::uuid], '', false, false)$$);
+select t.raises('... only people from the family can come', $$select request_visit('00000000-0000-0000-0000-00000000cc01', 'visit', array[current_date + 10], array['00000000-0000-0000-0000-0000000000c1'::uuid], '', true, false)$$);
+select t.raises('... only to a charity the family gives to', $$select request_visit('00000000-0000-0000-0000-00000000cc02', 'visit', array[current_date + 10], array['00000000-0000-0000-0000-0000000000a1'::uuid], '', true, false)$$);
+insert into t.cg select request_visit('00000000-0000-0000-0000-00000000cc01', 'handover', array[current_date + 10, current_date + 12], array['00000000-0000-0000-0000-0000000000a1'::uuid, '00000000-0000-0000-0000-0000000000a2'::uuid], 'Step-free access', true, false), 'visit';
+select t.raises('the visits table is closed to direct reads', 'select * from giving_visits');
+select t.eq('the family sees its request', t.n($$select * from visit_list() where status = 'requested' and attendees = '{"David Lau","Margaret Lau"}'$$), 1);
+select t.as_user('eastside');
+select t.eq('the charity sees nothing until the Giving team sends it', t.n('select * from visit_list()'), 0);
+select t.raises('... and cannot confirm it', $$select respond_visit((select id from t.cg where kind = 'visit'), true, now() + interval '10 days', 'Main hall', '', '')$$);
+select t.as_user('peter');
+select t.eq('another family sees nothing of it', t.n('select * from visit_list()'), 0);
+select t.as_user('heath');
+select t.eq('a staff member who is not the advisor or Giving sees nothing', t.n('select * from visit_list()'), 0);
+select t.as_user('bob');
+select t.eq('the family''s advisor sees it and was told', t.n('select * from visit_list()') + t.n($$select * from notifications where title = 'Margaret Lau asked to give in person'$$), 2);
+select t.raises('... but does not send it to the charity', $$select send_visit_to_charity((select id from t.cg where kind = 'visit'), '')$$);
+select t.as_user('lawrence');
+select t.eq('the Giving team was told', t.n($$select * from notifications where title = 'Margaret Lau asked to give in person'$$), 1);
+select send_visit_to_charity((select id from t.cg where kind = 'visit'), 'A quiet handover, please');
+select t.as_user('eastside');
+select t.eq('the charity now sees the family, who is coming and that photographs are not allowed', t.n($$select * from visit_list() where family_name = 'The Lau family' and family_id is null and not photos_ok and cardinality(attendees) = 2$$), 1);
+select t.eq('... and was told', t.n($$select * from notifications where title = 'A family would like to give in person'$$), 1);
+select t.raises('a confirmation needs a future time', $$select respond_visit((select id from t.cg where kind = 'visit'), true, now() - interval '1 day', '', '', '')$$);
+select respond_visit((select id from t.cg where kind = 'visit'), true, now() + interval '20 hours', 'Main hall', 'Ask for Ruth at reception', '');
+select t.raises('... nor marked done before it happens', $$select complete_visit((select id from t.cg where kind = 'visit'))$$);
+select t.as_user('david');
+select t.eq('the people coming are told it is confirmed', t.n($$select * from notifications where title = 'Your visit to a charity is confirmed'$$), 1);
+select t.eq('... and see where and when', t.n($$select * from visit_list() where status = 'confirmed' and place = 'Main hall' and arrival <> ''$$), 1);
+reset role;
+select t.eq('the daily run reminds of the visit and the report due soon', charity_daily_reminders(), 2);
+update charity_report_requests set due_on = current_date - 1 where id = (select id from t.cg where kind = 'req2');
+select t.eq('... then the overdue one, once', charity_daily_reminders(), 1);
+select t.eq('... and nothing twice', charity_daily_reminders(), 0);
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('the family is reminded of the visit', t.n($$select * from notifications where title = 'Your visit to a charity is coming up'$$), 1);
+select cancel_visit((select id from t.cg where kind = 'visit'));
+select t.as_user('eastside');
+select t.eq('the charity hears of the cancellation and both reminders', t.n($$select * from notifications where title in ('An in-person visit has been cancelled', 'An in-person visit is coming up', 'An impact report is overdue')$$), 3);
+select t.raises('a cancelled visit cannot be confirmed again', $$select respond_visit((select id from t.cg where kind = 'visit'), true, now() + interval '2 days', '', '', '')$$);
+
 reset role;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',

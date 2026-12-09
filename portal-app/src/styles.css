@@ -1358,3 +1358,8 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
 .ch-thread{display:flex;flex-direction:column;gap:10px}
 .ch-msg{max-width:78%;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--ivory)}
 .ch-msg.mine{align-self:flex-end;background:var(--sand)}
+/* Charity portal phase 2: visit states, outcome rows */
+.tv-pill.vs-requested,.tv-pill.vs-proposed{background:var(--navy);color:var(--ivory);border-color:var(--navy)}
+.tv-pill.vs-confirmed,.tv-pill.vs-done{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}
+.tv-pill.vs-declined{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
+.ch-outcome{display:grid;grid-template-columns:1fr 160px auto;gap:10px;align-items:end}

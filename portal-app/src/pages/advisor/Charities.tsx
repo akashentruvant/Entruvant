@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
-import type { CharityGift, DdItem } from '../../data/types';
+import type { CharityGift, DdItem, ReportRequest } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { FileView } from '../../ui/files';
-import { ANON, ApprovedMark, CharityThread, DD_KIND, DD_STATUS, DdChecklist, GIFT_KIND, GIFT_STATUS } from '../../ui/charity';
+import { ANON, ApprovedMark, CharityThread, ReportCard, VisitSummary, DD_KIND, DD_STATUS, DdChecklist, GIFT_KIND, GIFT_STATUS } from '../../ui/charity';
 import { CharityProfileForm } from '../charity/Portal';
 
 const givingTeam = (r?: string) => r === 'ops' || r === 'giving';
@@ -39,12 +39,16 @@ export function CharityConsole() {
   const me = useUser();
   const { data, error, reload } = useLoad(async () => {
     const [list, gifts, families, dd, profile] = await Promise.all([api.staffCharities(), api.giftList(), api.myFamilies(), givingTeam(me.teamRole) ? api.ddItems(id) : Promise.resolve([] as DdItem[]), api.charityProfile(id)]);
-    return { charity: list.find((c) => c.id === id), gifts: gifts.filter((g) => g.charityId === id), families, dd, profile };
+    const [reports, visits, requests] = await Promise.all([api.charityReports(), api.visits(), givingTeam(me.teamRole) ? api.reportRequests(id) : Promise.resolve([] as ReportRequest[])]);
+    return { charity: list.find((c) => c.id === id), gifts: gifts.filter((g) => g.charityId === id), families, dd, profile,
+      reports: reports.filter((r) => r.charityId === id), visits: visits.filter((v) => v.charityId === id), requests };
   }, [id]);
   const [f, setF] = useState({ family: '', kind: 'gift' as CharityGift['kind'], purpose: '', date: '' });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
   const [editing, setEditing] = useState(false);
+  const [rq, setRq] = useState({ title: '', due: '', note: '' });
+  const [vnote, setVnote] = useState<Record<string, string>>({});
   if (!data) return <Loading error={error} />;
   if (!data.charity) return <Loading error="No such charity." />;
   const run = async (fn: () => Promise<unknown>) => { setErr(''); try { await fn(); reload(); } catch (x) { setErr((x as Error).message); } };
@@ -120,6 +124,48 @@ export function CharityConsole() {
           ))}
         </section>
       )}
+      <section className="card" style={{ marginTop: 20 }}>
+        <p className="lbl">Giving in person</p>
+        {data.visits.length === 0 && <p className="muted">No requests to give in person.</p>}
+        {data.visits.map((v) => (
+          <div key={v.id} style={{ borderTop: '1px solid var(--line)', padding: '14px 0' }}>
+            <VisitSummary v={v} side="team" />
+            {givingTeam(me.teamRole) && v.status === 'requested' && (
+              <div className="row" style={{ borderTop: 0 }}>
+                <input style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={vnote[v.id] ?? ''} onChange={(e) => setVnote({ ...vnote, [v.id]: e.target.value })} />
+                <button className="btn ghost" onClick={() => run(() => api.sendVisitToCharity(v.id, vnote[v.id] ?? ''))}>Send to the charity</button>
+              </div>
+            )}
+            {givingTeam(me.teamRole) && ['requested', 'proposed', 'confirmed'].includes(v.status) && (
+              <button className="link small" style={{ marginTop: 6 }} onClick={() => confirm('Cancel this visit? The family and, if it has seen it, the charity are told.') && run(() => api.cancelVisit(v.id))}>Cancel</button>
+            )}
+          </div>
+        ))}
+      </section>
+      <section className="card" style={{ marginTop: 20 }}>
+        <p className="lbl">Impact reports</p>
+        {givingTeam(me.teamRole) && (
+          <>
+            {data.requests.map((r) => (
+              <div key={r.id} className="row">
+                <span style={{ flex: 1 }}><b>{r.title}</b> <span className="muted small">due {fmtDate(r.dueOn)}{r.note ? ` · ${r.note}` : ''}</span></span>
+                <span className={`tv-pill ${r.reportId ? 'vs-done' : r.dueOn < new Date().toISOString().slice(0, 10) ? 'cs-lapsed' : 'vs-proposed'}`}>{r.reportId ? 'Received' : r.dueOn < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Asked'}</span>
+                {!r.reportId && <button className="link small" onClick={() => run(() => api.deleteReportRequest(r.id))}>Withdraw</button>}
+              </div>
+            ))}
+            <form className="tv-form" style={{ margin: '12px 0 16px' }} onSubmit={(e) => { e.preventDefault(); run(async () => { await api.requestCharityReport(id, rq.title, rq.due, rq.note); setRq({ title: '', due: '', note: '' }); }); }}>
+              <div className="tv-two">
+                <label>Ask for a report<input required maxLength={160} value={rq.title} onChange={(e) => setRq({ ...rq, title: e.target.value })} placeholder="e.g. Winter 2026 report" /></label>
+                <label>Due by<input type="date" required value={rq.due} onChange={(e) => setRq({ ...rq, due: e.target.value })} /></label>
+                <label>What you would like covered (optional)<input maxLength={2000} value={rq.note} onChange={(e) => setRq({ ...rq, note: e.target.value })} /></label>
+              </div>
+              <button className="btn ghost" style={{ alignSelf: 'flex-start' }}>Ask the charity</button>
+            </form>
+          </>
+        )}
+        {data.reports.length === 0 && <p className="muted">No reports yet.</p>}
+        <div className="stack">{data.reports.map((r) => <ReportCard key={r.id} r={r} />)}</div>
+      </section>
       {givingTeam(me.teamRole) && (
         <section className="card" style={{ marginTop: 20 }}>
           <p className="lbl">Messages with the charity</p>

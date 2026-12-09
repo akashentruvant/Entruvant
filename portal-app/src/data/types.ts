@@ -436,6 +436,19 @@ export interface CharityProfile {
 }
 export type CharityProfileFields = Pick<CharityProfile, 'mission' | 'registration' | 'website' | 'causes' | 'regions' | 'contactName' | 'contactEmail'>;
 
+export interface ReportRequest { id: string; charityId: string; charityName: string; title: string; note: string; dueOn: string; createdAt: string; reportId?: string }
+export interface ReportOutcome { label: string; value: string }
+export interface CharityReport { id: string; charityId: string; charityName: string; requestId?: string; title: string; period: string; summary: string; outcomes: ReportOutcome[]; link: string; createdAt: string }
+export type VisitKind = 'handover' | 'visit' | 'serve';
+export type VisitStatus = 'requested' | 'proposed' | 'confirmed' | 'declined' | 'done' | 'cancelled';
+/** Giving in person. The charity sees it only once the Giving team has sent it, and never the family record. */
+export interface GivingVisit {
+  id: string; familyId?: string; familyName: string; charityId: string; charityName: string; kind: VisitKind; dates: string[]; attendees: string[];
+  needs: string; photosOk: boolean; status: VisitStatus; startsAt?: string; place: string; arrival: string; charityNote: string; teamNote: string;
+  sentToCharity: boolean; createdAt: string;
+}
+export interface VisitRequest { charityId: string; kind: VisitKind; dates: string[]; attendeeIds: string[]; needs: string; consent: boolean; photosOk: boolean }
+
 export interface CharityMessage { id: string; body: string; createdAt: string; author: string; fromCharity: boolean; mine: boolean }
 
 export interface Session {

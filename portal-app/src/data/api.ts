@@ -1,4 +1,4 @@
-import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage } from './types';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -170,6 +170,21 @@ export interface PortalApi {
   /** The thread between a charity and the Giving team. */
   charityMessages(charityId?: string): Promise<CharityMessage[]>;
   postCharityMessage(charityId: string | null, body: string): Promise<string>;
+  /** Giving team: ask a charity for an impact report by a date. */
+  requestCharityReport(charityId: string, title: string, dueOn: string, note: string): Promise<string>;
+  deleteReportRequest(id: string): Promise<void>;
+  /** The charity's own requests, or (Giving team) one charity's or all. */
+  reportRequests(charityId?: string): Promise<ReportRequest[]>;
+  /** The charity writes a report, answering a request or not. Outcomes, never money. */
+  postCharityReport(requestId: string | null, title: string, period: string, summary: string, outcomes: ReportOutcome[], link: string): Promise<string>;
+  charityReports(): Promise<CharityReport[]>;
+  /** A family member asks to give in person to a charity the family gives to. */
+  requestVisit(r: VisitRequest): Promise<string>;
+  visits(): Promise<GivingVisit[]>;
+  sendVisitToCharity(id: string, note: string): Promise<void>;
+  respondVisit(id: string, accept: boolean, startsAt: string | null, place: string, arrival: string, note: string): Promise<void>;
+  cancelVisit(id: string): Promise<void>;
+  completeVisit(id: string): Promise<void>;
   reviewDdItem(id: string, status: DdItem['status'], note: string): Promise<void>;
   staffCharities(): Promise<StaffCharity[]>;
   /** Insights (D4): my own read and saved marks. */

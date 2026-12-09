@@ -16,8 +16,12 @@ export default function Calendar() {
   const me = useUser();
   const { data, error, reload } = useLoad(async () => {
     const f = await api.myFamily();
-    const [events, members] = await Promise.all([api.myCalendar(), api.familyMembers(f.id)]);
-    return { events, members: members.filter((m) => m.status === 'active') };
+    const [events, members, visits] = await Promise.all([api.myCalendar(), api.familyMembers(f.id), api.visits().catch(() => [])]);
+    // Confirmed visits to a charity appear as family dates (they are not stored in the calendar itself).
+    const visitEvents: CalendarEvent[] = visits.filter((v) => v.status === 'confirmed' && v.startsAt).map((v) => ({
+      id: `visit-${v.id}`, kind: 'family', title: `Giving in person: ${v.charityName}`, starts: v.startsAt!, place: v.place, dateStatus: 'confirmed',
+      summary: [v.attendees.join(', '), v.arrival && `On arrival: ${v.arrival}`].filter(Boolean).join(' · '), mine: false, familiesGoing: 0, replies: [] }));
+    return { events: [...events, ...visitEvents].sort((a, b) => a.starts.localeCompare(b.starts)), members: members.filter((m) => m.status === 'active') };
   }, [me.id]);
   const [filter, setFilter] = useState<Filter>('all');
   const [past, setPast] = useState(false);

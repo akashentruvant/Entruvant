@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
-import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage } from './types';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -630,6 +630,47 @@ export class SupabaseBackend implements PortalApi {
   async postCharityMessage(charityId: string | null, body: string): Promise<string> {
     return check(await this.sb.rpc('post_charity_message', { cid: charityId, body_: body })) as string;
   }
+
+  async requestCharityReport(charityId: string, title: string, dueOn: string, note: string): Promise<string> {
+    return check(await this.sb.rpc('request_charity_report', { cid: charityId, title_: title, due_: dueOn, note_: note })) as string;
+  }
+
+  async deleteReportRequest(id: string) {
+    check(await this.sb.rpc('delete_report_request', { rid: id }));
+  }
+
+  async reportRequests(charityId?: string): Promise<ReportRequest[]> {
+    return (check(await this.sb.rpc('report_requests', { cid: charityId ?? null })) as Row[]).map((r) => ({
+      id: r.id, charityId: r.charity_id, charityName: r.charity_name, title: r.title, note: r.note, dueOn: r.due_on, createdAt: r.created_at, reportId: r.report_id ?? undefined }));
+  }
+
+  async postCharityReport(requestId: string | null, title: string, period: string, summary: string, outcomes: ReportOutcome[], link: string): Promise<string> {
+    return check(await this.sb.rpc('post_charity_report', { rid: requestId, title_: title, period_: period, summary_: summary, outcomes_: outcomes, link_: link })) as string;
+  }
+
+  async charityReports(): Promise<CharityReport[]> {
+    return (check(await this.sb.rpc('charity_report_list')) as Row[]).map((r) => ({
+      id: r.id, charityId: r.charity_id, charityName: r.charity_name, requestId: r.request_id ?? undefined, title: r.title, period: r.period, summary: r.summary,
+      outcomes: r.outcomes ?? [], link: r.link ?? '', createdAt: r.created_at }));
+  }
+
+  async requestVisit(v: VisitRequest): Promise<string> {
+    return check(await this.sb.rpc('request_visit', { cid: v.charityId, kind_: v.kind, dates_: v.dates, attendees_: v.attendeeIds, needs_: v.needs, consent_: v.consent, photos_ok_: v.photosOk })) as string;
+  }
+
+  async visits(): Promise<GivingVisit[]> {
+    return (check(await this.sb.rpc('visit_list')) as Row[]).map((r) => ({
+      id: r.id, familyId: r.family_id ?? undefined, familyName: r.family_name, charityId: r.charity_id, charityName: r.charity_name, kind: r.kind, dates: r.dates ?? [],
+      attendees: r.attendees ?? [], needs: r.needs, photosOk: r.photos_ok, status: r.status, startsAt: r.starts_at ?? undefined, place: r.place, arrival: r.arrival,
+      charityNote: r.charity_note, teamNote: r.team_note, sentToCharity: r.sent_to_charity, createdAt: r.created_at }));
+  }
+
+  async sendVisitToCharity(id: string, note: string) { check(await this.sb.rpc('send_visit_to_charity', { vid: id, note_: note })); }
+  async respondVisit(id: string, accept: boolean, startsAt: string | null, place: string, arrival: string, note: string) {
+    check(await this.sb.rpc('respond_visit', { vid: id, accept_: accept, starts_: startsAt, place_: place, arrival_: arrival, note_: note }));
+  }
+  async cancelVisit(id: string) { check(await this.sb.rpc('cancel_visit', { vid: id })); }
+  async completeVisit(id: string) { check(await this.sb.rpc('complete_visit', { vid: id })); }
 
   async insightMarks(): Promise<InsightMark[]> {
     return (check(await this.sb.rpc('my_insights')) as Row[]).map((r) => ({ slug: r.slug, readAt: r.read_at ?? undefined, savedAt: r.saved_at ?? undefined }));

@@ -818,3 +818,50 @@ describe('charity portal, phase 1', () => {
     expect(n.familyId).toBeUndefined();
   });
 });
+
+describe('charity portal, phase 2', () => {
+  const soon = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+  it('reports: the Giving team asks, the charity answers in outcomes not money, donor families read it', async () => {
+    await as('eastside@charities.entruvant.com');
+    await expect(api.requestCharityReport('c-eastside', 'Winter', soon(10), '')).rejects.toThrow();
+    await as('lawrence@entruvant.com');
+    const rid = await api.requestCharityReport('c-eastside', 'Winter report', soon(10), 'Beds and meals');
+    await as('eastside@charities.entruvant.com');
+    expect((await api.reportRequests()).some((r) => r.id === rid && !r.reportId)).toBe(true);
+    await expect(api.postCharityReport(rid, 'Winter', '', 'Done', [{ label: 'Raised', value: '£40,000' }], '')).rejects.toThrow();
+    await api.postCharityReport(rid, 'Winter report', 'Winter 2026', 'Forty beds opened.', [{ label: 'Beds', value: '40' }], '');
+    await expect(api.postCharityReport(rid, 'Again', '', 'x', [], '')).rejects.toThrow();
+    await as('margaret@lau.family');
+    expect((await api.charityReports()).some((r) => r.title === 'Winter report')).toBe(true);
+    expect((await api.notifications()).some((n) => n.title === 'An impact report from a charity you give to')).toBe(true);
+    await expect(api.reportRequests()).rejects.toThrow();
+    await as('cef@partners.entruvant.com');
+    expect(await api.charityReports()).toEqual([]);
+  });
+  it('in person: the family asks and agrees to be known; the charity sees it only once the Giving team sends it', async () => {
+    await as('margaret@lau.family');
+    await expect(api.requestVisit({ charityId: 'c-eastside', kind: 'visit', dates: [soon(10)], attendeeIds: ['u-margaret'], needs: '', consent: false, photosOk: false })).rejects.toThrow();
+    await expect(api.requestVisit({ charityId: 'c-eastside', kind: 'visit', dates: [soon(10)], attendeeIds: ['u-peter'], needs: '', consent: true, photosOk: false })).rejects.toThrow();
+    const vid = await api.requestVisit({ charityId: 'c-eastside', kind: 'handover', dates: [soon(10)], attendeeIds: ['u-margaret', 'u-david'], needs: 'Step-free', consent: true, photosOk: false });
+    await as('eastside@charities.entruvant.com');
+    expect(await api.visits()).toEqual([]);
+    await expect(api.respondVisit(vid, true, new Date(Date.now() + 864e6).toISOString(), 'Hall', '', '')).rejects.toThrow();
+    await as('peter@okafor.family');
+    expect(await api.visits()).toEqual([]);
+    await as('bob@entruvant.com');
+    expect((await api.visits()).length).toBe(1);
+    await expect(api.sendVisitToCharity(vid, '')).rejects.toThrow();
+    await as('lawrence@entruvant.com');
+    await api.sendVisitToCharity(vid, 'A quiet handover');
+    await as('eastside@charities.entruvant.com');
+    const v = (await api.visits())[0];
+    expect([v.familyName, v.familyId, v.photosOk, v.attendees]).toEqual(['The Lau family', undefined, false, ['David Lau', 'Margaret Lau']]);
+    await api.respondVisit(vid, true, new Date(Date.now() + 864e6).toISOString(), 'Main hall', 'Ask for Ruth', '');
+    await as('david@lau.family');
+    expect((await api.notifications()).some((n) => n.title === 'Your visit to a charity is confirmed')).toBe(true);
+    expect((await api.visits())[0].status).toBe('confirmed');
+    await api.cancelVisit(vid);
+    await as('eastside@charities.entruvant.com');
+    expect((await api.notifications()).some((n) => n.title === 'An in-person visit has been cancelled')).toBe(true);
+  });
+});

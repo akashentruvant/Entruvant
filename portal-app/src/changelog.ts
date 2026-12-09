@@ -25,11 +25,14 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: 'next',
-    title: 'Charities: a profile, a due diligence checklist and messages with our Giving team',
+    title: 'Charities: profiles, impact reports and giving in person',
     changes: [
       { audience: 'family', text: 'The charities you give to now show what they do, where they work and whether Entruvant has approved them.' },
       { audience: 'team', text: 'Charities: each has a profile (mission, registration, causes, regions, and a contact only the team sees), a checklist of the five documents the Giving team needs with the date each stops counting, and a message thread with the Giving team. The Giving team approves a charity and can pause the approval. Reminders go to the charity and the Giving team thirty days before a document lapses and on the day.' },
       { audience: 'team', text: 'Charity users now get bell notifications and emails: a gift arriving, a document reviewed or questioned, a message, approval, and lapsing documents. They never say which family.' },
+      { audience: 'family', text: 'Give in person: ask to hand over a gift, visit or serve at a charity you give to. Our Giving team arranges it, and the charity learns your name only if you agree. Confirmed visits appear in your calendar.' },
+      { audience: 'family', text: 'Impact reports: the charities you give to tell you what your giving achieved, in outcomes such as beds and meals, never money.' },
+      { audience: 'team', text: 'Charities: the Giving team asks a charity for an impact report with a due date, and sends in-person requests on to the charity with a note. The charity confirms a time, place and arrival instructions, or says it cannot host. A daily job reminds charities of reports due and families of visits the next day.' },
     ],
   },
   {

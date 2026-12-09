@@ -4,7 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage } from './types';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -85,6 +85,9 @@ export interface DB {
   ddItems?: DdItem[];
   charityProfiles?: (CharityProfileFields & { charityId: string; updatedAt: string })[];
   charityApproved?: Record<string, string>;
+  reportRequests?: Omit<ReportRequest, 'charityName' | 'reportId'>[];
+  charityReports?: Omit<CharityReport, 'charityName'>[];
+  visits?: (Omit<GivingVisit, 'familyName' | 'charityName' | 'attendees'> & { familyId: string; attendeeIds: string[] })[];
   charityMessages?: { id: string; charityId: string; authorId: string; fromCharity: boolean; body: string; createdAt: string }[];
   featuredInsight?: string;
   specialistRequests?: Omit<SpecialistRequest, 'specialistName' | 'area' | 'familyName' | 'userName'>[];
@@ -1053,6 +1056,147 @@ export class MockBackend implements PortalApi {
     const m = (this.db.charityApproved ??= {});
     if (on) m[charityId] ??= nowIso(); else delete m[charityId];
     this.notifyCharity(charityId, u.id, 'document', on ? 'Entruvant has approved your due diligence' : 'Entruvant has paused your approval', '/charity/documents');
+    this.persist();
+  }
+
+  async requestCharityReport(charityId: string, title: string, dueOn: string, note: string): Promise<string> {
+    const u = this.me();
+    this.charitySeed();
+    if (!this.givingTeam(u)) throw new AccessDenied('The Giving team asks for reports.');
+    if (!title.trim()) throw new Error('Give the request a title.');
+    if (!dueOn || dueOn < new Date().toISOString().slice(0, 10)) throw new Error('Choose a due date from today on.');
+    const r = { id: id(), charityId, title: title.trim(), note, dueOn, createdAt: nowIso() };
+    (this.db.reportRequests ??= []).push(r);
+    this.notifyCharity(charityId, u.id, 'due', 'Entruvant has asked for an impact report', '/charity/reports');
+    this.persist();
+    return r.id;
+  }
+
+  async deleteReportRequest(rid: string) {
+    if (!this.givingTeam(this.me())) throw new AccessDenied('The Giving team manages report requests.');
+    if ((this.db.charityReports ?? []).some((r) => r.requestId === rid)) throw new Error('That request has a report already.');
+    this.db.reportRequests = (this.db.reportRequests ?? []).filter((r) => r.id !== rid);
+    this.persist();
+  }
+
+  async reportRequests(charityId?: string): Promise<ReportRequest[]> {
+    const u = this.me();
+    const own = u.role === 'charity' ? u.charityId : undefined;
+    if (!own && !this.givingTeam(u)) throw new AccessDenied('Report requests are for the charity and the Giving team.');
+    return (this.db.reportRequests ?? []).filter((r) => (own ? r.charityId === own : !charityId || r.charityId === charityId))
+      .map((r) => ({ ...r, charityName: this.charityName(r.charityId), reportId: (this.db.charityReports ?? []).find((x) => x.requestId === r.id)?.id }))
+      .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+  }
+
+  async postCharityReport(requestId: string | null, title: string, period: string, summary: string, outcomes: ReportOutcome[], link: string): Promise<string> {
+    const u = this.me();
+    this.charitySeed();
+    if (u.role !== 'charity' || !u.charityId) throw new AccessDenied('Only the charity writes its reports.');
+    const c = u.charityId;
+    if (requestId && !(this.db.reportRequests ?? []).some((r) => r.id === requestId && r.charityId === c)) throw new Error('No such request.');
+    if (requestId && (this.db.charityReports ?? []).some((r) => r.requestId === requestId)) throw new Error('That request has a report already.');
+    if (!title.trim() || !summary.trim()) throw new Error('Give the report a title and a summary.');
+    if (outcomes.length > 8) throw new Error('Up to eight outcomes.');
+    for (const o of outcomes) {
+      if (!o.label.trim() || !o.value.trim()) throw new Error('Each outcome needs a label and a value.');
+      if (/[£$€]/.test(o.label + o.value)) throw new Error('Report outcomes, not amounts of money.');
+    }
+    if (link && !/^https:\/\/\S+$/.test(link)) throw new Error('A link must start with https://');
+    const r = { id: id(), charityId: c, requestId: requestId ?? undefined, title: title.trim(), period: period.trim(), summary: summary.trim(), outcomes, link, createdAt: nowIso() };
+    (this.db.charityReports ??= []).push(r);
+    for (const m of this.db.users.filter((x) => x.role === 'family' && x.status === 'active' && this.givesTo(x.familyId, c)))
+      this.notify(m.id, u.id, 'document', 'An impact report from a charity you give to', m.familyId, '/family/giving/charities', '/advisor/giving');
+    this.notifyGivingTeam(u.id, 'document', `${this.charityName(c)} sent an impact report`, `/advisor/charities/${c}`);
+    this.persist();
+    return r.id;
+  }
+
+  async charityReports(): Promise<CharityReport[]> {
+    const u = this.me();
+    this.charitySeed();
+    return (this.db.charityReports ?? []).filter((r) => (u.role === 'charity' && r.charityId === u.charityId) || (u.role === 'family' && this.givesTo(u.familyId, r.charityId)) || (u.role === 'advisor' && u.status === 'active'))
+      .map((r) => ({ ...r, charityName: this.charityName(r.charityId) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  private visitFamilyNotify(v: { familyId: string; attendeeIds: string[]; charityId: string }, actor: string, t: string) {
+    for (const a of v.attendeeIds) this.notify(a, actor, 'task', t, v.familyId, '/family/giving/charities', '/advisor/giving');
+    this.notify(this.getFamily(v.familyId).advisorId, actor, 'task', t, v.familyId, '/family/giving/charities', `/advisor/charities/${v.charityId}`);
+  }
+
+  async requestVisit(r: VisitRequest): Promise<string> {
+    const u = this.me();
+    this.charitySeed();
+    if (u.role !== 'family' || !u.familyId || !this.givesTo(u.familyId, r.charityId)) throw new AccessDenied('You can ask to give in person to charities your family gives to.');
+    if (!r.consent) throw new Error('Please confirm the charity will learn your name and who is coming.');
+    if (r.dates.length < 1 || r.dates.length > 3) throw new Error('Give one to three dates.');
+    if (r.dates.some((d) => d < new Date().toISOString().slice(0, 10))) throw new Error('Choose dates from today on.');
+    if (r.attendeeIds.length < 1 || r.attendeeIds.some((a) => !this.db.users.some((x) => x.id === a && x.familyId === u.familyId && x.role === 'family' && x.status === 'active'))) throw new Error('Choose people from your own family.');
+    const v = { id: id(), familyId: u.familyId, charityId: r.charityId, kind: r.kind, dates: [...r.dates].sort(), attendeeIds: r.attendeeIds, needs: r.needs, photosOk: r.photosOk,
+      status: 'requested' as const, place: '', arrival: '', charityNote: '', teamNote: '', sentToCharity: false, createdAt: nowIso() };
+    (this.db.visits ??= []).push(v);
+    this.notifyGivingTeam(u.id, 'task', `${u.name} asked to give in person`, `/advisor/charities/${r.charityId}`);
+    this.notify(this.getFamily(u.familyId).advisorId, u.id, 'task', `${u.name} asked to give in person`, u.familyId, '/family/giving/charities', `/advisor/charities/${r.charityId}`);
+    this.persist();
+    return v.id;
+  }
+
+  async visits(): Promise<GivingVisit[]> {
+    const u = this.me();
+    this.charitySeed();
+    const gt = this.givingTeam(u);
+    return clone((this.db.visits ?? []).filter((v) => (u.role === 'charity' && v.charityId === u.charityId && v.sentToCharity) || (u.role === 'family' && v.familyId === u.familyId)
+      || (u.role === 'advisor' && u.status === 'active' && (gt || this.getFamily(v.familyId).advisorId === u.id)))
+      .map(({ attendeeIds, ...v }) => ({ ...v, familyId: u.role === 'charity' ? undefined : v.familyId, familyName: this.getFamily(v.familyId).name, charityName: this.charityName(v.charityId),
+        attendees: attendeeIds.map((a) => this.db.users.find((x) => x.id === a)?.name ?? '').sort(), teamNote: u.role === 'charity' ? '' : v.teamNote })));
+  }
+
+  private visit(vid: string) {
+    const v = (this.db.visits ?? []).find((x) => x.id === vid);
+    if (!v) throw new Error('No such visit.');
+    return v;
+  }
+
+  async sendVisitToCharity(vid: string, note: string) {
+    const u = this.me();
+    if (!this.givingTeam(u)) throw new AccessDenied('The Giving team arranges visits.');
+    const v = this.visit(vid);
+    if (v.status !== 'requested') throw new Error('Only a new request can be sent to the charity.');
+    Object.assign(v, { status: 'proposed', sentToCharity: true, teamNote: note });
+    this.notifyCharity(v.charityId, u.id, 'task', 'A family would like to give in person', '/charity/visits');
+    this.visitFamilyNotify(v, u.id, 'Your request to give in person has gone to the charity');
+    this.persist();
+  }
+
+  async respondVisit(vid: string, accept: boolean, startsAt: string | null, place: string, arrival: string, note: string) {
+    const u = this.me();
+    const v = this.visit(vid);
+    if (u.role !== 'charity' || v.charityId !== u.charityId || !v.sentToCharity) throw new AccessDenied('No such visit.');
+    if (v.status !== 'proposed' && v.status !== 'confirmed') throw new Error('This visit can no longer be changed.');
+    if (accept && (!startsAt || startsAt < nowIso())) throw new Error('Choose a time in the future.');
+    Object.assign(v, { status: accept ? 'confirmed' : 'declined', startsAt: accept ? startsAt : undefined, place, arrival, charityNote: note });
+    this.notifyGivingTeam(u.id, 'task', `${this.charityName(v.charityId)} ${accept ? 'confirmed an in-person visit' : 'cannot host an in-person visit'}`, `/advisor/charities/${v.charityId}`);
+    this.visitFamilyNotify(v, u.id, accept ? 'Your visit to a charity is confirmed' : 'Your visit to a charity could not be arranged');
+    this.persist();
+  }
+
+  async cancelVisit(vid: string) {
+    const u = this.me();
+    const v = this.visit(vid);
+    if (!((u.role === 'family' && u.familyId === v.familyId) || this.givingTeam(u))) throw new AccessDenied('No such visit.');
+    if (!['requested', 'proposed', 'confirmed'].includes(v.status)) throw new Error('This visit can no longer be cancelled.');
+    v.status = 'cancelled';
+    if (v.sentToCharity) this.notifyCharity(v.charityId, u.id, 'task', 'An in-person visit has been cancelled', '/charity/visits');
+    this.notifyGivingTeam(u.id, 'task', 'An in-person visit has been cancelled', `/advisor/charities/${v.charityId}`);
+    this.visitFamilyNotify(v, u.id, 'An in-person visit to a charity has been cancelled');
+    this.persist();
+  }
+
+  async completeVisit(vid: string) {
+    const u = this.me();
+    const v = this.visit(vid);
+    if (!((u.role === 'charity' && u.charityId === v.charityId) || this.givingTeam(u))) throw new AccessDenied('No such visit.');
+    if (v.status !== 'confirmed' || (v.startsAt ?? '') > nowIso()) throw new Error('Only a confirmed visit that has happened can be marked done.');
+    v.status = 'done';
     this.persist();
   }
 

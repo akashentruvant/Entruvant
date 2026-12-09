@@ -24,17 +24,29 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 112,
-  migrations: 39,
+  migrations: 40,
   serverFunctions: 9,
-  databaseChecks: 675,
+  databaseChecks: 716,
   liveChecks: 21,
-  appChecks: 75,
+  appChecks: 77,
   linesOfCode: 17000,
-  screens: 53,
+  screens: 55,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '23:59', ref: 'D2 phase 2', area: 'Charities', status: 'built',
+    title: 'Charity portal phase 2: impact reports, report requests and giving in person',
+    detail: [
+      'Migration 0039: the Giving team asks a charity for an impact report with a due date. The charity writes reports with up to eight outcomes; amounts of money are refused by the database. Every family giving to the charity and the Giving team is told.',
+      'Giving in person: a family asks to hand over a gift, visit or serve, choosing dates, who comes, and whether photographs are allowed (off by default). The family must agree to be named to the charity before the request can be made.',
+      'The charity never sees a request until the Giving team sends it on, and then sees names and needs only, never the family record or the team note. The charity confirms a time, place and arrival instructions, or declines. Partners and Delivery staff see none of it.',
+      'Confirmed visits appear in the family calendar. A daily job reminds charities of reports due in three days and families of visits the next day, once each.',
+    ],
+    proof: '41 new database checks (716 in all); 2 new app checks (77); browser run of the full flow as Margaret, Lawrence and Eastside Night Shelter',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '23:30', ref: 'D2 phase 1', area: 'Charities', status: 'built',
     title: 'Charity portal phase 1: profile, due diligence checklist, approval, messages, notifications',

@@ -44,6 +44,7 @@ import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
 import { CharityDueDiligence, CharityHome, CharityMessages, CharityProfilePage, CharityRota, CharityUpdates, FamilyCharities } from './pages/charity/Portal';
 import { CharitiesList, CharityConsole } from './pages/advisor/Charities';
+import { CharityReports, CharityVisits } from './pages/charity/Phase2';
 import FamilyTravel from './pages/family/Travel';
 import TravelRequests from './pages/advisor/Travel';
 import FamilySpecialists from './pages/family/Specialists';
@@ -158,6 +159,8 @@ export default function App() {
         <Route path="rota" element={<CharityRota />} />
         <Route path="documents" element={<CharityDueDiligence />} />
         <Route path="profile" element={<CharityProfilePage />} />
+        <Route path="reports" element={<CharityReports />} />
+        <Route path="visits" element={<CharityVisits />} />
         <Route path="messages" element={<CharityMessages />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

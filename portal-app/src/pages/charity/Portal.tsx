@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
@@ -6,7 +6,8 @@ import type { CharityProfile, CharityProfileFields, DdItemKind, FileRef } from '
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { FileView, readFile } from '../../ui/files';
-import { ANON, ApprovedMark, CharityThread, DD_HINT, DD_KIND, DD_STATUS, DdChecklist, GIFT_KIND, GIFT_STATUS, ddChecklist, slotWhen } from '../../ui/charity';
+import { GiveInPersonForm } from './Phase2';
+import { ANON, ApprovedMark, ReportCard, VisitSummary, CharityThread, DD_HINT, DD_KIND, DD_STATUS, DdChecklist, GIFT_KIND, GIFT_STATUS, ddChecklist, slotWhen } from '../../ui/charity';
 
 /** The charity's overview: gifts and pledges from families giving through Entruvant. No amounts are kept in the portal. */
 export function CharityHome() {
@@ -202,8 +203,10 @@ export function CharityDueDiligence() {
 
 /** Family side, /family/giving/charities: the charities this family gives to. */
 export function FamilyCharities() {
-  const { data, error, reload } = useLoad(async () => ({ gifts: await api.giftList(), updates: await api.charityUpdates(), rota: await api.volunteerRota() }), []);
+  const { data, error, reload } = useLoad(async () => ({ gifts: await api.giftList(), updates: await api.charityUpdates(), rota: await api.volunteerRota(),
+    reports: await api.charityReports(), visits: await api.visits() }), []);
   const [err, setErr] = useState('');
+  const [asking, setAsking] = useState<string | null>(null);
   if (!data) return <Loading error={error} />;
   const run = async (f: () => Promise<void>) => { setErr(''); try { await f(); reload(); } catch (x) { setErr((x as Error).message); } };
   const upcoming = data.rota.filter((s) => new Date(s.endsAt) > new Date());
@@ -214,7 +217,32 @@ export function FamilyCharities() {
       </PageHead>
       {err && <p className="err" role="alert">{err}</p>}
       {[...new Set(data.gifts.map((g) => g.charityId))].length > 0 && (
-        <div className="stack" style={{ marginBottom: 20 }}>{[...new Set(data.gifts.map((g) => g.charityId))].map((c) => <CharityAbout key={c} charityId={c} />)}</div>
+        <div className="stack" style={{ marginBottom: 20 }}>{[...new Set(data.gifts.map((g) => g.charityId))].map((c) => (
+          <CharityAbout key={c} charityId={c}>
+            {asking === c
+              ? <GiveInPersonForm charityId={c} charityName={data.gifts.find((g) => g.charityId === c)!.charityName} onDone={() => { setAsking(null); reload(); }} />
+              : <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => setAsking(c)}>Give in person</button>}
+          </CharityAbout>
+        ))}</div>
+      )}
+      {data.visits.length > 0 && (
+        <section className="card" style={{ marginBottom: 20 }}>
+          <p className="lbl">Giving in person</p>
+          {data.visits.map((v) => (
+            <div key={v.id} style={{ borderTop: '1px solid var(--line)', padding: '14px 0' }}>
+              <VisitSummary v={v} side="family" />
+              {['requested', 'proposed', 'confirmed'].includes(v.status) && (
+                <button className="link small" style={{ marginTop: 8 }} onClick={() => confirm('Cancel this visit? Everyone involved is told.') && run(() => api.cancelVisit(v.id))}>Cancel</button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+      {data.reports.length > 0 && (
+        <div className="stack" style={{ marginBottom: 20 }}>
+          <p className="lbl" style={{ margin: 0 }}>Impact reports</p>
+          {data.reports.map((r) => <ReportCard key={r.id} r={r} showCharity />)}
+        </div>
       )}
       <section className="card">
         <p className="lbl">Your gifts</p>
@@ -316,7 +344,7 @@ export function CharityMessages() {
 }
 
 /** Family side: what a charity says about itself. */
-export function CharityAbout({ charityId }: { charityId: string }) {
+export function CharityAbout({ charityId, children }: { charityId: string; children?: ReactNode }) {
   const { data } = useLoad(() => api.charityProfile(charityId), [charityId]);
   if (!data) return null;
   return (
@@ -327,6 +355,7 @@ export function CharityAbout({ charityId }: { charityId: string }) {
         {[data.causes, data.regions, data.registration && `Registered charity ${data.registration}`].filter(Boolean).join(' · ')}
         {data.website && <> · <a href={data.website} target="_blank" rel="noopener noreferrer">Website</a></>}
       </p>
+      {children}
     </section>
   );
 }

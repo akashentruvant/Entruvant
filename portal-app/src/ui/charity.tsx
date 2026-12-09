@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../data';
-import type { CharityGift, DdItem, DdItemKind, VolunteerSlot } from '../data/types';
+import type { CharityGift, CharityReport, DdItem, DdItemKind, GivingVisit, VisitKind, VisitStatus, VolunteerSlot } from '../data/types';
 import { fmtDate, useLoad } from './hooks';
 import { Loading } from './bits';
 
@@ -91,5 +91,51 @@ export function CharityThread({ charityId, side }: { charityId?: string; side: '
         <button className="btn" style={{ alignSelf: 'flex-start' }}>Send</button>
       </form>
     </div>
+  );
+}
+
+export const VISIT_KIND: Record<VisitKind, string> = { handover: 'Hand over a gift in person', visit: 'Visit and see the work', serve: 'Serve alongside the charity' };
+export const VISIT_STATUS: Record<VisitStatus, string> = {
+  requested: 'With the Giving team', proposed: 'With the charity', confirmed: 'Confirmed', declined: 'Could not be arranged', done: 'Done', cancelled: 'Cancelled',
+};
+const when = (iso: string) => `${new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}, ${new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+
+/** What everyone involved needs to know about a visit. `side` decides which name leads. */
+export function VisitSummary({ v, side }: { v: GivingVisit; side: 'family' | 'charity' | 'team' }) {
+  return (
+    <div>
+      <div className="between">
+        <div><p className="lbl">{VISIT_KIND[v.kind]}</p>
+          <h3 style={{ margin: '4px 0 0' }}>{side === 'family' ? v.charityName : side === 'charity' ? v.familyName : `${v.familyName} → ${v.charityName}`}</h3></div>
+        <span className={`tv-pill vs-${v.status}`}>{VISIT_STATUS[v.status]}</span>
+      </div>
+      <p className="small" style={{ margin: '8px 0 0' }}>
+        {v.status === 'confirmed' || v.status === 'done'
+          ? <><b>{when(v.startsAt!)}</b>{v.place ? ` · ${v.place}` : ''}</>
+          : <>Preferred: {v.dates.map((d) => fmtDate(d)).join(', ')}</>}
+        {' · '}{v.attendees.join(', ')}
+      </p>
+      {v.arrival && (v.status === 'confirmed') && <p className="tv-note small" style={{ marginTop: 8 }}><b>On arrival:</b> {v.arrival}</p>}
+      {v.needs && <p className="small muted" style={{ margin: '6px 0 0' }}>Needs: {v.needs}</p>}
+      <p className="small muted" style={{ margin: '6px 0 0' }}>{v.photosOk ? 'The family is happy to be photographed.' : 'No photographs or publicity.'}</p>
+      {side !== 'charity' && v.teamNote && <p className="small muted" style={{ margin: '6px 0 0' }}>Note to the charity: {v.teamNote}</p>}
+      {v.charityNote && <p className="small" style={{ margin: '6px 0 0' }}><b>From the charity:</b> {v.charityNote}</p>}
+    </div>
+  );
+}
+
+export function ReportCard({ r, showCharity }: { r: CharityReport; showCharity?: boolean }) {
+  return (
+    <section className="card">
+      <p className="lbl">{showCharity ? `${r.charityName} · ` : ''}{r.period || fmtDate(r.createdAt)}</p>
+      <h3 style={{ margin: '4px 0 12px' }}>{r.title}</h3>
+      {r.outcomes.length > 0 && (
+        <div className="pp-kpis" style={{ marginBottom: 12 }}>
+          {r.outcomes.map((o, i) => <div key={i}><b>{o.value}</b><span>{o.label}</span></div>)}
+        </div>
+      )}
+      <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{r.summary}</p>
+      {r.link && <p className="small" style={{ margin: '8px 0 0' }}><a href={r.link} target="_blank" rel="noopener noreferrer">Read more</a></p>}
+    </section>
   );
 }
