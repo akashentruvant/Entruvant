@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 99,
+  commits: 100,
   migrations: 30,
   serverFunctions: 9,
   databaseChecks: 494,
@@ -44,7 +44,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Family Documents: a Share with my family button with a plain confirmation; others see who shared it. The advisor sees it marked as shared.',
     ],
     proof: '11 new database checks (494 in all); 1 new app check (55 in all); browser run as the owner and as another family member',
-    commits: [],
+    commits: ['428212a'],
   },
   {
     date: '2026-12-09', time: '14:10', ref: 'B27', area: 'Design', status: 'built',
@@ -54,7 +54,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Today’s tabs name who holds each role: Delivery · Bob, Sales & Relationships · Heath, Giving · Lawrence.',
     ],
     proof: 'Browser run at five widths and zoom levels',
-    commits: [],
+    commits: ['428212a'],
   },
   {
     date: '2026-12-09', time: '12:24', ref: 'B8 D3', area: 'Process', status: 'live',
