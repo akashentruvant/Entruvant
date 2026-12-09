@@ -956,7 +956,12 @@ ul.plain{list-style:none;padding:0;margin:8px 0 12px}ul.plain li{padding:8px 0;b
 .bl-totals dd{margin:0;font-family:'Lora',Georgia,serif;font-size:30px;line-height:1.1;color:var(--navy)}
 .bl-filters{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin:22px 0 8px}
 .bl-filters label{margin:0;min-width:180px}
-.bl-filters .tabs{align-self:flex-end}.bl-filters .tabs button{white-space:nowrap;padding:8px 14px}
+.bl-status{display:flex;flex-wrap:wrap;gap:8px}
+.bl-status button{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid var(--navy);border-radius:4px;background:#fff;color:var(--navy);font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
+.bl-status button:hover{background:var(--sand)}
+.bl-status button[aria-pressed=true]{background:var(--navy);color:#fff}
+.bl-status .n{font-size:13px;font-weight:600;opacity:.7}
+.bl-status button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .bl-day{margin-top:34px}
 .bl-day>h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px;padding-bottom:10px;border-bottom:1px solid var(--navy);font-family:'Lora',Georgia,serif;font-weight:500;font-size:24px;color:var(--navy)}
 .bl-day>h2 span{font-family:inherit;font-size:13px;color:var(--mute)}

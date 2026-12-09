@@ -31,9 +31,11 @@ export function BuildLogBody() {
       <p className="small muted">Since {fmtDate(t.since)}, about {t.linesOfCode.toLocaleString('en-GB')} lines of code. {count('live')} pieces live, {count('built')} built and waiting, {count('blocked')} blocked.</p>
 
       <div className="bl-filters">
-        <div className="tabs" role="tablist" aria-label="Status">
+        <div className="bl-status" role="group" aria-label="Status">
           {(['all', 'live', 'built', 'blocked'] as const).map((s) => (
-            <button key={s} role="tab" aria-selected={status === s} className={status === s ? 'on' : ''} onClick={() => setStatus(s)}>{s === 'all' ? 'All' : BUILD_STATUS_LABEL[s]}</button>
+            <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)}>
+              {s === 'all' ? 'All' : BUILD_STATUS_LABEL[s]}<span className="n">{s === 'all' ? BUILD_LOG.length : count(s)}</span>
+            </button>
           ))}
         </div>
         <label>Area
