@@ -73,7 +73,10 @@ const toTask = (r: Row): Task => ({
 });
 /** A task with its checklist and how many comments it has. */
 const TASK = '*, task_items(*), task_comments(count)';
-const toCourse = (r: Row): Course => ({ id: r.id, stage: r.stage, title: r.title, summary: r.summary });
+const toCourse = (r: Row): Course => ({
+  id: r.id, stage: r.stage, title: r.title, summary: r.summary,
+  track: r.track ?? undefined, program: r.program ?? undefined, position: r.position ?? 0, hours: r.hours == null ? undefined : Number(r.hours),
+});
 const toLesson = (r: Row): Lesson => ({
   id: r.id, courseId: r.course_id, order: r.ord, title: r.title, kind: r.kind, body: r.body,
   videoUrl: r.video_url ?? undefined, minutes: r.minutes ?? undefined,
@@ -816,7 +819,7 @@ export class SupabaseBackend implements PortalApi {
 
   async courses(): Promise<Course[]> {
     this.role('family', 'advisor');
-    return check(await this.sb.from('courses').select('*')).map(toCourse).sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage));
+    return check(await this.sb.from('courses').select('*')).map(toCourse).sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage) || (a.position ?? 0) - (b.position ?? 0));
   }
 
   async lessons(courseId: string): Promise<Lesson[]> {

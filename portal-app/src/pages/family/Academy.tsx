@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../data';
 import { STAGES, stageName } from '../../content';
-import type { Lesson, LessonProgress } from '../../data/types';
+import type { Course as CourseT, Lesson, LessonProgress } from '../../data/types';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { FileView, readFile } from '../../ui/files';
@@ -22,30 +22,53 @@ export default function Academy() {
       <PageHead label="Academy" title="Learning for each of you">
         Courses open as your family reaches each stage. Your progress and answers are seen only by you and your advisor.
       </PageHead>
-      <div className="cgrid">
-        {data.courses.map((c, i) => {
-          const ls = data.lessons[i];
-          const n = ls.filter((l) => done.has(l.id)).length;
-          return (
-            <Link key={c.id} to={`/family/academy/${c.id}`} className="card course">
-              <p className="lbl">{stageName(c.stage)}</p>
-              <h3>{c.title}</h3>
-              <p className="muted small" style={{ margin: 0 }}>{c.summary}</p>
-              <div className="bar"><i style={{ width: (ls.length ? (n / ls.length) * 100 : 0) + '%' }} /></div>
-              <small className="muted">{n} of {ls.length} lessons</small>
-            </Link>
-          );
-        })}
-        {later > 0 && (
-          <div className="card course locked">
-            <p className="lbl">Later</p>
-            <h3>More courses</h3>
-            <p className="muted small" style={{ margin: 0 }}>Further courses open as your family moves through the journey.</p>
+      {groups(data.courses).map((g) => (
+        <section key={g.name} className="ac-group">
+          <div className="ac-head">
+            <div><p className="lbl">{g.program ? 'Leadership Pathway' : 'Your journey'}</p><h2>{g.name}</h2></div>
+            {g.program && <p className="muted small">{g.courses.length} courses · {g.hours} hours{PROGRAM_NOTE[g.name] ? ` · ${PROGRAM_NOTE[g.name]}` : ''}</p>}
           </div>
-        )}
-      </div>
+          <div className="cgrid">
+            {g.courses.map((c) => {
+              const ls = data.lessons[data.courses.indexOf(c)];
+              const n = ls.filter((l) => done.has(l.id)).length;
+              return (
+                <Link key={c.id} to={`/family/academy/${c.id}`} className="card course">
+                  <p className="lbl">{c.program ? `${c.hours ?? 4} hours` : stageName(c.stage)}</p>
+                  <h3>{c.title}</h3>
+                  <p className="muted small ac-sum">{c.summary}</p>
+                  <div className="bar"><i style={{ width: (ls.length ? (n / ls.length) * 100 : 0) + '%' }} /></div>
+                  <small className="muted">{n} of {ls.length} {ls.length === 1 ? 'lesson' : 'lessons'}</small>
+                </Link>
+              );
+            })}
+            {!g.program && later > 0 && (
+              <div className="card course locked">
+                <p className="lbl">Later</p>
+                <h3>More courses</h3>
+                <p className="muted small" style={{ margin: 0 }}>Further courses open as your family moves through the journey.</p>
+              </div>
+            )}
+          </div>
+        </section>
+      ))}
     </>
   );
+}
+
+const PROGRAM_NOTE: Record<string, string> = { 'Leadership Mastery': 'by selection, certified through Eclipse College' };
+
+/** Journey courses first, then each program of a pathway in order. */
+function groups(cs: CourseT[]) {
+  const out: { name: string; program: boolean; hours: number; courses: CourseT[] }[] = [];
+  const journey = cs.filter((c) => !c.program);
+  if (journey.length) out.push({ name: 'Courses for your family', program: false, hours: 0, courses: journey });
+  for (const c of cs.filter((x) => x.program)) {
+    let g = out.find((x) => x.name === c.program);
+    if (!g) out.push((g = { name: c.program!, program: true, hours: 0, courses: [] }));
+    g.courses.push(c); g.hours += c.hours ?? 0;
+  }
+  return out;
 }
 
 export function Course() {

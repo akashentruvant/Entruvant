@@ -260,7 +260,8 @@ export class MockBackend implements PortalApi {
   private courseUnlocked(u: User, c: Course): boolean {
     if (u.role === 'advisor') return true;
     if (u.role !== 'family') return false;
-    return stageIndex(c.stage) <= stageIndex(this.getFamily(u.familyId!).stage);
+    const f = this.getFamily(u.familyId!);
+    return stageIndex(c.stage) <= stageIndex(f.stage) && (!c.track || (f.tracks ?? ['family']).includes(c.track));
   }
 
   private checkFile(f?: FileRef) {
@@ -1277,7 +1278,7 @@ export class MockBackend implements PortalApi {
     return clone(
       this.db.courses
         .filter((c) => this.courseUnlocked(u, c))
-        .sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage)),
+        .sort((a, b) => stageIndex(a.stage) - stageIndex(b.stage) || (a.position ?? 0) - (b.position ?? 0)),
     );
   }
 

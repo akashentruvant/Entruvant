@@ -855,3 +855,8 @@ a.fh-row:hover b{color:var(--goldtx)}
 .dk-table td{padding:8px;border-bottom:1px solid var(--line)}.dk-table td+td,.dk-table th+th{text-align:right;width:110px}
 .dk-ans{border-top-width:1px}.dk-ans summary{display:flex;justify-content:space-between;gap:12px;align-items:baseline;cursor:pointer}.dk-ans summary b{color:var(--navy);font-size:17px;margin-left:6px}
 .dk-qa{padding:10px 0;border-top:1px solid var(--line)}.dk-qa p{margin:0}.dk-qa p+p{margin-top:4px;white-space:pre-wrap}
+/* Academy pathways */
+.ac-group{display:flex;flex-direction:column;gap:14px}
+.ac-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ac-head h2{font-size:26px;margin-top:4px}.ac-head p.muted{margin:0}
+.ac-sum{margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

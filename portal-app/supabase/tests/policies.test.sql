@@ -790,5 +790,25 @@ select t.as_user('margaret');
 select t.eq('the family sees its tracks', t.n('select * from families where ''business'' = any(tracks)'), 1);
 select t.eq('the family cannot change its own tracks', t.changed('update families set tracks = ''{giving}'''), 0);
 
+-- Pathways (0023): a course shows when the family has reached its stage AND walks its track
+reset role;
+update families set stage = 'academy', tracks = '{family}' where id = '00000000-0000-0000-0000-00000000f001';
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('a family that does not walk Business never sees the Leadership Pathway', t.n($$select * from courses where track = 'business'$$), 0);
+select t.eq('... nor its lessons', t.n($$select * from lessons l join courses c on c.id = l.course_id where c.program = 'Leadership Advantage'$$), 0);
+reset role;
+update families set tracks = '{family,business}' where id = '00000000-0000-0000-0000-00000000f001';
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('once it walks Business, all three programs open (21 courses)', t.n($$select * from courses where track = 'business'$$), 21);
+reset role;
+update families set stage = 'discovery' where id = '00000000-0000-0000-0000-00000000f001';
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('but not before it reaches the Academy stage', t.n($$select * from courses where track = 'business'$$), 0);
+select t.as_user('bob');
+select t.eq('staff see the whole pathway', t.n($$select * from courses where program is not null$$), 21);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

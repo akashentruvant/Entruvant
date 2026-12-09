@@ -53,7 +53,7 @@ export default function AdvisorAcademy() {
           <p className="lbl">Courses</p>
           {data.courses.map((x, j) => (
             <button key={x.id} className={'row pick' + (x.id === sel ? ' on' : '')} onClick={() => { setSel(x.id); setL(blankLesson); }}>
-              <span style={{ flex: 1, textAlign: 'left' }}><b>{x.title}</b> <span className="muted small">{stageName(x.stage)}</span></span>
+              <span style={{ flex: 1, textAlign: 'left' }}><b>{x.title}</b> <span className="muted small">{x.program ? `${x.program} · Business track` : stageName(x.stage)}</span></span>
               <span className="muted small">{data.lessons[j].length} lessons</span>
             </button>
           ))}
@@ -73,7 +73,7 @@ export default function AdvisorAcademy() {
       {course && (
         <div className="grid2">
           <section className="card">
-            <p className="lbl">{stageName(course.stage)}</p>
+            <p className="lbl">{course.program ? `${course.program} · Business track · opens at ${stageName(course.stage)}` : stageName(course.stage)}</p>
             <h2>{course.title}</h2>
             {data.lessons[i].map((x) => (
               <div key={x.id} className="row">

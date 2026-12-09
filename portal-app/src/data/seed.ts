@@ -1,5 +1,6 @@
 import type { DB } from './mock';
 import type { UsageArea } from './types';
+import { PATHWAY_COURSES, PATHWAY_LESSONS } from './pathway';
 
 // Demo data. Every account's password is "demo2027". Mock backend only.
 export const DEMO_PASSWORD = 'demo2027';
@@ -82,8 +83,10 @@ export function seed(): DB {
       { id: 'c-corn', stage: 'cornerstone', title: 'Preparing for Cornerstone', summary: 'What to expect from the gathering, and how to arrive ready.' },
       { id: 'c-blue', stage: 'blueprint', title: 'Living the Blueprint', summary: 'Turning the family’s written direction into daily choices.' },
       { id: 'c-acad', stage: 'academy', title: 'Leadership for the next generation', summary: 'Stewardship, decision-making and service, for those taking on more.' },
+      ...PATHWAY_COURSES,
     ],
     lessons: [
+      ...PATHWAY_LESSONS,
       { id: 'l1', courseId: 'c-snap', order: 1, title: 'Welcome from Bob', kind: 'video', minutes: 6, body: 'An introduction to the Entruvant journey and what the Snapshot is for. (Video to be recorded.)' },
       { id: 'l2', courseId: 'c-snap', order: 2, title: 'Why most transitions fail', kind: 'reading', minutes: 8, body: 'Most families plan where wealth goes. Fewer prepare the people who will carry it. This short reading sets out the three patterns we see most often, and what families who succeed do differently.' },
       { id: 'l3', courseId: 'c-snap', order: 3, title: 'Your first reflection', kind: 'assignment', body: 'In a paragraph: what is one thing you hope your family is still doing in thirty years?' },

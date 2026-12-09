@@ -346,6 +346,12 @@ export interface Course {
   stage: Stage; // unlocked when the family reaches this stage
   title: string;
   summary: string;
+  /** Set: only families walking this Discovery track see it. Unset: everyone. */
+  track?: 'family' | 'business' | 'giving';
+  /** The program (pathway part) the course belongs to, shown as a group, in position order. */
+  program?: string;
+  position?: number;
+  hours?: number;
 }
 
 export interface Lesson {
