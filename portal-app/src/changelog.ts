@@ -1,12 +1,13 @@
 // What's new in the portal. Newest first. Each change says who it affects:
 // the Entruvant team sees every entry; families see only 'family' changes;
-// partner organisations see only 'partner' changes. Write family and partner
+// partner organisations see only 'partner' changes; charities see only 'charity'
+// changes. Write family, partner and charity
 // lines for them: what they can now do, never how it was built.
 //
 // Automatic: put what you build under a release dated 'next' (top of the list). scripts/release.sh
 // refuses to release code changes without one, stamps it with the release date and pushes it.
 
-export type Audience = 'team' | 'family' | 'partner';
+export type Audience = 'team' | 'family' | 'partner' | 'charity';
 
 export interface Change {
   audience: Audience;
@@ -32,6 +33,12 @@ export const CHANGELOG: Release[] = [
       { audience: 'team', text: 'Charity users now get bell notifications and emails: a gift arriving, a document reviewed or questioned, a message, approval, and lapsing documents. They never say which family.' },
       { audience: 'family', text: 'Give in person: ask to hand over a gift, visit or serve at a charity you give to. Our Giving team arranges it, and the charity learns your name only if you agree. Confirmed visits appear in your calendar.' },
       { audience: 'family', text: 'Impact reports: the charities you give to tell you what your giving achieved, in outcomes such as beds and meals, never money.' },
+      { audience: 'charity', text: 'A profile for your charity: your mission, registration, website, causes and regions. Families who give to you read it; your contact details stay with you and our Giving team.' },
+      { audience: 'charity', text: 'Due diligence is now a checklist of the documents our Giving team needs, with the date each stops counting. We remind you thirty days before a document lapses and on the day.' },
+      { audience: 'charity', text: 'Messages: one private thread with our Giving team.' },
+      { audience: 'charity', text: 'Notifications: the bell and an email tell you when a gift arrives, a document is reviewed or has a question, a message comes in, or your charity is approved. They never say which family.' },
+      { audience: 'charity', text: 'Impact reports: tell the families who give to you what their giving achieved, in outcomes such as beds and meals rather than money. Our Giving team may ask for one by a date, and we remind you three days before.' },
+      { audience: 'charity', text: 'In person: families who would like to hand over a gift, visit or serve with you. Our Giving team sends each request with the family’s agreement. Confirm a time, a place and what to do on arrival, or say you cannot host.' },
       { audience: 'team', text: 'Charities: the Giving team asks a charity for an impact report with a due date, and sends in-person requests on to the charity with a note. The charity confirms a time, place and arrival instructions, or says it cannot host. A daily job reminds charities of reports due and families of visits the next day.' },
     ],
   },
@@ -53,6 +60,8 @@ export const CHANGELOG: Release[] = [
       { audience: 'partner', text: 'Your partner portal now shows the opportunity, impact so far, a joint plan both teams can add to and tick off, the agreement in outline, and documents under both our names that you can print or save as PDF.' },
       { audience: 'family', text: 'Giving: a page for the charities you give to. See each gift and pledge as it arrives and is thanked, read the charities’ updates, and sign up for times to help in person. Each charity sees “A family giving through Entruvant” unless you choose to share your name.' },
       { audience: 'team', text: 'Charities: record gifts and pledges for your families (no amounts), and the Giving team and Operations review each charity’s due diligence documents. Charities now have their own portal: gifts received, thank-yous, updates to donors, a volunteer rota and document uploads. A charity never sees a family’s name unless the family names itself, and sees a volunteer’s name only when that person signs up.' },
+      { audience: 'charity', text: 'Your charity portal opens: gifts and pledges from families giving through Entruvant (each shown as “A family giving through Entruvant” unless the family chooses to share its name), marking gifts received and thanked, updates to donor families, a volunteer rota, and a private place to upload due diligence documents for our Giving team.' },
+      { audience: 'charity', text: 'Suggest a feature, reset your password and see what is new, all from the menu under your account.' },
       { audience: 'team', text: 'Partners (Sales and Operations edit, everyone reads): each partner’s opportunity, lead, joint plan, agreement outline and co-branded documents, with drafts the partner does not see. You are told when a partner adds to the plan.' },
     ],
   },

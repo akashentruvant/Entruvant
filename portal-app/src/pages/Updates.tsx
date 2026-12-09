@@ -5,8 +5,8 @@ import { PageHead } from '../ui/bits';
 import { fmtDate } from '../ui/hooks';
 import type { Role } from '../data/types';
 
-const MINE: Record<Role, Audience[]> = { advisor: ['family', 'partner', 'team'], family: ['family'], partner: ['partner'], charity: [] };
-const TAG: Record<Audience, string> = { family: 'Families', partner: 'Partners', team: 'Team only' };
+const MINE: Record<Role, Audience[]> = { advisor: ['family', 'partner', 'charity', 'team'], family: ['family'], partner: ['partner'], charity: ['charity'] };
+const TAG: Record<Audience, string> = { family: 'Families', partner: 'Partners', charity: 'Charities', team: 'Team only' };
 const SEEN = 'entruvant_seen_changes';
 
 /** The releases, and the changes in them, that this person should see. */
@@ -53,7 +53,7 @@ export default function Updates() {
   return (
     <>
       <PageHead label="What’s new" title="What’s new in the portal">
-        {staff ? 'Every change, newest first. Each line shows who sees it: families and partners see only the lines marked for them, written for them.'
+        {staff ? 'Every change, newest first. Each line shows who sees it: families, partners and charities see only the lines marked for them, written for them.'
           : 'Changes to the portal that affect you, newest first.'}
       </PageHead>
       {releases.length === 0 && <p className="muted">Nothing new yet.</p>}

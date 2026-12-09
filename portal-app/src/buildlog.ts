@@ -28,12 +28,23 @@ export const BUILD_TOTALS = {
   serverFunctions: 9,
   databaseChecks: 716,
   liveChecks: 21,
-  appChecks: 77,
+  appChecks: 78,
   linesOfCode: 17000,
   screens: 55,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
+  // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '00:15', ref: 'What’s new', area: 'Portal', status: 'built',
+    title: 'What’s new for charities',
+    detail: [
+      'Charity users had an empty What’s new page: the changelog had no lines written for them. Charities are now an audience of their own, with lines for the portal opening, phase 1 and phase 2.',
+      'The team sees every line, tagged Families, Partners, Charities or Team only.',
+    ],
+    proof: '1 new app check (78): every role has something to read and sees only its own lines',
+    commits: [],
+  },
   // ——— 9 December ———
   {
     date: '2026-12-09', time: '23:59', ref: 'D2 phase 2', area: 'Charities', status: 'built',

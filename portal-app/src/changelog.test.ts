@@ -31,3 +31,16 @@ describe('build log', () => {
     }
   });
 });
+
+import { visibleChanges } from './pages/Updates';
+describe('what is new, by role', () => {
+  it('every role has something to read, and sees only its own lines', () => {
+    for (const role of ['family', 'partner', 'charity'] as const) {
+      const rs = visibleChanges(role);
+      expect(rs.length).toBeGreaterThan(0);
+      for (const r of rs) for (const c of r.changes) expect(c.audience).toBe(role);
+    }
+    const all = visibleChanges('advisor').reduce((k, r) => k + r.changes.length, 0);
+    expect(all).toBe(CHANGELOG.reduce((k, r) => k + r.changes.length, 0));
+  });
+});

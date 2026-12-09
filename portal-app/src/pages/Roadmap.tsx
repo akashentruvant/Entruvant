@@ -19,7 +19,7 @@ const HORIZON: { id: Horizon; label: string; hint: string }[] = [
   { id: 'later', label: 'Later', hint: 'On the horizon' },
   { id: 'shipped', label: 'Done', hint: 'Already in the portal' },
 ];
-const AUD: Record<Audience, string> = { family: 'Families', partner: 'Partners', team: 'Team' };
+const AUD: Record<Audience, string> = { family: 'Families', partner: 'Partners', charity: 'Charities', team: 'Team' };
 
 export function StatusIcon({ s }: { s: RStatus }) {
   const c = { done: '#1E5631', in_progress: '#C8871F', planned: '#8A94A3', exploring: '#8A94A3', parked: '#B4BAC3' }[s];
