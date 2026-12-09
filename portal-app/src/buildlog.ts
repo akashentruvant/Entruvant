@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 116,
+  commits: 117,
   migrations: 42,
   serverFunctions: 10,
   databaseChecks: 722,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'New icons for In person, Due diligence and Joint plan.',
     ],
     proof: '1 new app check (79): every role has at most four places in the bar, each with its own icon; phone screenshots as Eastside Night Shelter and CEF',
-    commits: [],
+    commits: ['215bbbc'],
   },
   {
     date: '2026-12-10', time: '01:00', ref: 'Changelog email', area: 'Email', status: 'built',
