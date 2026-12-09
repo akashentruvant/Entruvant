@@ -24,7 +24,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'Build log brought up to date',
     changes: [
       { audience: 'team', text: 'Build log: the community and the admin console now show as live, with the release that put them there.' },
