@@ -191,6 +191,16 @@ describe.skipIf(!run)('live database privacy', () => {
     expect((await m2.documents(ids.fx)).map((x) => x.title)).toContain('Draft Snapshot');
   });
 
+  it('a document written for one member reaches only them and the advisor', async () => {
+    const a = await as('advA');
+    const d = await a.saveDocument({ familyId: ids.fx, title: 'For m1 only', body: 'x', kind: 'discovery', forUserId: ids.m1 });
+    await a.publishDocument(d.id);
+    expect((await (await as('m1')).documents(ids.fx)).map((x) => x.title)).toContain('For m1 only');
+    expect((await (await as('m2')).documents(ids.fx)).map((x) => x.title)).not.toContain('For m1 only');
+    expect((await a.documents(ids.fx)).map((x) => x.title)).toContain('For m1 only');
+    await expect(a.saveDocument({ familyId: ids.fx, title: 'Outsider', body: 'x', kind: 'discovery', forUserId: ids.y1 })).rejects.toThrow();
+  });
+
   it('private threads are private; family thread is shared', async () => {
     const m1 = await as('m1');
     await m1.sendMessage(ids.fx, 'to the family');
