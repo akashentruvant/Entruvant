@@ -560,8 +560,12 @@ export class MockBackend implements PortalApi {
     const c = { id: id(), taskId, authorId: u.id, body: body.trim(), at: nowIso() };
     (this.db.taskComments ??= []).push(c);
     const t = this.db.tasks.find((x) => x.id === taskId)!;
-    for (const to of new Set([t.assigneeId, t.createdBy]))
-      this.notify(to, u.id, 'comment', `${u.name} commented on: ${t.title}`, t.familyId, '/family/tasks', '/advisor/tasks');
+    // Everyone on the task, whoever set it, and the family's advisor when a family member writes (as the database does).
+    const family = !t.assigneeId && t.familyId && t.visibility !== 'team'
+      ? this.db.users.filter((x) => x.role === 'family' && x.familyId === t.familyId && x.status === 'active').map((x) => x.id) : [];
+    const adv = u.role === 'family' && t.familyId && t.visibility !== 'team' ? this.db.families.find((f) => f.id === t.familyId)?.advisorId : undefined;
+    for (const to of new Set([t.assigneeId, ...family, t.createdBy, adv]))
+      if (to && to !== u.id) this.notify(to, u.id, 'comment', `${u.name} commented on: ${t.title}`, t.familyId, '/family/tasks', '/advisor/tasks');
     this.persist();
     return { ...c, authorName: u.name };
   }
@@ -854,6 +858,7 @@ export class MockBackend implements PortalApi {
       this.db.notifications!.push({ id: id(), userId, kind, title, link, familyId: fam.id, at: ago(m), read });
     add(member.id, 'document', `${adv.name} published a document: Your Legacy Snapshot`, '/family/documents', 35);
     add(member.id, 'task', `${adv.name} gave you a task: Book your first Discovery conversation`, '/family/tasks', 180);
+    add(member.id, 'due', 'Due tomorrow: Read your Legacy Snapshot before Thursday', '/family/tasks', 60 * 3);
     add(member.id, 'message', `New message in the family thread from ${adv.name}`, '/family/messages', 60 * 26, true);
     add(adv.id, 'message', `New message in the family thread from ${member.name}`, staff, 12);
     add(adv.id, 'comment', `${member.name} commented on: Upload anything your advisor asked for`, '/advisor/tasks', 95);

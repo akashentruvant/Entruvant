@@ -22,6 +22,16 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: '2026-12-09',
+    title: 'Your say on the roadmap',
+    changes: [
+      { audience: 'family', text: 'Open anything on the roadmap that is not built yet and tell us you would use it, with a line on why if you like. Only your family and the Entruvant team see your vote.' },
+      { audience: 'family', text: 'A reminder the day before a task is due, and the day after if it is still open. Comments on tasks for the whole family now reach everyone in it.' },
+      { audience: 'team', text: 'Feature requests (in the menu, under your account): every roadmap vote, ranked by how many families asked, with who voted and why. Vote counts also show on the roadmap.' },
+      { audience: 'team', text: 'Due-date alerts each morning (day before, day after if open; the setter hears about overdue ones). A family member’s comment now reaches their advisor even on a task someone else set.' },
+    ],
+  },
+  {
+    date: '2026-12-09',
     title: 'Notifications',
     shot: { src: 'img/changes/2026-12-09-menu.webp', alt: 'The new menu: the portal’s sections in large serif type on deep navy, your account and your advisor on the right, and a photograph of a seedling held in two hands.', caption: 'The new menu, as a family sees it.' },
     changes: [

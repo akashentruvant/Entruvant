@@ -252,7 +252,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)

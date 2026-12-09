@@ -707,5 +707,48 @@ select t.eq('the team sees every vote', t.n('select * from roadmap_vote_list()')
 select t.eq('... from both families', t.n('select distinct family_id from roadmap_vote_list()'), 2);
 select t.eq('... with the reasons', t.n('select * from roadmap_vote_list() where note is not null'), 1);
 
+-- ---------- Due-date alerts and comment reach (0020)
+reset role;
+insert into tasks (family_id, assignee_id, title, due, created_by, visibility) values
+ ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a2', 'Due soon for David', '2030-01-11', '00000000-0000-0000-0000-0000000000b0', 'family'),
+ ('00000000-0000-0000-0000-00000000f001', null, 'Due soon for the whole family', '2030-01-11', '00000000-0000-0000-0000-0000000000b0', 'family'),
+ ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a1', 'Overdue for Margaret', '2030-01-09', '00000000-0000-0000-0000-0000000000b0', 'family'),
+ ('00000000-0000-0000-0000-00000000f001', null, 'Team-only, due soon', '2030-01-11', '00000000-0000-0000-0000-0000000000b1', 'team'),
+ ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a2', 'Set by Heath for David', null, '00000000-0000-0000-0000-0000000000b1', 'family');
+insert into tasks (family_id, assignee_id, title, due, created_by, done) values
+ ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a2', 'Already done', '2030-01-11', '00000000-0000-0000-0000-0000000000b0', true);
+create temp table due_run as select run_due_alerts('2030-01-10') as n;
+grant select on due_run to authenticated;
+set role authenticated;
+select t.eq('due alerts: David, the whole family (2), Margaret and the advisor who set the overdue one', (select n from due_run), 5);
+reset role;
+select t.eq('each alert goes once', run_due_alerts('2030-01-10'), 0);
+update tasks set due = '2030-01-12' where title = 'Due soon for David';
+select t.eq('a new due date allows a fresh alert', run_due_alerts('2030-01-11'), 1);
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('a family member hears of whole-family and own tasks', t.n($$select * from notifications where kind = 'due'$$), 2);
+select t.eq('... worded as due tomorrow or overdue', t.n($$select * from notifications where kind = 'due' and (title like 'Due tomorrow: %' or title like 'Overdue since yesterday: %')$$), 2);
+select t.eq('... never about team-only tasks or finished ones', t.n($$select * from notifications where title like '%Team-only%' or title like '%Already done%'$$), 0);
+select t.as_user('bob');
+select t.eq('the advisor hears when a task they set is overdue', t.n($$select * from notifications where kind = 'due' and title like 'Overdue%'$$), 1);
+select t.as_user('peter');
+select t.eq('another family hears nothing', t.n($$select * from notifications where kind = 'due'$$), 0);
+select t.raises('nobody can run the due alerts but the server', $$select run_due_alerts()$$);
+select t.raises('... nor read what was sent', 'select * from task_due_alerts');
+select t.as_user('bob');
+insert into task_comments (task_id, body) select id, 'See you Thursday' from tasks where title = 'Due soon for the whole family';
+select t.as_user('margaret');
+select t.eq('a comment on a whole-family task reaches the family', t.n($$select * from notifications where kind = 'comment' and title = 'Bob Embury commented on: Due soon for the whole family'$$), 1);
+select t.as_user('david');
+select t.eq('... every member', t.n($$select * from notifications where kind = 'comment' and title = 'Bob Embury commented on: Due soon for the whole family'$$), 1);
+insert into task_comments (task_id, body) select id, 'Done by Friday' from tasks where title = 'Set by Heath for David';
+select t.as_user('bob');
+select t.eq('a family member''s comment reaches their advisor, even on a task someone else set', t.n($$select * from notifications where title = 'David Lau commented on: Set by Heath for David'$$), 1);
+select t.as_user('heath');
+select t.eq('... and whoever set it', t.n($$select * from notifications where title = 'David Lau commented on: Set by Heath for David'$$), 1);
+select t.as_user('david');
+select t.eq('... but not the writer', t.n($$select * from notifications where title like 'David Lau commented%'$$), 0);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

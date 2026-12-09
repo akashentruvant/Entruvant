@@ -110,7 +110,7 @@ function EmailAlerts() {
   return (
     <section className="card">
       <p className="lbl">Notifications</p>
-      <p>When a task, message, comment or document is waiting for you, the bell at the top of the portal shows it. If you have not seen it within ten minutes, we also send one short email.</p>
+      <p>When a task, message, comment or document is waiting for you, or a task is due tomorrow or overdue, the bell at the top of the portal shows it. If you have not seen it within ten minutes, we also send one short email.</p>
       <p className="small muted" style={{ margin: 0 }}>For your privacy the email says only how many things are waiting, never what they are or who they are from. At most one email an hour.</p>
       {data != null && (
         <label className="todo" style={{ borderTop: 0 }}>
