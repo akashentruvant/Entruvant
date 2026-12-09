@@ -1,7 +1,8 @@
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { seed } from './seed';
+import { PLAN_EVENTS } from './events';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -77,6 +78,8 @@ export interface DB {
   featureRequests?: (FeatureRequest & { authorId: string; repliedBy?: string })[];
   roadmapVotes?: { itemId: string; userId: string; familyId: string; note?: string; at: string }[];
   community?: { posts: StoredPost[]; replies: StoredReply[]; reports: { id: string; kind: 'post' | 'reply'; targetId: string; reporterId: string; reason: string; at: string; resolved?: boolean }[] };
+  events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
+  eventReplies?: { eventId: string; userId: string; familyId: string; going: boolean; at: string }[];
   adminLog?: { at: string; actorId: string; action: string; target: string; detail?: string }[];
   outbox: OutboxEvent[];
   givingStrategies?: Omit<GivingStrategy, 'areas'>[];
@@ -950,6 +953,123 @@ export class MockBackend implements PortalApi {
   async communityOpen(): Promise<boolean> {
     this.comm();
     return this.db.communityOpen ?? true;
+  }
+
+  // ---------- Calendar (mirrors 0024: families never see planning notes, other families only as a count)
+  private cal() {
+    if (!this.db.events) {
+      const shown = new Set(['Windrider Summit', 'Redeeming Money', 'Abide Gathering', 'The Gathering', 'Journey of Generosity retreat']);
+      this.db.events = PLAN_EVENTS.map((e, i) => ({ ...e, id: `ev${i + 1}`, published: shown.has(e.title) }));
+      const at = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+      this.db.events.push(
+        { id: 'ev-dinner', kind: 'entruvant', title: 'A private dinner for Entruvant families', starts: '2027-03-11', place: 'Vancouver, a private room', dateStatus: 'confirmed',
+          summary: 'An evening for eight families walking the journey: no presentation, a good table and honest conversation. Hosted by Lawrence and Bob.', replyBy: '2027-02-15',
+          published: true, access: 'Invitation', cost: 'Hosted by Entruvant', lead: 'Lawrence', notes: 'Eight families maximum. Seat the Laus with the Okafors.' },
+        { id: 'ev-lau1', kind: 'family', title: 'Discovery session with Bob', starts: at(9), place: 'Video call', dateStatus: 'confirmed', familyId: 'f-lau',
+          summary: 'Your Full Discovery conversation, about three hours.', published: true, access: '', cost: '', lead: 'Bob', notes: '' },
+        { id: 'ev-lau2', kind: 'family', title: "Grace's graduation", starts: '2027-05-28', place: 'Toronto', dateStatus: 'confirmed', familyId: 'f-lau',
+          summary: '', published: true, access: '', cost: '', lead: '', notes: '', createdBy: 'u-margaret' },
+      );
+      const t = this.db.events.find((e) => e.title === 'The Gathering');
+      this.db.eventReplies = [
+        { eventId: 'ev-dinner', userId: 'u-david', familyId: 'f-lau', going: true, at: nowIso() },
+        ...(t ? [{ eventId: t.id, userId: 'u-peter', familyId: 'f-okafor', going: true, at: nowIso() }] : []),
+      ];
+    }
+    return { events: this.db.events, replies: this.db.eventReplies! };
+  }
+
+  private teamCan(u: User, e: { kind: string; familyId?: string }) {
+    return u.role === 'advisor' && (e.kind !== 'family' || u.teamRole === 'ops' || this.db.families.some((f) => f.id === e.familyId && f.advisorId === u.id));
+  }
+
+  async myCalendar(): Promise<CalendarEvent[]> {
+    const u = this.me();
+    if (u.role !== 'family') return [];
+    const { events, replies } = this.cal();
+    return events.filter((e) => (e.kind !== 'family' && e.published) || (e.kind === 'family' && e.familyId === u.familyId))
+      .sort((a, b) => a.starts.localeCompare(b.starts))
+      .map((e) => ({
+        id: e.id, kind: e.kind, title: e.title, starts: e.starts, ends: e.ends, place: e.place, dateStatus: e.dateStatus, summary: e.summary, replyBy: e.replyBy,
+        mine: e.createdBy === u.id,
+        familiesGoing: new Set(replies.filter((r) => r.eventId === e.id && r.going).map((r) => r.familyId)).size,
+        replies: replies.filter((r) => r.eventId === e.id && r.familyId === u.familyId)
+          .map((r) => ({ userId: r.userId, name: this.db.users.find((x) => x.id === r.userId)?.name ?? '', going: r.going })),
+      }));
+  }
+
+  async replyEvent(eventId: string, going: boolean | null) {
+    const u = this.me();
+    if (!(await this.myCalendar()).some((e) => e.id === eventId)) throw new Error('No such event.');
+    const c = this.cal();
+    this.db.eventReplies = c.replies.filter((r) => !(r.eventId === eventId && r.userId === u.id));
+    if (going !== null) this.db.eventReplies.push({ eventId, userId: u.id, familyId: u.familyId!, going, at: nowIso() });
+    this.persist();
+  }
+
+  async addFamilyEvent(title: string, starts: string, ends?: string, place = '', note = '') {
+    const u = this.me();
+    if (u.role !== 'family') throw new AccessDenied('Only family members add family dates here.');
+    this.cal().events.push({ id: id(), kind: 'family', title: title.trim(), starts, ends: ends || undefined, place: place.trim(), dateStatus: 'confirmed',
+      summary: note.trim(), familyId: u.familyId, published: true, access: '', cost: '', lead: '', notes: '', createdBy: u.id });
+    this.persist();
+  }
+
+  async deleteEvent(eventId: string) {
+    const u = this.me();
+    const c = this.cal();
+    const e = c.events.find((x) => x.id === eventId);
+    const ok = !!e && (u.role === 'advisor' ? this.teamCan(u, e) : e.kind === 'family' && e.createdBy === u.id && e.familyId === u.familyId);
+    if (!ok) throw new AccessDenied('You can remove only dates you added.');
+    this.db.events = c.events.filter((x) => x.id !== eventId);
+    this.db.eventReplies = c.replies.filter((r) => r.eventId !== eventId);
+    this.persist();
+  }
+
+  async teamEvents(): Promise<TeamEvent[]> {
+    const u = this.me();
+    if (u.role !== 'advisor') throw new AccessDenied();
+    const { events, replies } = this.cal();
+    return events.filter((e) => this.teamCan(u, e)).sort((a, b) => a.starts.localeCompare(b.starts)).map(({ createdBy: _c, ...e }) => ({
+      ...e, familyName: e.familyId ? this.db.families.find((f) => f.id === e.familyId)?.name : undefined,
+      going: replies.filter((r) => r.eventId === e.id && r.going).length, notGoing: replies.filter((r) => r.eventId === e.id && !r.going).length,
+    }));
+  }
+
+  async eventReplies(eventId: string): Promise<EventReplyRow[]> {
+    const u = this.me();
+    const { events, replies } = this.cal();
+    const e = events.find((x) => x.id === eventId);
+    if (!e || !this.teamCan(u, e)) return [];
+    return replies.filter((r) => r.eventId === eventId).map((r) => ({
+      familyName: this.db.families.find((f) => f.id === r.familyId)?.name ?? '', name: this.db.users.find((x) => x.id === r.userId)?.name ?? '', going: r.going, updatedAt: r.at,
+    })).sort((a, b) => a.familyName.localeCompare(b.familyName) || a.name.localeCompare(b.name));
+  }
+
+  async saveEvent(eid: string | null, d: EventDraft) {
+    const u = this.me();
+    if (u.role !== 'advisor') throw new AccessDenied('Only the Entruvant team edits the calendar.');
+    if (d.kind === 'family' && !this.teamCan(u, d)) throw new AccessDenied('Not a family you look after.');
+    const c = this.cal();
+    const base = { kind: d.kind, title: d.title.trim(), starts: d.starts, ends: d.ends || undefined, place: d.place ?? '', dateStatus: d.dateStatus ?? 'confirmed' as const,
+      summary: d.summary ?? '', replyBy: d.replyBy || undefined, familyId: d.kind === 'family' ? d.familyId : undefined, tier: d.tier, room: d.room,
+      access: d.access ?? '', cost: d.cost ?? '', lead: d.lead ?? '', notes: d.notes ?? '' };
+    if (!eid) c.events.push({ ...base, id: id(), published: d.kind === 'family', createdBy: u.id });
+    else {
+      const e = c.events.find((x) => x.id === eid);
+      if (!e || !this.teamCan(u, e)) throw new AccessDenied('No such event, or not one you look after.');
+      Object.assign(e, base);
+    }
+    this.persist();
+  }
+
+  async publishEvent(eid: string, on: boolean) {
+    const u = this.me();
+    if (u.role !== 'advisor') throw new AccessDenied('Only the Entruvant team publishes events.');
+    const e = this.cal().events.find((x) => x.id === eid && x.kind !== 'family');
+    if (!e) throw new Error('No such event, or it belongs to one family.');
+    e.published = on;
+    this.persist();
   }
 
   async communityFeed(): Promise<CommunityPost[]> {

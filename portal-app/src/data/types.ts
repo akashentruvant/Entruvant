@@ -510,3 +510,25 @@ export interface RoadmapVoteRow { itemId: string; userId: string; name: string; 
 export type RequestStatus = 'new' | 'considering' | 'planned' | 'done' | 'not_now';
 export interface FeatureRequest { id: string; title: string; body?: string; status: RequestStatus; roadmapItem?: string; reply?: string; repliedAt?: string; at: string }
 export interface FeatureRequestRow extends FeatureRequest { repliedByName?: string; authorId: string; authorName: string; authorRole: Role; familyId?: string; orgName: string; isTest: boolean }
+
+// ---------- Calendar (0024). Families never see the team's planning notes.
+export type EventKind = 'gathering' | 'entruvant' | 'family';
+export interface EventReply { userId: string; name: string; going: boolean }
+export interface CalendarEvent {
+  id: string; kind: EventKind; title: string; starts: string; ends?: string; place: string; dateStatus: 'confirmed' | 'estimate';
+  summary: string; replyBy?: string;
+  /** You added it (a family date you can remove). */
+  mine: boolean;
+  /** How many Entruvant families are going. Never which. */
+  familiesGoing: number;
+  /** Your own family's answers, by name. */
+  replies: EventReply[];
+}
+export interface TeamEvent {
+  id: string; kind: EventKind; title: string; starts: string; ends?: string; place: string; dateStatus: 'confirmed' | 'estimate';
+  summary: string; replyBy?: string; familyId?: string; familyName?: string; published: boolean;
+  tier?: 1 | 2 | 3; room?: 'relationship' | 'open'; access: string; cost: string; lead: string; notes: string;
+  going: number; notGoing: number;
+}
+export interface EventReplyRow { familyName: string; name: string; going: boolean; updatedAt: string }
+export type EventDraft = Partial<Omit<TeamEvent, 'id' | 'going' | 'notGoing' | 'familyName' | 'published'>> & { title: string; starts: string; kind: EventKind };

@@ -33,6 +33,7 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   DealDetail,
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
+  CalendarEvent, TeamEvent, EventReplyRow, EventDraft,
   CallDay,
 } from './types';
 
@@ -140,6 +141,18 @@ export interface PortalApi {
   /** Staff: what is waiting for approval, and reported items. */
   communityQueue(): Promise<CommunityQueueItem[]>;
   communityModerate(kind: 'post' | 'reply', id: string, decision: 'approved' | 'declined', note?: string): Promise<void>;
+
+  // Calendar: published gatherings and Entruvant events, plus the family's own dates.
+  myCalendar(): Promise<CalendarEvent[]>;
+  /** Answer for yourself; null takes the answer back. */
+  replyEvent(eventId: string, going: boolean | null): Promise<void>;
+  addFamilyEvent(title: string, starts: string, ends?: string, place?: string, note?: string): Promise<void>;
+  deleteEvent(eventId: string): Promise<void>;
+  /** Team: every event with planning notes and reply counts. */
+  teamEvents(): Promise<TeamEvent[]>;
+  eventReplies(eventId: string): Promise<EventReplyRow[]>;
+  saveEvent(id: string | null, e: EventDraft): Promise<void>;
+  publishEvent(id: string, on: boolean): Promise<void>;
 
   // Admin console (Ops lead only)
   adminFamilies(): Promise<AdminFamily[]>;

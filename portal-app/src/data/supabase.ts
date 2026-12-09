@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
-import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
@@ -254,7 +254,8 @@ export class SupabaseBackend implements PortalApi {
     const c = await this.sb.rpc('export_my_community');
     const v = await this.sb.rpc('export_my_roadmap_votes');
     const f = await this.sb.rpc('export_my_feature_requests');
-    return { ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const cal = await this.sb.rpc('export_my_calendar');
+    return { ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -716,6 +717,54 @@ export class SupabaseBackend implements PortalApi {
 
   async communityOpen(): Promise<boolean> {
     return !!check(await this.sb.rpc('community_open'));
+  }
+
+  async myCalendar(): Promise<CalendarEvent[]> {
+    return (check(await this.sb.rpc('my_calendar')) as Row[]).map((r) => ({
+      id: r.id, kind: r.kind, title: r.title, starts: r.starts, ends: r.ends ?? undefined, place: r.place, dateStatus: r.date_status,
+      summary: r.summary, replyBy: r.reply_by ?? undefined, mine: !!r.mine, familiesGoing: Number(r.families_going ?? 0),
+      replies: ((r.replies ?? []) as Row[]).map((x) => ({ userId: x.user_id, name: x.name, going: x.going })),
+    }));
+  }
+
+  async replyEvent(eventId: string, going: boolean | null) {
+    check(await this.sb.rpc('reply_event', { eid: eventId, going_: going }));
+  }
+
+  async addFamilyEvent(title: string, starts: string, ends?: string, place = '', note = '') {
+    check(await this.sb.rpc('add_family_event', { t: title, s: starts, e_: ends || null, pl: place, note }));
+  }
+
+  async deleteEvent(eventId: string) {
+    check(await this.sb.rpc('delete_event', { eid: eventId }));
+  }
+
+  async teamEvents(): Promise<TeamEvent[]> {
+    return (check(await this.sb.rpc('team_events')) as Row[]).map((r) => ({
+      id: r.id, kind: r.kind, title: r.title, starts: r.starts, ends: r.ends ?? undefined, place: r.place, dateStatus: r.date_status,
+      summary: r.summary, replyBy: r.reply_by ?? undefined, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined,
+      published: r.published, tier: r.tier ?? undefined, room: r.room ?? undefined, access: r.access, cost: r.cost, lead: r.lead, notes: r.notes,
+      going: Number(r.going), notGoing: Number(r.not_going),
+    }));
+  }
+
+  async eventReplies(eventId: string): Promise<EventReplyRow[]> {
+    return (check(await this.sb.rpc('event_reply_list', { eid: eventId })) as Row[]).map((r) => ({
+      familyName: r.family_name, name: r.name, going: r.going, updatedAt: r.updated_at,
+    }));
+  }
+
+  async saveEvent(id: string | null, e: EventDraft) {
+    const x = {
+      kind: e.kind, title: e.title, starts: e.starts, ends: e.ends ?? '', place: e.place ?? '', date_status: e.dateStatus ?? 'confirmed',
+      summary: e.summary ?? '', reply_by: e.replyBy ?? '', family_id: e.familyId ?? '', tier: e.tier ? String(e.tier) : '', room: e.room ?? '',
+      access: e.access ?? '', cost: e.cost ?? '', lead: e.lead ?? '', notes: e.notes ?? '',
+    };
+    check(await this.sb.rpc('save_event', { eid: id, x }));
+  }
+
+  async publishEvent(id: string, on: boolean) {
+    check(await this.sb.rpc('publish_event', { eid: id, on_: on }));
   }
 
   async communityFeed(): Promise<CommunityPost[]> {
