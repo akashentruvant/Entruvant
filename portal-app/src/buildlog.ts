@@ -48,7 +48,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Course builder: sections, reorder, delete, knowledge-check builder, resources, outcomes, format and sessions. Family Academy tab: work to review, the discussion with replies, progress with scores.',
     ],
     proof: 'Migration 0027; 42 database checks (465 in all); 3 app checks; browser run of both sides',
-    commits: ['pending'],
+    commits: ['ac3fa7f'],
   },
   {
     date: '2026-12-09', time: '10:16', ref: 'B24 B25', area: 'Process', status: 'live',
