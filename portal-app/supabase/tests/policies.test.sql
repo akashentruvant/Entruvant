@@ -810,5 +810,45 @@ select t.eq('but not before it reaches the Academy stage', t.n($$select * from c
 select t.as_user('bob');
 select t.eq('staff see the whole pathway', t.n($$select * from courses where program is not null$$), 21);
 
+-- Calendar and gatherings (0024)
+select t.as_user('margaret');
+select t.eq('families see no unpublished gatherings', t.n('select * from my_calendar()'), 0);
+select t.raises('families cannot read events directly', 'select * from events');
+select t.raises('families cannot publish', $$select publish_event((select id from team_events() limit 1), true)$$);
+select t.as_user('bob');
+select t.eq('the team sees the seeded plan', least(t.n($$select * from team_events() where kind = 'gathering' and notes <> ''$$), 10), 10);
+select publish_event((select id from team_events() where title = 'Windrider Summit'), true);
+select t.as_user('margaret');
+select t.eq('a published gathering reaches the family', t.n($$select * from my_calendar() where title = 'Windrider Summit'$$), 1);
+select t.raises('my_calendar never carries planning notes', $$select notes from my_calendar()$$);
+select reply_event((select id from my_calendar() where title = 'Windrider Summit'), true);
+select t.as_user('david');
+select t.eq('the family sees who of them is going', t.n($$select jsonb_array_elements(replies) from my_calendar() where title = 'Windrider Summit'$$), 1);
+select reply_event((select id from my_calendar() where title = 'Windrider Summit'), false);
+select add_family_event('David''s graduation', '2027-06-01', null, 'Toronto', '');
+reset role;
+create table t.ev as select id from events where title = 'David''s graduation';
+grant select on t.ev to authenticated;
+set role authenticated;
+select t.as_user('peter');
+select t.eq('another family sees only a count', (select families_going from my_calendar() where title = 'Windrider Summit'), 1);
+select t.eq('... and no names', t.n($$select jsonb_array_elements(replies) from my_calendar() where title = 'Windrider Summit'$$), 0);
+select t.eq('... and never another family''s own dates', t.n($$select * from my_calendar() where kind = 'family'$$), 0);
+select t.raises('nor can they remove one', $$select delete_event((select id from t.ev))$$);
+select t.as_user('margaret');
+select t.eq('the whole family sees a member''s date', t.n($$select * from my_calendar() where title = 'David''s graduation'$$), 1);
+select t.raises('only the member who added it removes it', $$select delete_event((select id from my_calendar() where title = 'David''s graduation'))$$);
+select t.as_user('heath');
+select t.eq('an advisor who does not look after the family never sees its dates', t.n($$select * from team_events() where kind = 'family'$$), 0);
+select t.raises('... nor can delete them', $$select delete_event((select id from t.ev))$$);
+select t.as_user('bob');
+select t.eq('its advisor does', t.n($$select * from team_events() where title = 'David''s graduation'$$), 1);
+select t.eq('the team sees replies by name', t.n($$select * from event_reply_list((select id from team_events() where title = 'Windrider Summit'))$$), 2);
+select t.as_user('david');
+select delete_event((select id from my_calendar() where title = 'David''s graduation'));
+select t.eq('your replies and dates are in your download', jsonb_array_length(export_my_calendar()->'replies'), 1);
+select t.as_user('margaret', 'aal1');
+select t.eq('without two-step the calendar is empty', t.n('select * from my_calendar()'), 0);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED
