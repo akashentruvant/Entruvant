@@ -148,7 +148,7 @@ function FamilyPeek({ r, onClose }: { r: Row; onClose: () => void }) {
         <Link className="lx-btn" to={tab('tasks')}>Tasks</Link>
         <Link className="lx-btn" to={tab('giving')}>Giving</Link>
       </div>
-      <StageTrack stage={f.stage} showAll />
+      <StageTrack stage={f.stage} showAll vertical />
       <dl className="rm-props">
         <dt>Members</dt>
         <dd style={{ flexDirection: 'column', alignItems: 'flex-start' }}>

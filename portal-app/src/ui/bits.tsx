@@ -24,12 +24,12 @@ export function StagePill({ stage }: { stage: Stage }) {
  * The journey. Families see what they have done, where they are and what is next;
  * later stages stay closed until they reach them. Advisors pass showAll.
  */
-export function StageTrack({ stage, showAll = false }: { stage: Stage; showAll?: boolean }) {
+export function StageTrack({ stage, showAll = false, vertical = false }: { stage: Stage; showAll?: boolean; vertical?: boolean }) {
   const at = stageIndex(stage);
   const visible = showAll ? STAGES : STAGES.slice(0, at + 2);
   const hidden = STAGES.length - visible.length;
   return (
-    <ol className="track" aria-label="Journey" style={{ gridTemplateColumns: `repeat(${visible.length + (hidden ? 1 : 0)}, minmax(0, 1fr))` }}>
+    <ol className={vertical ? 'track track-v' : 'track'} aria-label="Journey" style={vertical ? undefined : { gridTemplateColumns: `repeat(${visible.length + (hidden ? 1 : 0)}, minmax(0, 1fr))` }}>
       {visible.map((s, i) => (
         <li key={s.id} className={i < at ? 'done' : i === at ? 'now' : 'next'} aria-current={i === at ? 'step' : undefined}>
           <b>{s.name}</b>

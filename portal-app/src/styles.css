@@ -732,3 +732,11 @@ footer.foot{max-width:1200px;margin:0 auto;padding:0 28px 40px;display:flex;just
 .fr-who ul{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:12px}
 .fr-who li{display:grid;grid-template-columns:1fr auto;gap:2px 12px}.fr-who li q{grid-column:1/-1}
 @media (max-width:700px){.fr-row{grid-template-columns:32px minmax(0,1fr) 56px;gap:10px}.fr-row .fr-num:last-child{display:none}.fr-who{padding-left:12px}}
+
+/* The journey in a narrow side panel: one stage per line, full width. */
+.track.track-v{display:flex;flex-direction:column;gap:0;margin:18px 0}
+.track.track-v li{border-top:0;border-left:3px solid var(--line);padding:8px 0 10px 16px;gap:2px}
+.track.track-v li.done{border-left-color:var(--green)}
+.track.track-v li.now{border-left-color:var(--gold);background:linear-gradient(90deg,rgba(200,135,31,.08),transparent)}
+.track.track-v li.next{border-left-color:var(--gold2);border-left-style:dashed}
+.track.track-v li small{font-size:13px;line-height:1.45}
