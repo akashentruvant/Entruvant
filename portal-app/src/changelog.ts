@@ -25,6 +25,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'A daily What’s new email for the team',
+    changes: [
+      { audience: 'team', text: 'What’s new by email: on any day the portal changes, the team gets one email at the end of the day with every line released, marked with who sees it. No change that day, no email.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'Charities: profiles, impact reports and giving in person',
     changes: [

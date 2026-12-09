@@ -196,6 +196,31 @@ const PORTAL = 'https://portal.entruvant.com';
  * The same three emails as Resend templates. The sender must pass values already
  * HTML-escaped (use esc()), because Resend inserts them as they are.
  */
+// ---------- daily "What's new" for the team
+
+export interface ChangelogRelease { date: string; title: string; changes: { audience: string; text: string }[] }
+const AUD_LABEL: Record<string, string> = { family: 'Families', partner: 'Partners', charity: 'Charities', team: 'Team only' };
+const AUD_ORDER = ['family', 'partner', 'charity', 'team'];
+
+/** One email for one day's releases. Changelog text only: never a family, a person or anything they wrote. */
+export function changelogEmail(o: { day: string; releases: ChangelogRelease[]; portalUrl: string }): Email {
+  const when = new Date(o.day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const n = o.releases.reduce((k, r) => k + r.changes.length, 0);
+  const lines = (r: ChangelogRelease) => [...r.changes].sort((a, b) => AUD_ORDER.indexOf(a.audience) - AUD_ORDER.indexOf(b.audience));
+  const block = (r: ChangelogRelease) =>
+    `<p style="margin:24px 0 8px;font:400 19px/1.3 Georgia,serif;color:${NAVY}">${esc(r.title)}</p>` +
+    `<ul style="margin:0 0 8px;padding-left:18px">${lines(r).map((c) => `<li style="margin:0 0 10px;font:15px/1.5 Georgia,serif;color:${INK}"><span style="font:700 10.5px/1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:${c.audience === 'team' ? '#8E5C12' : MUTE}">${AUD_LABEL[c.audience] ?? esc(c.audience)}</span>&nbsp; ${esc(c.text)}</li>`).join('')}</ul>`;
+  const html = layout({
+    preheader: `${o.releases.length === 1 ? 'One release' : `${o.releases.length} releases`} and ${n} ${n === 1 ? 'change' : 'changes'} to the portal on ${when}.`,
+    heading: `What’s new in the portal, ${when}`,
+    paras: [`${o.releases.length === 1 ? 'One release went' : `${o.releases.length} releases went`} out today. Each line says who sees it in the portal.`],
+    after: [],
+    why: 'You receive this as a member of the Entruvant team. It is sent only on days the portal changes.',
+  }).replace('</td></tr>\n<tr><td style="padding:16px 32px 28px', `${o.releases.map(block).join('')}<p style="margin:24px 0"><a href="${o.portalUrl}/updates" style="display:inline-block;background:${GOLD};color:#071B33;font:700 15px/1 Arial,sans-serif;text-decoration:none;padding:15px 24px;border-radius:4px">Open What’s new</a></p></td></tr>\n<tr><td style="padding:16px 32px 28px`);
+  const text = [`What’s new in the portal, ${when}`, '', ...o.releases.flatMap((r) => [r.title, ...lines(r).map((c) => `- [${AUD_LABEL[c.audience] ?? c.audience}] ${c.text}`), '']), `${o.portalUrl}/updates`].join('\n');
+  return { subject: `What’s new in the portal: ${when}`, html, text };
+}
+
 export function resendTemplates(): ResendTemplateDef[] {
   return [
     {

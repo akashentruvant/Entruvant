@@ -1433,6 +1433,20 @@ select t.eq('the charity hears of the cancellation and both reminders', t.n($$se
 select t.raises('a cancelled visit cannot be confirmed again', $$select respond_visit((select id from t.cg where kind = 'visit'), true, now() + interval '2 days', '', '', '')$$);
 
 reset role;
+-- The daily changelog email (0040): closed to everyone signed in
+insert into changelog_releases (release_date, title, changes) values (current_date, 'A release', '[{"audience":"team","text":"x"}]');
+insert into changelog_recipients (email) values ('team@example.org');
+set role authenticated;
+select t.as_user('heath');
+select t.raises('staff cannot read the changelog email queue', 'select * from changelog_releases');
+select t.raises('staff cannot read the recipients', 'select * from changelog_recipients');
+select t.raises('staff cannot add a recipient', $$insert into changelog_recipients (email) values ('x@example.org')$$);
+select t.as_user('margaret');
+select t.raises('a family cannot read the queue', 'select * from changelog_releases');
+reset role;
+select t.eq('visitors and signed-in users hold no rights on either table', (select count(*)::int from information_schema.role_table_grants
+  where table_schema = 'public' and table_name in ('changelog_releases', 'changelog_recipients') and grantee in ('anon', 'authenticated')), 0);
+delete from changelog_releases; delete from changelog_recipients;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

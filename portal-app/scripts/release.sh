@@ -34,6 +34,8 @@ if [ "$PUSH" = "--push" ]; then
   git push -q origin "$SHA:portal"
   git push -q origin HEAD
   echo "release: pushed $SHA to portal. Cloudflare is building it."
+  # The team's daily What's new email (migration 0040) sends what is recorded here; a failure never blocks a release.
+  python3 scripts/record-release.py "$(TZ=Europe/London date +%F)" || echo "release: could not record the release for the daily email; run scripts/record-release.py." >&2
 else
   echo "release: ready. Nothing pushed; run with --push to publish."
 fi

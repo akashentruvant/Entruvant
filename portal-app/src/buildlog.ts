@@ -24,9 +24,9 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 114,
-  migrations: 40,
-  serverFunctions: 9,
-  databaseChecks: 716,
+  migrations: 41,
+  serverFunctions: 10,
+  databaseChecks: 721,
   liveChecks: 21,
   appChecks: 78,
   linesOfCode: 17000,
@@ -35,6 +35,16 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '01:00', ref: 'Changelog email', area: 'Email', status: 'built',
+    title: 'A daily What’s new email to the team',
+    detail: [
+      'Migration 0040: release.sh records each release on live as it goes out. At 23:55 UTC a scheduled job asks the new changelog-email function to send everything not yet emailed, as one email, to the addresses on the list. No release that day, no email.',
+      'The two tables are closed to everyone signed in to the portal. The email holds only changelog text, never a family or anything a person wrote.',
+    ],
+    proof: '5 new database checks (721 in all); email previewed in a browser',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '00:15', ref: 'What’s new', area: 'Charities', status: 'built',
     title: 'What’s new for charities',
