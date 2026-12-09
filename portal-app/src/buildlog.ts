@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 110,
+  commits: 111,
   migrations: 38,
   serverFunctions: 9,
   databaseChecks: 649,
@@ -45,7 +45,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Due diligence documents go to a private storage folder per charity. Only the charity and the Giving team or Operations can open them, and the Giving team is told when something arrives.',
     ],
     proof: '44 new database checks (649 in all); 4 new app checks (72); browser run as Eastside Night Shelter, Margaret and Lawrence',
-    commits: [],
+    commits: ['5b4766c'],
   },
   {
     date: '2026-12-09', time: '20:40', ref: 'D1 B1.7', area: 'Partners', status: 'built',
