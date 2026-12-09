@@ -676,3 +676,46 @@ describe('insights', () => {
     }
   });
 });
+
+describe('partner portal', () => {
+  it('a partner reads its own workspace and published documents; staff read any; Sales and Ops edit', async () => {
+    await as('cef@partners.entruvant.com');
+    const w = await api.partnerWorkspace();
+    expect(w.partnerName).toBe('CEF');
+    expect(w.agreement.length).toBeGreaterThan(0);
+    await expect(api.partnerWorkspace('p-other')).rejects.toThrow();
+    await expect(api.savePartnerWorkspace('p-cef', 'x', [], null)).rejects.toThrow();
+    await expect(api.savePartnerDoc(null, 'p-cef', 'Mine', 'other', '', true)).rejects.toThrow();
+    const n = (await api.partnerDocs()).length;
+    await as('heath@entruvant.com');
+    await api.savePartnerDoc(null, 'p-cef', 'Draft report', 'report', 'Not yet', false);
+    expect((await api.partnerDocs('p-cef')).length).toBe(n + 1);
+    await as('cef@partners.entruvant.com');
+    expect((await api.partnerDocs()).length).toBe(n);
+    await as('bob@entruvant.com');
+    await expect(api.savePartnerWorkspace('p-cef', 'x', [], null)).rejects.toThrow();
+    expect((await api.partnerWorkspace('p-cef')).partnerName).toBe('CEF');
+    await as('margaret@lau.family');
+    await expect(api.partnerWorkspace('p-cef')).rejects.toThrow();
+    await expect(api.partnerImpact('p-cef')).rejects.toThrow();
+  });
+  it('the joint plan: the partner adds and ticks; changes only its own; Sales is told', async () => {
+    await as('cef@partners.entruvant.com');
+    const mine = await api.savePartnerPlanItem(null, null, 'Book the venue', 'partner', null);
+    const theirs = (await api.partnerPlan()).find((i) => !i.mine)!;
+    await api.setPartnerPlanDone(theirs.id, true);
+    await expect(api.deletePartnerPlanItem(theirs.id)).rejects.toThrow();
+    await api.deletePartnerPlanItem(mine);
+    await api.savePartnerPlanItem(null, null, 'Send the member list', 'partner', null);
+    await as('heath@entruvant.com');
+    expect((await api.notifications()).some((x) => x.title === 'CEF added to the joint plan')).toBe(true);
+  });
+  it('impact: totals hidden from the partner until three families, never from staff', async () => {
+    await as('cef@partners.entruvant.com');
+    const i = await api.partnerImpact();
+    expect(i.families).toBe(2);
+    expect([i.members, i.lessons, i.badges]).toEqual([null, null, null]);
+    await as('heath@entruvant.com');
+    expect((await api.partnerImpact('p-cef')).members).not.toBeNull();
+  });
+});

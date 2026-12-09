@@ -4,6 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
+import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
@@ -73,6 +74,9 @@ export interface DB {
   travel?: TravelRequest[];
   specialists?: Specialist[];
   insightMarks?: (InsightMark & { userId: string })[];
+  partnerWorkspaces?: Omit<PartnerWorkspace, 'partnerName' | 'leadName'>[];
+  partnerPlan?: (Omit<PartnerPlanItem, 'createdByName' | 'mine'> & { partnerId: string; createdBy: string })[];
+  partnerDocs?: PartnerDoc[];
   featuredInsight?: string;
   specialistRequests?: Omit<SpecialistRequest, 'specialistName' | 'area' | 'familyName' | 'userName'>[];
   docVersions?: DocVersion[];
@@ -617,6 +621,181 @@ export class MockBackend implements PortalApi {
     if (status === 'introduced' || status === 'declined')
       this.notify(r.userId, u.id, 'request', status === 'introduced' ? 'Your introduction has been made' : 'An update on your introduction', r.familyId, '/family/specialists', '/advisor/specialists');
     this.persist();
+  }
+
+  private partnerEditor(u: User) { return u.role === 'advisor' && u.status === 'active' && (u.teamRole === 'ops' || u.teamRole === 'sales'); }
+
+  /** Which partnership the caller may read: their own as a partner, any as staff. */
+  private partnerScope(pid?: string | null): string {
+    const u = this.me();
+    if (u.role === 'partner' && u.status === 'active' && u.partnerId) {
+      if (pid && pid !== u.partnerId) throw new AccessDenied('Not your partnership.');
+      return u.partnerId;
+    }
+    if (u.role === 'advisor' && u.status === 'active' && pid && this.db.partners.some((p) => p.id === pid)) return pid;
+    throw new AccessDenied('Not available.');
+  }
+
+  private partnerSeed() {
+    if (!this.db.partnerWorkspaces) {
+      this.db.partnerWorkspaces = [{
+        partnerId: 'p-cef', leadId: 'u-heath', updatedAt: nowIso(),
+        opportunity: 'CEF members lead companies and families, and many face a transition they have not planned for. Together we offer them a faith-led path to prepare the next generation: a Legacy Snapshot for any member who asks, and a cohort that walks the Entruvant Journey together.',
+        agreement: [
+          { heading: 'Purpose', text: 'To bring the Entruvant Journey to CEF members and their families.' },
+          { heading: 'Term', text: 'Twelve months from signing, reviewed together at six months.' },
+          { heading: 'What CEF does', text: 'Introduces the cohort to members, hosts one gathering, and names a contact.' },
+          { heading: 'What Entruvant does', text: 'Runs the cohort, reports progress to CEF as counts only, and never shares what a family says.' },
+          { heading: 'Confidentiality', text: 'CEF sees which families it introduced and their stage. Nothing a family writes, answers or uploads is shared.' },
+        ],
+      }];
+      this.db.partnerPlan = [
+        { id: 'pp1', partnerId: 'p-cef', title: 'Announce the Spring cohort to members', owner: 'partner', due: '2027-01-20', createdBy: 'u-heath', createdAt: nowIso() },
+        { id: 'pp2', partnerId: 'p-cef', title: 'Send the co-branded invitation', owner: 'entruvant', due: '2027-01-15', doneAt: nowIso(), createdBy: 'u-heath', createdAt: nowIso() },
+        { id: 'pp3', partnerId: 'p-cef', title: 'Confirm the venue for the cohort gathering', owner: 'partner', due: '2027-02-10', createdBy: 'u-heath', createdAt: nowIso() },
+      ];
+      this.db.partnerDocs = [{
+        id: 'pd1', partnerId: 'p-cef', title: 'An invitation to the Family Legacy Cohort', kind: 'invitation', published: true, createdAt: nowIso(), updatedAt: nowIso(),
+        body: 'Dear members,\n\nEvery family will hand over what it has built. Not every family is ready to receive it.\n\nThis spring, CEF and Entruvant invite you and your family to walk the Entruvant Journey together, as a cohort of up to forty families.\n\nIt begins with a Legacy Snapshot: fifteen questions, about one hour, complimentary.\n\nWith every blessing,\nCEF and Entruvant',
+      }];
+    }
+  }
+
+  async partnerWorkspace(pid?: string): Promise<PartnerWorkspace> {
+    const p = this.partnerScope(pid);
+    this.partnerSeed();
+    const w = this.db.partnerWorkspaces!.find((x) => x.partnerId === p);
+    return clone({ partnerId: p, partnerName: this.db.partners.find((x) => x.id === p)!.name, opportunity: w?.opportunity ?? '', agreement: w?.agreement ?? [],
+      leadId: w?.leadId, leadName: w?.leadId ? this.db.users.find((x) => x.id === w.leadId)?.name : undefined, updatedAt: w?.updatedAt });
+  }
+
+  async savePartnerWorkspace(pid: string, opportunity: string, agreement: PartnerWorkspace['agreement'], leadId: string | null) {
+    if (!this.partnerEditor(this.me())) throw new AccessDenied('Sales and Operations edit partnerships.');
+    if (!this.db.partners.some((p) => p.id === pid)) throw new Error('No such partner.');
+    if (agreement.length > 12 || agreement.some((a) => !a.heading.trim() || a.heading.length > 120 || a.text.length > 1500)) throw new Error('Each part of the agreement outline needs a heading (and at most 1,500 characters of text).');
+    if (leadId && !this.db.users.some((x) => x.id === leadId && x.role === 'advisor' && x.status === 'active')) throw new Error('The lead must be on the team.');
+    this.partnerSeed();
+    const all = this.db.partnerWorkspaces!;
+    const row = { partnerId: pid, opportunity, agreement, leadId: leadId ?? undefined, updatedAt: nowIso() };
+    const i = all.findIndex((x) => x.partnerId === pid);
+    if (i >= 0) all[i] = row; else all.push(row);
+    this.persist();
+  }
+
+  async partnerPlan(pid?: string): Promise<PartnerPlanItem[]> {
+    const p = this.partnerScope(pid);
+    this.partnerSeed();
+    const me = this.me();
+    return clone(this.db.partnerPlan!.filter((x) => x.partnerId === p)
+      .map(({ partnerId: _, createdBy, ...x }) => ({ ...x, createdByName: this.db.users.find((u) => u.id === createdBy)?.name ?? 'Entruvant', mine: createdBy === me.id }))
+      .sort((a, b) => Number(!!a.doneAt) - Number(!!b.doneAt) || (a.due ?? '9999').localeCompare(b.due ?? '9999')));
+  }
+
+  async savePartnerPlanItem(itemId: string | null, pid: string | null, title: string, owner: PartnerPlanItem['owner'], due: string | null): Promise<string> {
+    const u = this.me();
+    this.partnerSeed();
+    const all = this.db.partnerPlan!;
+    if (!title.trim()) throw new Error('Give the item a title.');
+    if (!itemId) {
+      const p = this.partnerScope(pid);
+      if (u.role !== 'partner' && !this.partnerEditor(u)) throw new AccessDenied('Sales and Operations edit partnerships.');
+      const row = { id: id(), partnerId: p, title: title.trim(), owner, due: due || undefined, createdBy: u.id, createdAt: nowIso() };
+      all.push(row);
+      if (u.role === 'partner') {
+        const lead = this.db.partnerWorkspaces!.find((w) => w.partnerId === p)?.leadId ?? this.db.users.find((x) => x.teamRole === 'sales')?.id;
+        this.notify(lead, u.id, 'task', `${this.db.partners.find((x) => x.id === p)!.name} added to the joint plan`, undefined, '/partner/plan', `/advisor/partners/${p}`);
+      }
+      this.persist();
+      return row.id;
+    }
+    const r = all.find((x) => x.id === itemId);
+    if (!r) throw new Error('No such item.');
+    this.partnerScope(r.partnerId);
+    if (!(this.partnerEditor(u) || (u.role === 'partner' && r.createdBy === u.id))) throw new AccessDenied('You can change only the items you added.');
+    Object.assign(r, { title: title.trim(), owner, due: due || undefined });
+    this.persist();
+    return r.id;
+  }
+
+  async setPartnerPlanDone(itemId: string, done: boolean) {
+    const u = this.me();
+    this.partnerSeed();
+    const r = this.db.partnerPlan!.find((x) => x.id === itemId);
+    if (!r) throw new Error('No such item.');
+    this.partnerScope(r.partnerId);
+    if (u.role !== 'partner' && !this.partnerEditor(u)) throw new AccessDenied('Sales and Operations edit partnerships.');
+    r.doneAt = done ? (r.doneAt ?? nowIso()) : undefined;
+    this.persist();
+  }
+
+  async deletePartnerPlanItem(itemId: string) {
+    const u = this.me();
+    this.partnerSeed();
+    const r = this.db.partnerPlan!.find((x) => x.id === itemId);
+    if (!r) throw new Error('No such item.');
+    this.partnerScope(r.partnerId);
+    if (!(this.partnerEditor(u) || (u.role === 'partner' && r.createdBy === u.id))) throw new AccessDenied('You can remove only the items you added.');
+    this.db.partnerPlan = this.db.partnerPlan!.filter((x) => x.id !== itemId);
+    this.persist();
+  }
+
+  async partnerImpact(pid?: string): Promise<PartnerImpact> {
+    const p = this.partnerScope(pid);
+    const fams = this.db.families.filter((f) => f.partnerId === p);
+    const ids = new Set(fams.map((f) => f.id));
+    const open = this.me().role === 'advisor' || fams.length >= 3;
+    const inStage: PartnerImpact['inStage'] = {};
+    for (const f of fams) inStage[f.stage] = (inStage[f.stage] ?? 0) + 1;
+    return {
+      introductions: this.db.introductions.filter((i) => i.partnerId === p).length, families: fams.length, inStage,
+      members: open ? this.db.users.filter((x) => x.role === 'family' && x.status === 'active' && x.familyId && ids.has(x.familyId)).length : null,
+      lessons: open ? this.db.progress.filter((x) => ids.has(x.familyId)).length : null,
+      badges: open ? (this.db.badges ?? []).filter((x) => ids.has(x.familyId)).length : null,
+    };
+  }
+
+  async partnerDocs(pid?: string): Promise<PartnerDoc[]> {
+    const p = this.partnerScope(pid);
+    this.partnerSeed();
+    const staff = this.me().role === 'advisor';
+    return clone(this.db.partnerDocs!.filter((d) => d.partnerId === p && (d.published || staff)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+  }
+
+  async savePartnerDoc(docId: string | null, pid: string, title: string, kind: PartnerDocKind, body: string, published: boolean): Promise<string> {
+    if (!this.partnerEditor(this.me())) throw new AccessDenied('Sales and Operations write partner documents.');
+    if (!title.trim()) throw new Error('Give the document a title.');
+    this.partnerSeed();
+    const all = this.db.partnerDocs!;
+    if (!docId) {
+      if (!this.db.partners.some((p) => p.id === pid)) throw new Error('No such partner.');
+      const d: PartnerDoc = { id: id(), partnerId: pid, title: title.trim(), kind, body, published, createdAt: nowIso(), updatedAt: nowIso() };
+      all.push(d);
+      this.persist();
+      return d.id;
+    }
+    const d = all.find((x) => x.id === docId);
+    if (!d) throw new Error('No such document.');
+    Object.assign(d, { title: title.trim(), kind, body, published, updatedAt: nowIso() });
+    this.persist();
+    return d.id;
+  }
+
+  async deletePartnerDoc(docId: string) {
+    if (!this.partnerEditor(this.me())) throw new AccessDenied('Sales and Operations write partner documents.');
+    this.partnerSeed();
+    this.db.partnerDocs = this.db.partnerDocs!.filter((d) => d.id !== docId);
+    this.persist();
+  }
+
+  async staffPartners(): Promise<StaffPartner[]> {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.status !== 'active') throw new AccessDenied('For the team.');
+    this.partnerSeed();
+    return this.db.partners.map((p) => {
+      const lead = this.db.partnerWorkspaces!.find((w) => w.partnerId === p.id)?.leadId;
+      return { id: p.id, name: p.name, families: this.db.families.filter((f) => f.partnerId === p.id).length,
+        openItems: this.db.partnerPlan!.filter((x) => x.partnerId === p.id && !x.doneAt).length, leadName: lead ? this.db.users.find((x) => x.id === lead)?.name : undefined };
+    }).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   private insightUser(): User {

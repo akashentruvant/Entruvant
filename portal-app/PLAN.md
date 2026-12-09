@@ -78,7 +78,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B1.4 | Task panel: notes, priority, due date, owner, checklist, comments | **Done 8 Dec** |
 | B1.5 | Advisor board per family, with priority and owner on new tasks | **Done 8 Dec** |
 | B1.6 | Advisor tasks across all families (overdue / this week / open) | **Done 8 Dec** |
-| B1.7 | Partner joint-plan tasks | With D1 (partner portal) |
+| B1.7 | Partner joint-plan tasks | Built 9 Dec with D1 (migration 0036) |
 | B1.8 | Email alerts on new comments and due dates | **Built 9 Dec** (migration 0020, 15 database checks, 351 in all): every morning at 07:41 UTC, a bell notification the day before a task is due and the day after it was due if not done, to whoever the task is for (the whole family for whole-family tasks; the setter too when overdue); once per due date. Comments now reach the whole family on whole-family tasks and the family's advisor when a family member writes. Emails follow B6: only how many things are waiting. Team-only tasks never reach a family | Live 9 Dec (migration 0020 applied) |
 
 ### B2 Giving, broken down
@@ -143,7 +143,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 
 | # | Module |
 |---|---|
-| D1 | Partner portal: opportunity, cohorts, joint plan, impact, agreement outline, co-branded documents. 19–30 Jan |
+| D1 | Partner portal: opportunity, cohorts, joint plan, impact, agreement outline, co-branded documents. 19–30 Jan | **Built 9 Dec** (migration 0036, 32 database checks): partner pages Overview (opportunity, impact), Joint plan, Documents (co-branded, print to PDF), Agreement; staff /advisor/partners. Documents are written in the portal, not uploaded files. Partners are not sent notifications or emails yet. Not yet live |
 | D2 | Charity portal: gifts and pledges, volunteer rota, due diligence documents, updates to donors; families choose whether to be named. February |
 | D3 | Community: moderated forum, family-only posts, anonymous posting, reports, team approval queue. Database 0018 and pages built 9 Dec. Starts closed to families; opening it needs a moderation policy and a named person checking the queue daily. Released 9 Dec (0018 live) | Live, closed to families |
 | D4 | Insights: entruvant.com articles inside the portal, a featured piece, "Recommended for you" matched to the family's stage (for example "For Cornerstone this weekend"), read and saved counts, saved for later. Design set by the website demonstration (9 Dec). March, or earlier if the votes say so | **Built 9 Dec** (migration 0035, 13 database checks): articles imported from the website by scripts/import-insights.py; featured (Ops picks), recommended by stage, saved for later; staff see read and saved counts, never names. Not yet live |

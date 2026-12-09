@@ -48,6 +48,8 @@ import TravelRequests from './pages/advisor/Travel';
 import FamilySpecialists from './pages/family/Specialists';
 import SpecialistsConsole from './pages/advisor/Specialists';
 import Insights, { InsightArticle } from './pages/Insights';
+import { PartnerPlan, PartnerAgreement, PartnerDocuments, PartnerDocument } from './pages/partner/Workspace';
+import { PartnersList, PartnerConsole } from './pages/advisor/Partners';
 
 export const HOME: Record<Role, string> = { family: '/family', advisor: '/advisor', partner: '/partner', charity: '/charity' };
 
@@ -131,6 +133,8 @@ export default function App() {
         <Route path="build-log" element={<BuildLog />} />
         <Route path="travel" element={<TravelRequests />} />
         <Route path="specialists" element={<SpecialistsConsole />} />
+        <Route path="partners" element={<PartnersList />} />
+        <Route path="partners/:id" element={<PartnerConsole />} />
         <Route path="insights" element={<Insights />} />
         <Route path="insights/:slug" element={<InsightArticle />} />
         <Route path="hubspot" element={<HubSpot />} />
@@ -139,6 +143,10 @@ export default function App() {
       <Route path="/partner" element={<Guard role="partner" />}>
         <Route index element={<PartnerOverview />} />
         <Route path="introductions" element={<PartnerIntros />} />
+        <Route path="plan" element={<PartnerPlan />} />
+        <Route path="agreement" element={<PartnerAgreement />} />
+        <Route path="documents" element={<PartnerDocuments />} />
+        <Route path="documents/:id" element={<PartnerDocument />} />
       </Route>
       <Route path="/charity" element={<Guard role="charity" />}>
         <Route index element={<CharityOverview />} />

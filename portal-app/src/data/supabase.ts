@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
+import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
@@ -483,6 +484,55 @@ export class SupabaseBackend implements PortalApi {
 
   async setSpecialistRequest(id: string, status: SpecialistRequestStatus, note: string) {
     check(await this.sb.rpc('set_specialist_request', { req: id, status_: status, note_: note }));
+  }
+
+  async partnerWorkspace(pid?: string): Promise<PartnerWorkspace> {
+    const [r] = check(await this.sb.rpc('partner_workspace', { pid: pid ?? null })) as Row[];
+    if (!r) throw new Error('Not available.');
+    return { partnerId: r.partner_id, partnerName: r.partner_name, opportunity: r.opportunity, agreement: r.agreement ?? [], leadId: r.lead_id ?? undefined, leadName: r.lead_name ?? undefined, updatedAt: r.updated_at ?? undefined };
+  }
+
+  async savePartnerWorkspace(pid: string, opportunity: string, agreement: PartnerWorkspace['agreement'], leadId: string | null) {
+    check(await this.sb.rpc('save_partner_workspace', { pid, opportunity_: opportunity, agreement_: agreement, lead_: leadId }));
+  }
+
+  async partnerPlan(pid?: string): Promise<PartnerPlanItem[]> {
+    return (check(await this.sb.rpc('partner_plan', { pid: pid ?? null })) as Row[]).map((r) => ({
+      id: r.id, title: r.title, owner: r.owner, due: r.due ?? undefined, doneAt: r.done_at ?? undefined, createdByName: r.created_by_name, createdAt: r.created_at, mine: !!r.mine }));
+  }
+
+  async savePartnerPlanItem(id: string | null, pid: string | null, title: string, owner: PartnerPlanItem['owner'], due: string | null): Promise<string> {
+    return check(await this.sb.rpc('save_partner_plan_item', { item: id, pid, title_: title, owner_: owner, due_: due || null })) as string;
+  }
+
+  async setPartnerPlanDone(id: string, done: boolean) {
+    check(await this.sb.rpc('set_partner_plan_done', { item: id, done_: done }));
+  }
+
+  async deletePartnerPlanItem(id: string) {
+    check(await this.sb.rpc('delete_partner_plan_item', { item: id }));
+  }
+
+  async partnerImpact(pid?: string): Promise<PartnerImpact> {
+    const [r] = check(await this.sb.rpc('partner_impact', { pid: pid ?? null })) as Row[];
+    return { introductions: r.introductions, families: r.families, members: r.members, inStage: r.in_stage ?? {}, lessons: r.lessons, badges: r.badges };
+  }
+
+  async partnerDocs(pid?: string): Promise<PartnerDoc[]> {
+    return (check(await this.sb.rpc('partner_docs_list', { pid: pid ?? null })) as Row[]).map((r) => ({
+      id: r.id, partnerId: r.partner_id, title: r.title, kind: r.kind, body: r.body, published: r.published, createdAt: r.created_at, updatedAt: r.updated_at }));
+  }
+
+  async savePartnerDoc(id: string | null, pid: string, title: string, kind: PartnerDocKind, body: string, published: boolean): Promise<string> {
+    return check(await this.sb.rpc('save_partner_doc', { doc: id, pid, title_: title, kind_: kind, body_: body, published_: published })) as string;
+  }
+
+  async deletePartnerDoc(id: string) {
+    check(await this.sb.rpc('delete_partner_doc', { doc: id }));
+  }
+
+  async staffPartners(): Promise<StaffPartner[]> {
+    return (check(await this.sb.rpc('staff_partners')) as Row[]).map((r) => ({ id: r.id, name: r.name, families: r.families, openItems: r.open_items, leadName: r.lead_name === 'Entruvant' ? undefined : r.lead_name }));
   }
 
   async insightMarks(): Promise<InsightMark[]> {

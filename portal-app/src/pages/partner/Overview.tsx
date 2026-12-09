@@ -3,6 +3,7 @@ import { api } from '../../data';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead, StagePill } from '../../ui/bits';
 import { Chart, ShareBar, Status } from '../../ui/motion';
+import { PartnerOpportunity } from './Workspace';
 
 export default function PartnerOverview() {
   const { data, error } = useLoad(async () => ({ cohorts: await api.cohortSummaries(), families: await api.partnerFamilies() }), []);
@@ -12,6 +13,7 @@ export default function PartnerOverview() {
       <PageHead label="Partner portal" title="The partnership at a glance">
         You see totals and where each family is. What families say stays between them and Entruvant.
       </PageHead>
+      <PartnerOpportunity />
       {data.cohorts.map(({ cohort, registered, snapshotsComplete, inDiscovery }) => (
         <section key={cohort.id} className="card">
           <div className="between">

@@ -1184,6 +1184,59 @@ select t.raises('a partner keeps no reading marks', $$select mark_insight('prepa
 select t.as_user('margaret', 'aal1');
 select t.eq('without two-step, no marks', t.n('select * from my_insights()'), 0);
 
+-- Partner portal (0036): workspace, joint plan, impact, co-branded documents
+reset role;
+update profiles set team_role = 'sales' where email = 'heath@entruvant.com';
+insert into partners (id, name) values ('00000000-0000-0000-0000-00000000aa02', 'Other Forum');
+create table t.pp (id uuid, kind text);
+grant select, insert on t.pp to authenticated;
+set role authenticated;
+select t.raises('partner tables are closed to direct reads', 'select * from partner_workspaces');
+select t.raises('... plan items too', 'select * from partner_plan_items');
+select t.raises('... and documents', 'select * from partner_docs');
+select t.as_user('bob');
+select t.raises('delivery cannot edit a partnership', $$select save_partner_workspace('00000000-0000-0000-0000-00000000aa01', 'x', '[]', null)$$);
+select t.eq('... but can read it', t.n($$select * from partner_workspace('00000000-0000-0000-0000-00000000aa01')$$), 1);
+select t.as_user('heath');
+select save_partner_workspace('00000000-0000-0000-0000-00000000aa01', 'Bring the Journey to CEF members.', '[{"heading": "Term", "text": "Twelve months"}, {"heading": "Referrals", "text": "No fee either way"}]', '00000000-0000-0000-0000-0000000000b1');
+select t.raises('an agreement part needs a heading', $$select save_partner_workspace('00000000-0000-0000-0000-00000000aa01', 'x', '[{"text": "no heading"}]', null)$$);
+select t.raises('the lead must be on the team', $$select save_partner_workspace('00000000-0000-0000-0000-00000000aa01', 'x', '[]', '00000000-0000-0000-0000-0000000000a1')$$);
+insert into t.pp select save_partner_plan_item(null, '00000000-0000-0000-0000-00000000aa01', 'Announce the cohort to members', 'partner', '2027-01-20'), 'heath';
+insert into t.pp select save_partner_doc(null, '00000000-0000-0000-0000-00000000aa01', 'Invitation to the cohort', 'invitation', 'Dear members', true), 'pub';
+insert into t.pp select save_partner_doc(null, '00000000-0000-0000-0000-00000000aa01', 'Draft report', 'report', 'Not yet', false), 'draft';
+select t.raises('an unknown document kind is refused', $$select save_partner_doc(null, '00000000-0000-0000-0000-00000000aa01', 'X', 'secret', '', true)$$);
+select t.as_user('cef');
+select t.eq('the partner reads its workspace', t.n($$select * from partner_workspace(null) where opportunity like 'Bring the Journey%' and lead_name = 'Heath Stone'$$), 1);
+select t.eq('... with the agreement outline', (select jsonb_array_length(agreement) from partner_workspace(null)), 2);
+select t.raises('... but not another partner''s', $$select * from partner_workspace('00000000-0000-0000-0000-00000000aa02')$$);
+select t.eq('the partner sees published documents only', t.n('select * from partner_docs_list(null)'), 1);
+select t.raises('... and cannot write them', $$select save_partner_doc(null, null, 'Mine', 'other', '', true)$$);
+select t.raises('... nor edit the workspace', $$select save_partner_workspace('00000000-0000-0000-0000-00000000aa01', 'x', '[]', null)$$);
+select t.eq('the partner sees the joint plan', t.n('select * from partner_plan(null)'), 1);
+insert into t.pp select save_partner_plan_item(null, null, 'Book the venue', 'partner', null), 'cef';
+select t.eq('... and adds to it', t.n('select * from partner_plan(null)'), 2);
+select set_partner_plan_done((select id from t.pp where kind = 'heath'), true);
+select t.eq('... and ticks either side''s items', t.n('select * from partner_plan(null) where done_at is not null'), 1);
+select t.raises('... but changes only the items it added', $$select save_partner_plan_item((select id from t.pp where kind = 'heath'), null, 'Changed', 'entruvant', null)$$);
+select t.raises('... and removes only its own', $$select delete_partner_plan_item((select id from t.pp where kind = 'heath'))$$);
+select delete_partner_plan_item((select id from t.pp where kind = 'cef'));
+select t.eq('... which it can', t.n('select * from partner_plan(null)'), 1);
+select t.eq('impact counts the families it introduced', (select families from partner_impact(null)), 2);
+select t.eq('... with two families, member, lesson and badge totals stay hidden', t.n('select * from partner_impact(null) where members is null and lessons is null and badges is null'), 1);
+select t.eq('... and stages are counted', ((select in_stage from partner_impact(null)) = '{"discovery": 1, "snapshot": 1}'::jsonb)::int, 1);
+select t.raises('... never another partner''s', $$select * from partner_impact('00000000-0000-0000-0000-00000000aa02')$$);
+select t.as_user('heath');
+select t.eq('Sales was told the partner added to the plan', t.n($$select * from notifications where title = 'CEF added to the joint plan'$$), 1);
+select t.eq('staff see the totals', t.n('select * from partner_impact(''00000000-0000-0000-0000-00000000aa01'') where members is not null'), 1);
+select t.eq('staff list every partnership', t.n('select * from staff_partners()'), 2);
+select t.eq('staff see drafts too', t.n($$select * from partner_docs_list('00000000-0000-0000-0000-00000000aa01')$$), 2);
+select t.as_user('margaret');
+select t.raises('a family member reads no partnership', $$select * from partner_workspace('00000000-0000-0000-0000-00000000aa01')$$);
+select t.raises('... nor its impact', $$select * from partner_impact('00000000-0000-0000-0000-00000000aa01')$$);
+select t.raises('... nor the list of partnerships', 'select * from staff_partners()');
+select t.as_user('eastside');
+select t.raises('a charity reads no partnership', $$select * from partner_plan('00000000-0000-0000-0000-00000000aa01')$$);
+
 reset role;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',

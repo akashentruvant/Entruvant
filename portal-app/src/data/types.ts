@@ -326,6 +326,56 @@ export interface PartnerFamilyView {
   since: string;
 }
 
+/** D1: what a partner and Entruvant share. */
+export interface PartnerWorkspace {
+  partnerId: string;
+  partnerName: string;
+  /** Why the partnership exists and what it offers the partner's community. */
+  opportunity: string;
+  /** The main terms in plain words. The signed agreement is kept outside the portal. */
+  agreement: { heading: string; text: string }[];
+  leadId?: string;
+  leadName?: string;
+  updatedAt?: string;
+}
+
+export interface PartnerPlanItem {
+  id: string;
+  title: string;
+  owner: 'partner' | 'entruvant';
+  due?: string;
+  doneAt?: string;
+  createdByName: string;
+  createdAt: string;
+  /** Added by the person looking. */
+  mine: boolean;
+}
+
+/** Counts only. Members, lessons and badges are hidden from a partner until three or more families are in. */
+export interface PartnerImpact {
+  introductions: number;
+  families: number;
+  members: number | null;
+  inStage: Partial<Record<Stage, number>>;
+  lessons: number | null;
+  badges: number | null;
+}
+
+export type PartnerDocKind = 'overview' | 'invitation' | 'report' | 'agreement' | 'other';
+
+export interface PartnerDoc {
+  id: string;
+  partnerId: string;
+  title: string;
+  kind: PartnerDocKind;
+  body: string;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StaffPartner { id: string; name: string; families: number; openItems: number; leadName?: string }
+
 export interface Session {
   user: User;
   /** Signed in with a password, but a code is still needed ('two-step') or must first be set up ('two-step-setup'). */

@@ -16,7 +16,7 @@ import type { Role } from '../data/types';
 const NAV: Record<Role, [string, string][]> = {
   family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
   advisor: [['/advisor', 'Today'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
-  partner: [['/partner', 'Overview'], ['/partner/introductions', 'Introductions']],
+  partner: [['/partner', 'Overview'], ['/partner/plan', 'Joint plan'], ['/partner/introductions', 'Introductions'], ['/partner/documents', 'Documents'], ['/partner/agreement', 'Agreement']],
   charity: [['/charity', 'Overview']],
 };
 
@@ -26,7 +26,7 @@ const ROLE_LABEL: Record<Role, string> = { family: 'Family portal', advisor: 'Ad
 const PRIMARY: Record<Role, string[]> = {
   family: ['/family', '/family/tasks', '/family/giving', '/family/messages'],
   advisor: ['/advisor', '/advisor/families', '/advisor/tasks', '/advisor/inbox'],
-  partner: ['/partner', '/partner/introductions'],
+  partner: ['/partner', '/partner/plan', '/partner/introductions', '/partner/documents', '/partner/agreement'],
   charity: ['/charity'],
 };
 
@@ -110,7 +110,7 @@ export default function Layout() {
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
   const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)), ...(user.role === 'family' ? [...(communityOn ? [['/family/community', 'Community'] as [string, string]] : []), ['/family/profile', 'Your profile'] as [string, string]] : []),
-    ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ['/advisor/community', 'Community'] as [string, string], ['/advisor/specialists', 'Trusted partners'] as [string, string], ['/advisor/insights', 'Insights'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/travel', 'Travel requests'] as [string, string], ['/advisor/admin', 'Admin'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
+    ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ['/advisor/community', 'Community'] as [string, string], ['/advisor/specialists', 'Trusted partners'] as [string, string], ['/advisor/insights', 'Insights'] as [string, string], ['/advisor/partners', 'Partners'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/travel', 'Travel requests'] as [string, string], ['/advisor/admin', 'Admin'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
   const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));

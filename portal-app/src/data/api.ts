@@ -1,3 +1,4 @@
+import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
@@ -127,6 +128,20 @@ export interface PortalApi {
   specialistRequests(): Promise<SpecialistRequest[]>;
   /** Operations only. Introduced or declined tells the member. */
   setSpecialistRequest(id: string, status: SpecialistRequestStatus, note: string): Promise<void>;
+  /** Partner portal (D1). pid is ignored for a partner, who always gets their own partnership. */
+  partnerWorkspace(pid?: string): Promise<PartnerWorkspace>;
+  /** Sales and Operations only. */
+  savePartnerWorkspace(pid: string, opportunity: string, agreement: PartnerWorkspace['agreement'], leadId: string | null): Promise<void>;
+  partnerPlan(pid?: string): Promise<PartnerPlanItem[]>;
+  savePartnerPlanItem(id: string | null, pid: string | null, title: string, owner: PartnerPlanItem['owner'], due: string | null): Promise<string>;
+  setPartnerPlanDone(id: string, done: boolean): Promise<void>;
+  deletePartnerPlanItem(id: string): Promise<void>;
+  partnerImpact(pid?: string): Promise<PartnerImpact>;
+  /** Partners see published documents only. */
+  partnerDocs(pid?: string): Promise<PartnerDoc[]>;
+  savePartnerDoc(id: string | null, pid: string, title: string, kind: PartnerDocKind, body: string, published: boolean): Promise<string>;
+  deletePartnerDoc(id: string): Promise<void>;
+  staffPartners(): Promise<StaffPartner[]>;
   /** Insights (D4): my own read and saved marks. */
   insightMarks(): Promise<InsightMark[]>;
   /** read/saved: true sets, false clears, undefined leaves as is. */

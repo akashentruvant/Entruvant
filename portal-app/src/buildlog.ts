@@ -24,17 +24,29 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 109,
-  migrations: 36,
+  migrations: 37,
   serverFunctions: 9,
-  databaseChecks: 573,
+  databaseChecks: 605,
   liveChecks: 21,
-  appChecks: 65,
+  appChecks: 68,
   linesOfCode: 17000,
-  screens: 47,
+  screens: 53,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '20:40', ref: 'D1 B1.7', area: 'Partners', status: 'built',
+    title: 'Partner portal: opportunity, joint plan, impact, agreement outline, co-branded documents',
+    detail: [
+      'Migration 0036: per partner, the opportunity and Entruvant lead, an agreement outline (up to twelve plain-words parts; the signed agreement stays outside the portal), a joint plan and co-branded documents. Sales and Operations edit; the whole team reads; a partner reads only its own.',
+      'Joint plan: either side adds items and ticks any; a partner changes or removes only what it added. The lead is told when the partner adds an item.',
+      'Impact: introductions, families and families per stage, which partners could already see; member, lesson and course totals only once three or more families are in, so a total never describes one family. Staff see all totals.',
+      'Documents are written in the portal and shown under both names, ready to print or save as PDF. Drafts are hidden from the partner.',
+    ],
+    proof: '32 new database checks (605 in all); 3 new app checks (68); browser run as the CEF partner and Heath',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '19:50', ref: 'D4', area: 'Families', status: 'built',
     title: 'Insights: the entruvant.com articles in the portal',
