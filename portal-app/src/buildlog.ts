@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 102,
+  commits: 104,
   migrations: 32,
   serverFunctions: 9,
   databaseChecks: 496,
@@ -44,7 +44,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'The first comparison found hardening on live that was never written down, and rights on both that should not exist. Migrations 0030 and 0031 record the first and remove the second. Built and checked on TEST; not yet applied to live.',
     ],
     proof: '2 new database checks (496 in all); 20 of 20 privacy checks on TEST; the comparison script',
-    commits: [],
+    commits: ['c061c31'],
   },
   {
     date: '2026-12-09', time: '14:20', ref: 'B4 B27', area: 'Process', status: 'live',
