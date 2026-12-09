@@ -64,7 +64,7 @@ export const ROADMAP: RItem[] = [
     family: { title: 'Documents in folders, as PDFs', detail: 'Earlier versions kept, folders, and PDF downloads.' } },
   { id: 'B5', project: 'B', title: 'Ten areas over time', status: 'planned', horizon: 'now', target: '15–19 Dec', for: ['team', 'family'], detail: 'Today vs in a year shown over time; answers save as you type.',
     family: { title: 'Your ten areas over time', detail: 'See how each area moves, and answers that save as you type.' } },
-  { id: 'B6', project: 'B', title: 'Notifications', status: 'in_progress', horizon: 'now', target: '9–12 Dec', for: ['team', 'family', 'partner'], detail: 'Notification centre and email alerts, with no private content in emails.',
+  { id: 'B6', project: 'B', title: 'Notifications', status: 'done', horizon: 'shipped', target: '9–12 Dec', for: ['team', 'family', 'partner'], detail: 'Notification centre and email alerts, with no private content in emails.',
     family: { title: 'Notifications', detail: 'A heads-up when something needs you. Emails never contain anything private.' }, partner: { title: 'Notifications', detail: 'A heads-up when an introduction moves on.' } },
   { id: 'B7', project: 'B', title: 'Calendar files for sessions and gatherings', status: 'planned', horizon: 'now', target: '15–19 Dec', for: ['team', 'family'], detail: 'Add sessions and gatherings to any calendar.',
     family: { title: 'Sessions in your calendar', detail: 'Add sessions and gatherings to your own calendar in one tap.' } },

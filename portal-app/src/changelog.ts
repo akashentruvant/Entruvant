@@ -23,6 +23,7 @@ export const CHANGELOG: Release[] = [
   {
     date: '2026-12-09',
     title: 'Your say on the roadmap',
+    shot: { src: 'img/changes/2026-12-09-votes.webp', alt: 'The roadmap with one item open: under “Would this help your family?”, a family member has asked for it and written why it matters to them.', caption: 'Asking for something on the roadmap, with a line on why.' },
     changes: [
       { audience: 'family', text: 'Open anything on the roadmap that is not built yet and tell us you would use it, with a line on why if you like. Only your family and the Entruvant team see your vote.' },
       { audience: 'family', text: 'A reminder the day before a task is due, and the day after if it is still open. Comments on tasks for the whole family now reach everyone in it.' },
