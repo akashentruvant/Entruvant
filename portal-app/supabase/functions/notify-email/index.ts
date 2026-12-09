@@ -1,7 +1,7 @@
 // Sends one short email to each person with notifications they have not seen for ten minutes.
 // Run every ten minutes by pg_cron (migration 0016), with the shared secret also used by hubspot-sync.
 // The email says only how many things are waiting: never what, never who from (see emails.ts).
-// At most one email per person per hour; nobody whose emails are off; only active family and staff.
+// At most one email per person per hour; nobody whose emails are off; only active family, staff and charity users.
 import { admin, handler, json, sendEmail, UserError } from '../_shared/http.ts';
 import { waitingEmail } from '../_shared/emails.ts';
 
@@ -33,7 +33,7 @@ Deno.serve(handler(async (req) => {
       db.from('profiles').select('name, email, role, status').eq('id', uid).maybeSingle(),
       db.from('notification_settings').select('email, last_email_at').eq('user_id', uid).maybeSingle(),
     ]);
-    const off = !p || p.status !== 'active' || !['family', 'advisor'].includes(p.role) || st?.email === false;
+    const off = !p || p.status !== 'active' || !['family', 'advisor', 'charity'].includes(p.role) || st?.email === false;
     const recent = st?.last_email_at && now - Date.parse(st.last_email_at) < 60 * 60000;
     if (recent) { skipped++; continue; } // try again next run, after the hour
     let ok = false;

@@ -24,6 +24,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Charities: a profile, a due diligence checklist and messages with our Giving team',
+    changes: [
+      { audience: 'family', text: 'The charities you give to now show what they do, where they work and whether Entruvant has approved them.' },
+      { audience: 'team', text: 'Charities: each has a profile (mission, registration, causes, regions, and a contact only the team sees), a checklist of the five documents the Giving team needs with the date each stops counting, and a message thread with the Giving team. The Giving team approves a charity and can pause the approval. Reminders go to the charity and the Giving team thirty days before a document lapses and on the day.' },
+      { audience: 'team', text: 'Charity users now get bell notifications and emails: a gift arriving, a document reviewed or questioned, a message, approval, and lapsing documents. They never say which family.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'A document centre, with folders and PDFs you can read in the page',
     changes: [

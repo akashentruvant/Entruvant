@@ -42,7 +42,7 @@ import Roadmap from './pages/Roadmap';
 import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
-import { CharityDueDiligence, CharityHome, CharityRota, CharityUpdates, FamilyCharities } from './pages/charity/Portal';
+import { CharityDueDiligence, CharityHome, CharityMessages, CharityProfilePage, CharityRota, CharityUpdates, FamilyCharities } from './pages/charity/Portal';
 import { CharitiesList, CharityConsole } from './pages/advisor/Charities';
 import FamilyTravel from './pages/family/Travel';
 import TravelRequests from './pages/advisor/Travel';
@@ -157,6 +157,8 @@ export default function App() {
         <Route path="updates" element={<CharityUpdates />} />
         <Route path="rota" element={<CharityRota />} />
         <Route path="documents" element={<CharityDueDiligence />} />
+        <Route path="profile" element={<CharityProfilePage />} />
+        <Route path="messages" element={<CharityMessages />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

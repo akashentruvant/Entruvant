@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
-import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity } from './types';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -586,16 +586,16 @@ export class SupabaseBackend implements PortalApi {
     const rows = check(await this.sb.rpc('dd_items', { cid: charityId ?? null })) as Row[];
     const urls = await this.signed(rows.map((r) => r.file_path), 'charity');
     return rows.map((r) => ({
-      id: r.id, charityId: r.charity_id, item: r.item, title: r.title, link: r.link ?? '', note: r.note ?? '', status: r.status, reviewNote: r.review_note ?? '', updatedAt: r.updated_at,
+      id: r.id, charityId: r.charity_id, item: r.item, title: r.title, link: r.link ?? '', note: r.note ?? '', status: r.status, reviewNote: r.review_note ?? '', updatedAt: r.updated_at, expiresOn: r.expires_on ?? undefined,
       file: r.file_path ? { name: String(r.file_path).split('/').pop()!.replace(/^[0-9a-f-]{36}-/, ''), type: /\.pdf$/i.test(r.file_path) ? 'application/pdf' : 'application/octet-stream', size: 0, data: urls.get(r.file_path) ?? '' } : undefined,
     }));
   }
 
-  async saveDdItem(id: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string): Promise<string> {
+  async saveDdItem(id: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string, expiresOn: string | null): Promise<string> {
     const cid = this.role('charity').charityId;
     if (!cid) throw new Error('Only the charity provides its documents.');
     const path = file ? await this.upload(cid, file, 'charity') : null;
-    return check(await this.sb.rpc('save_dd_item', { iid: id, item_: item, title_: title, file_path_: path, link_: link, note_: note })) as string;
+    return check(await this.sb.rpc('save_dd_item', { iid: id, item_: item, title_: title, file_path_: path, link_: link, note_: note, expires_: expiresOn || null })) as string;
   }
 
   async reviewDdItem(id: string, status: DdItem['status'], note: string) {
@@ -603,7 +603,32 @@ export class SupabaseBackend implements PortalApi {
   }
 
   async staffCharities(): Promise<StaffCharity[]> {
-    return (check(await this.sb.rpc('staff_charities')) as Row[]).map((r) => ({ id: r.id, name: r.name, gifts: r.gifts, families: r.families, toReview: r.to_review }));
+    return (check(await this.sb.rpc('staff_charities')) as Row[]).map((r) => ({ id: r.id, name: r.name, gifts: r.gifts, families: r.families, toReview: r.to_review, approved: r.approved, awaitingReply: r.awaiting_reply }));
+  }
+
+  async charityProfile(charityId?: string): Promise<CharityProfile> {
+    const r = (check(await this.sb.rpc('charity_profile', { cid: charityId ?? null })) as Row[])[0];
+    if (!r) throw new Error('No such charity.');
+    return { charityId: r.charity_id, name: r.name, mission: r.mission, registration: r.registration, website: r.website, causes: r.causes, regions: r.regions,
+      contactName: r.contact_name, contactEmail: r.contact_email, approved: r.approved, approvedAt: r.approved_at ?? undefined, updatedAt: r.updated_at ?? undefined };
+  }
+
+  async saveCharityProfile(charityId: string | null, p: CharityProfileFields) {
+    check(await this.sb.rpc('save_charity_profile', { cid: charityId, mission_: p.mission, registration_: p.registration, website_: p.website, causes_: p.causes,
+      regions_: p.regions, contact_name_: p.contactName, contact_email_: p.contactEmail }));
+  }
+
+  async approveCharity(charityId: string, on: boolean) {
+    check(await this.sb.rpc('approve_charity', { cid: charityId, on_: on }));
+  }
+
+  async charityMessages(charityId?: string): Promise<CharityMessage[]> {
+    return (check(await this.sb.rpc('charity_thread', { cid: charityId ?? null })) as Row[]).map((r) => ({
+      id: r.id, body: r.body, createdAt: r.created_at, author: r.author, fromCharity: r.from_charity, mine: r.mine }));
+  }
+
+  async postCharityMessage(charityId: string | null, body: string): Promise<string> {
+    return check(await this.sb.rpc('post_charity_message', { cid: charityId, body_: body })) as string;
   }
 
   async insightMarks(): Promise<InsightMark[]> {

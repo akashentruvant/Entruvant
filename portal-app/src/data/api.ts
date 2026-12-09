@@ -1,4 +1,4 @@
-import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity } from './types';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -160,7 +160,16 @@ export interface PortalApi {
   volunteer(slotId: string, on: boolean): Promise<void>;
   /** The charity its own; the Giving team any (pass charityId). */
   ddItems(charityId?: string): Promise<DdItem[]>;
-  saveDdItem(id: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string): Promise<string>;
+  saveDdItem(id: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string, expiresOn: string | null): Promise<string>;
+  /** The charity's own profile (no id), or one a donor family or staff may see. */
+  charityProfile(charityId?: string): Promise<CharityProfile>;
+  /** The charity, or the Giving team for any charity. */
+  saveCharityProfile(charityId: string | null, p: CharityProfileFields): Promise<void>;
+  /** Giving team: approve a charity's due diligence, or pause the approval. */
+  approveCharity(charityId: string, on: boolean): Promise<void>;
+  /** The thread between a charity and the Giving team. */
+  charityMessages(charityId?: string): Promise<CharityMessage[]>;
+  postCharityMessage(charityId: string | null, body: string): Promise<string>;
   reviewDdItem(id: string, status: DdItem['status'], note: string): Promise<void>;
   staffCharities(): Promise<StaffCharity[]>;
   /** Insights (D4): my own read and saved marks. */

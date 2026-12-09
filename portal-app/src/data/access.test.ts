@@ -773,3 +773,48 @@ describe('charity portal', () => {
     expect((await api.ddItems()).find((d) => d.id === iid)!.status).toBe('questions');
   });
 });
+
+describe('charity portal, phase 1', () => {
+  it('profile: the charity and the Giving team edit; donor families see it without the contact; others see nothing', async () => {
+    await as('eastside@charities.entruvant.com');
+    await api.saveCharityProfile(null, { mission: 'Beds and meals', registration: '1234567', website: 'https://eastside.example.org', causes: 'Homelessness', regions: 'East London', contactName: 'Ruth', contactEmail: 'Ruth@Example.org' });
+    expect((await api.charityProfile()).contactEmail).toBe('ruth@example.org');
+    await expect(api.saveCharityProfile(null, { mission: '', registration: '', website: 'http://x.org', causes: '', regions: '', contactName: '', contactEmail: '' })).rejects.toThrow();
+    await as('margaret@lau.family');
+    const p = await api.charityProfile('c-eastside');
+    expect([p.mission, p.contactName, p.contactEmail]).toEqual(['Beds and meals', '', '']);
+    await expect(api.saveCharityProfile('c-eastside', { ...p })).rejects.toThrow();
+    await as('cef@partners.entruvant.com');
+    await expect(api.charityProfile('c-eastside')).rejects.toThrow();
+  });
+  it('approval and messages: the Giving team approves and replies; the charity is told; delivery staff and families cannot', async () => {
+    await as('eastside@charities.entruvant.com');
+    await expect(api.approveCharity('c-eastside', true)).rejects.toThrow();
+    await api.postCharityMessage(null, 'When will you review our accounts?');
+    await as('bob@entruvant.com');
+    await expect(api.charityMessages('c-eastside')).rejects.toThrow();
+    await expect(api.approveCharity('c-eastside', true)).rejects.toThrow();
+    await as('lawrence@entruvant.com');
+    expect((await api.notifications()).some((n) => n.title === 'New message from Eastside Night Shelter')).toBe(true);
+    expect((await api.staffCharities()).find((c) => c.id === 'c-eastside')!.awaitingReply).toBe(true);
+    await api.postCharityMessage('c-eastside', 'This week.');
+    await api.approveCharity('c-eastside', true);
+    await as('eastside@charities.entruvant.com');
+    expect((await api.charityMessages()).map((m) => m.fromCharity)).toEqual([true, false]);
+    const titles = (await api.notifications()).map((n) => n.title);
+    expect(titles).toEqual(expect.arrayContaining(['New message from Entruvant', 'Entruvant has approved your due diligence']));
+    expect((await api.charityProfile()).approved).toBe(true);
+    await as('margaret@lau.family');
+    await expect(api.charityMessages('c-eastside')).rejects.toThrow();
+  });
+  it('documents carry a validity date; a new gift tells the charity without naming the family', async () => {
+    await as('eastside@charities.entruvant.com');
+    const d = await api.saveDdItem(null, 'accounts', 'Accounts 2025', null, 'https://example.org/a', '', '2027-09-30');
+    expect((await api.ddItems()).find((x) => x.id === d)!.expiresOn).toBe('2027-09-30');
+    await as('lawrence@entruvant.com');
+    await api.recordGift(null, 'c-eastside', 'f-okafor', 'gift', 'Coats', null);
+    await as('eastside@charities.entruvant.com');
+    const n = (await api.notifications()).find((x) => x.title === 'A family has made a gift or pledge through Entruvant')!;
+    expect(n.familyId).toBeUndefined();
+  });
+});

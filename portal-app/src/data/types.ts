@@ -423,9 +423,20 @@ export interface DdItem {
   status: 'provided' | 'reviewed' | 'questions';
   reviewNote: string;
   updatedAt: string;
+  /** The last day the document counts (accounts, for example, every year). */
+  expiresOn?: string;
 }
 
-export interface StaffCharity { id: string; name: string; gifts: number; families: number; toReview: number }
+export interface StaffCharity { id: string; name: string; gifts: number; families: number; toReview: number; approved: boolean; awaitingReply: boolean }
+
+/** A charity's profile. Families giving to it see all but the contact. */
+export interface CharityProfile {
+  charityId: string; name: string; mission: string; registration: string; website: string; causes: string; regions: string;
+  contactName: string; contactEmail: string; approved: boolean; approvedAt?: string; updatedAt?: string;
+}
+export type CharityProfileFields = Pick<CharityProfile, 'mission' | 'registration' | 'website' | 'causes' | 'regions' | 'contactName' | 'contactEmail'>;
+
+export interface CharityMessage { id: string; body: string; createdAt: string; author: string; fromCharity: boolean; mine: boolean }
 
 export interface Session {
   user: User;

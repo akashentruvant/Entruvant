@@ -1347,3 +1347,14 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
 .tv-pill.ch-sent{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
 .tv-pill.ch-received,.tv-pill.ch-thanked,.tv-pill.dd-reviewed{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}
 .tv-pill.dd-questions{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
+/* Charity portal phase 1: checklist states, getting started, messages */
+.tv-pill.cs-missing,.tv-pill.cs-lapsed{background:#F6E3DF;color:#8A2D1F;border-color:#F6E3DF}
+.tv-pill.cs-provided{background:var(--navy);color:var(--ivory);border-color:var(--navy)}
+.tv-pill.cs-questions,.tv-pill.cs-lapsing{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
+.tv-pill.cs-reviewed{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}
+.ch-start .row.done b{color:var(--mute);font-weight:600}
+.ch-tick{width:22px;height:22px;flex:none;border:1px solid var(--line);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--green)}
+.ch-start .row.done .ch-tick{background:var(--greenbg);border-color:var(--greenbg)}
+.ch-thread{display:flex;flex-direction:column;gap:10px}
+.ch-msg{max-width:78%;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--ivory)}
+.ch-msg.mine{align-self:flex-end;background:var(--sand)}

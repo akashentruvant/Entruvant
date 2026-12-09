@@ -24,17 +24,30 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 111,
-  migrations: 38,
+  migrations: 39,
   serverFunctions: 9,
-  databaseChecks: 649,
+  databaseChecks: 675,
   liveChecks: 21,
-  appChecks: 68,
+  appChecks: 75,
   linesOfCode: 17000,
   screens: 53,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '23:30', ref: 'D2 phase 1', area: 'Charities', status: 'built',
+    title: 'Charity portal phase 1: profile, due diligence checklist, approval, messages, notifications',
+    detail: [
+      'Migration 0038: a profile per charity. Families giving to it see the mission, registration, website, causes and regions; the contact is for the charity and the team only. Anyone else is refused.',
+      'Due diligence becomes a checklist of five required documents, each with an optional date it stops counting. A daily job reminds the charity and the Giving team thirty days before and on the day, once each.',
+      'The Giving team (Giving and Operations) approves a charity or pauses the approval, and has one message thread per charity. Delivery and Sales staff, families and partners cannot read the thread.',
+      'Charity users now receive bell notifications and the waiting-for-you email. A new gift is announced without the family.',
+      'A null comparison in the first draft let a family read a profile of a charity it does not give to; a database check caught it before commit.',
+    ],
+    proof: '26 new database checks (675 in all); 3 new app checks (75); browser run as Eastside Night Shelter and Lawrence',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '21:45', ref: 'D2 B9', area: 'Charities', status: 'built',
     title: 'Charity portal: gifts and thank-yous, updates to donors, volunteer rota, due diligence',

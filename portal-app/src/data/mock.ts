@@ -4,7 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity } from './types';
+import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -83,6 +83,9 @@ export interface DB {
   volunteerSlots?: Omit<VolunteerSlot, 'charityName' | 'taken' | 'mine' | 'volunteers'>[];
   volunteerSignups?: { slotId: string; userId: string; at: string }[];
   ddItems?: DdItem[];
+  charityProfiles?: (CharityProfileFields & { charityId: string; updatedAt: string })[];
+  charityApproved?: Record<string, string>;
+  charityMessages?: { id: string; charityId: string; authorId: string; fromCharity: boolean; body: string; createdAt: string }[];
   featuredInsight?: string;
   specialistRequests?: Omit<SpecialistRequest, 'specialistName' | 'area' | 'familyName' | 'userName'>[];
   docVersions?: DocVersion[];
@@ -846,6 +849,7 @@ export class MockBackend implements PortalApi {
       if (!this.db.charities.some((c) => c.id === charityId)) throw new Error('No such charity.');
       const g = { id: id(), charityId, familyId, kind, purpose, giftDate: giftDate || undefined, status: 'pledged' as const, named: false, updatedAt: nowIso() };
       this.db.gifts!.push(g);
+      this.notifyCharity(charityId, u.id, 'document', 'A family has made a gift or pledge through Entruvant', '/charity');
       this.persist();
       return g.id;
     }
@@ -968,7 +972,7 @@ export class MockBackend implements PortalApi {
     return clone(this.db.ddItems!.filter((d) => d.charityId === c));
   }
 
-  async saveDdItem(iid: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string): Promise<string> {
+  async saveDdItem(iid: string | null, item: DdItemKind, title: string, file: FileRef | null, link: string, note: string, expiresOn: string | null = null): Promise<string> {
     const u = this.me();
     if (u.role !== 'charity' || !u.charityId) throw new AccessDenied('Only the charity provides its documents.');
     if (!title.trim()) throw new Error('Give the document a title.');
@@ -978,10 +982,9 @@ export class MockBackend implements PortalApi {
     let d = iid ? all.find((x) => x.id === iid && x.charityId === u.charityId) : undefined;
     if (iid && !d) throw new Error('No such document.');
     if (!(file || link || d?.file)) throw new Error('Attach a file or give a link.');
-    if (!d) { d = { id: id(), charityId: u.charityId, item, title: title.trim(), file: file ?? undefined, link, note, status: 'provided', reviewNote: '', updatedAt: nowIso() }; all.push(d); }
-    else Object.assign(d, { item, title: title.trim(), file: file ?? d.file, link, note, status: 'provided', updatedAt: nowIso() });
-    for (const m of this.db.users.filter((x) => x.role === 'advisor' && x.status === 'active' && x.teamRole === 'giving'))
-      this.notify(m.id, u.id, 'document', `${this.charityName(u.charityId)} provided a due diligence document`, undefined, '/family', `/advisor/charities/${u.charityId}`);
+    if (!d) { d = { id: id(), charityId: u.charityId, item, title: title.trim(), file: file ?? undefined, link, note, status: 'provided', reviewNote: '', updatedAt: nowIso(), expiresOn: expiresOn || undefined }; all.push(d); }
+    else Object.assign(d, { item, title: title.trim(), file: file ?? d.file, link, note, status: 'provided', updatedAt: nowIso(), expiresOn: expiresOn || undefined });
+    this.notifyGivingTeam(u.id, 'document', `${this.charityName(u.charityId)} provided a due diligence document`, `/advisor/charities/${u.charityId}`);
     this.persist();
     return d.id;
   }
@@ -992,6 +995,7 @@ export class MockBackend implements PortalApi {
     const d = this.db.ddItems!.find((x) => x.id === iid);
     if (!d) throw new Error('No such document.');
     Object.assign(d, { status, reviewNote: note, updatedAt: nowIso() });
+    if (status !== 'provided') this.notifyCharity(d.charityId, this.me().id, 'document', status === 'questions' ? 'The Giving team has a question about a document' : 'The Giving team has reviewed a document', '/charity/documents');
     this.persist();
   }
 
@@ -1001,8 +1005,79 @@ export class MockBackend implements PortalApi {
     this.charitySeed();
     return this.db.charities.map((c) => {
       const gs = this.db.gifts!.filter((g) => g.charityId === c.id);
-      return { id: c.id, name: c.name, gifts: gs.length, families: new Set(gs.map((g) => g.familyId)).size, toReview: this.db.ddItems!.filter((d) => d.charityId === c.id && d.status === 'provided').length };
+      return { id: c.id, name: c.name, gifts: gs.length, families: new Set(gs.map((g) => g.familyId)).size, toReview: this.db.ddItems!.filter((d) => d.charityId === c.id && d.status === 'provided').length,
+        approved: !!this.db.charityApproved?.[c.id], awaitingReply: !!(this.db.charityMessages ?? []).filter((m) => m.charityId === c.id).slice(-1)[0]?.fromCharity };
     }).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  private notifyCharity(charityId: string, actorId: string, kind: PortalNotification['kind'], title: string, link: string) {
+    for (const m of this.db.users.filter((x) => x.role === 'charity' && x.charityId === charityId && x.status === 'active' && x.id !== actorId))
+      (this.db.notifications ??= []).push({ id: id(), userId: m.id, kind, title: title.slice(0, 200), link, at: nowIso(), read: false });
+  }
+
+  private notifyGivingTeam(actorId: string, kind: PortalNotification['kind'], title: string, link: string) {
+    for (const m of this.db.users.filter((x) => this.givingTeam(x))) this.notify(m.id, actorId, kind, title, undefined, '/family', link);
+  }
+
+  async charityProfile(charityId?: string): Promise<CharityProfile> {
+    const u = this.me();
+    this.charitySeed();
+    const c = u.role === 'charity' ? u.charityId : charityId;
+    const inner = (u.role === 'charity' && u.charityId === c) || (u.role === 'advisor' && u.status === 'active');
+    if (!c || !(inner || (u.role === 'family' && this.givesTo(u.familyId, c)))) throw new AccessDenied('Not allowed.');
+    const ch = this.db.charities.find((x) => x.id === c);
+    if (!ch) throw new Error('No such charity.');
+    const p = (this.db.charityProfiles ?? []).find((x) => x.charityId === c);
+    const at = this.db.charityApproved?.[c];
+    return { charityId: c, name: ch.name, mission: p?.mission ?? '', registration: p?.registration ?? '', website: p?.website ?? '', causes: p?.causes ?? '', regions: p?.regions ?? '',
+      contactName: inner ? p?.contactName ?? '' : '', contactEmail: inner ? p?.contactEmail ?? '' : '', approved: !!at, approvedAt: at, updatedAt: p?.updatedAt };
+  }
+
+  async saveCharityProfile(charityId: string | null, f: CharityProfileFields) {
+    const u = this.me();
+    const c = u.role === 'charity' ? u.charityId : this.givingTeam(u) ? charityId ?? undefined : undefined;
+    if (!c) throw new AccessDenied('The charity and the Giving team edit the profile.');
+    if (f.website && !/^https:\/\/\S+$/.test(f.website)) throw new Error('The website must start with https://');
+    if (f.contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contactEmail)) throw new Error('Check the contact email.');
+    const list = (this.db.charityProfiles ??= []);
+    const row = { charityId: c, mission: f.mission.trim(), registration: f.registration.trim(), website: f.website.trim(), causes: f.causes.trim(), regions: f.regions.trim(),
+      contactName: f.contactName.trim(), contactEmail: f.contactEmail.trim().toLowerCase(), updatedAt: nowIso() };
+    const i = list.findIndex((x) => x.charityId === c);
+    if (i >= 0) list[i] = row; else list.push(row);
+    this.persist();
+  }
+
+  async approveCharity(charityId: string, on: boolean) {
+    const u = this.me();
+    if (!this.givingTeam(u)) throw new AccessDenied('The Giving team approves charities.');
+    const m = (this.db.charityApproved ??= {});
+    if (on) m[charityId] ??= nowIso(); else delete m[charityId];
+    this.notifyCharity(charityId, u.id, 'document', on ? 'Entruvant has approved your due diligence' : 'Entruvant has paused your approval', '/charity/documents');
+    this.persist();
+  }
+
+  private threadCharity(charityId?: string | null) {
+    const u = this.me();
+    const c = u.role === 'charity' ? u.charityId : this.givingTeam(u) ? charityId ?? undefined : undefined;
+    if (!c) throw new AccessDenied('Messages are between the charity and the Giving team.');
+    return { u, c };
+  }
+
+  async charityMessages(charityId?: string): Promise<CharityMessage[]> {
+    const { u, c } = this.threadCharity(charityId);
+    return (this.db.charityMessages ?? []).filter((m) => m.charityId === c).map((m) => ({
+      id: m.id, body: m.body, createdAt: m.createdAt, author: this.db.users.find((x) => x.id === m.authorId)?.name ?? 'Entruvant', fromCharity: m.fromCharity, mine: m.authorId === u.id }));
+  }
+
+  async postCharityMessage(charityId: string | null, body: string): Promise<string> {
+    const { u, c } = this.threadCharity(charityId);
+    if (!body.trim()) throw new Error('Write a message first.');
+    const m = { id: id(), charityId: c, authorId: u.id, fromCharity: u.role === 'charity', body: body.trim(), createdAt: nowIso() };
+    (this.db.charityMessages ??= []).push(m);
+    if (m.fromCharity) this.notifyGivingTeam(u.id, 'message', `New message from ${this.charityName(c)}`, `/advisor/charities/${c}`);
+    else this.notifyCharity(c, u.id, 'message', 'New message from Entruvant', '/charity/messages');
+    this.persist();
+    return m.id;
   }
 
   private insightUser(): User {
