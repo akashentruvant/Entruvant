@@ -36,7 +36,7 @@ const toUser = (r: Row): User => ({
 const toFamily = (r: Row): Family => ({
   id: r.id, name: r.name, advisorId: r.advisor_id, stage: r.stage,
   partnerId: r.partner_id ?? undefined, cohortId: r.cohort_id ?? undefined, createdAt: r.created_at,
-  givingAdvisorId: r.giving_advisor_id ?? undefined,
+  givingAdvisorId: r.giving_advisor_id ?? undefined, tracks: r.tracks ?? ['family'],
 });
 const toArea = (r: Row): GivingArea => ({
   id: r.id, strategyId: r.strategy_id, name: r.name, percent: r.percent, description: r.description, champions: r.champions,
@@ -477,6 +477,12 @@ export class SupabaseBackend implements PortalApi {
     this.role('advisor');
     const rows = check(await this.sb.from('families').update({ giving_advisor_id: userId }).eq('id', familyId).select('id'));
     if (!rows.length) throw new AccessDenied('Only the family’s advisor can choose its Giving advisor.');
+  }
+
+  async setTracks(familyId: string, tracks: NonNullable<Family['tracks']>) {
+    this.role('advisor');
+    const rows = check(await this.sb.from('families').update({ tracks }).eq('id', familyId).select('id'));
+    if (!rows.length) throw new AccessDenied('Only the family’s advisor can choose its tracks.');
   }
 
   async givingStrategies(familyId: string): Promise<GivingStrategy[]> {

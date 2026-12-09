@@ -622,6 +622,14 @@ export class MockBackend implements PortalApi {
     this.persist();
   }
 
+  async setTracks(familyId: string, tracks: NonNullable<Family['tracks']>) {
+    this.requireAdvisorOf(familyId);
+    const ok = [...new Set(tracks)].filter((t) => ['family', 'business', 'giving'].includes(t));
+    if (!ok.length) throw new Error('A family walks at least one track.');
+    this.getFamily(familyId).tracks = ok;
+    this.persist();
+  }
+
   async givingStrategies(familyId: string): Promise<GivingStrategy[]> {
     const u = this.me();
     const staff = this.isGivingStaff(u, familyId);

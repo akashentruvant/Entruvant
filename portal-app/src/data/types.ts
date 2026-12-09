@@ -43,6 +43,8 @@ export interface Family {
   createdAt: string;
   /** Entruvant's Giving lead for this family: sees its giving work and nothing else. */
   givingAdvisorId?: string;
+  /** Discovery tracks the family walks: Family, Business, Giving or any mix. Defaults to Family. */
+  tracks?: ('family' | 'business' | 'giving')[];
 }
 
 export interface Partner {

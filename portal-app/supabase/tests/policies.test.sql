@@ -781,5 +781,14 @@ select t.eq('the sender reads the team''s reply', t.n($$select * from my_feature
 select t.eq('... and is told in the bell', t.n($$select * from notifications where kind = 'request' and title like 'The Entruvant team answered%'$$), 1);
 select t.eq('your suggestions are in your download', jsonb_array_length(export_my_feature_requests()), 1);
 
+-- Discovery tracks (0022)
+select t.as_user('bob');
+select t.eq('advisor sets the family''s tracks', t.changed('update families set tracks = ''{family,business}'' where id = ''00000000-0000-0000-0000-00000000f001'''), 1);
+select t.raises('a track must be family, business or giving', 'update families set tracks = ''{family,yacht}'' where id = ''00000000-0000-0000-0000-00000000f001''');
+select t.raises('a family walks at least one track', 'update families set tracks = ''{}'' where id = ''00000000-0000-0000-0000-00000000f001''');
+select t.as_user('margaret');
+select t.eq('the family sees its tracks', t.n('select * from families where ''business'' = any(tracks)'), 1);
+select t.eq('the family cannot change its own tracks', t.changed('update families set tracks = ''{giving}'''), 0);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

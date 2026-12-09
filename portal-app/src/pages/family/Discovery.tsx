@@ -1,0 +1,167 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useUser } from '../../auth/AuthContext';
+import { api } from '../../data';
+import type { Answer, Rating, ShareLevel } from '../../data/types';
+import { TRACKS, questionId, type DArea, type Track } from '../../discovery';
+import { useLoad } from '../../ui/hooks';
+import { Loading, PageHead } from '../../ui/bits';
+
+/** The tracks a family walks, in the website's order. */
+export const familyTracks = (t?: Track[]) => TRACKS.filter((x) => (t?.length ? t : ['family']).includes(x.id));
+
+function useDiscovery() {
+  const me = useUser();
+  return useLoad(async () => {
+    const f = await api.myFamily();
+    const [answers, ratings, members] = await Promise.all([api.answers(f.id), api.ratings(f.id), api.familyMembers(f.id)]);
+    return { family: f, mine: answers.filter((a) => a.userId === me.id), others: answers.filter((a) => a.userId !== me.id), ratings: ratings.filter((r) => r.userId === me.id), members };
+  }, [me.id]);
+}
+
+const answered = (mine: Answer[], a: DArea) => a.questions.filter((_, i) => mine.some((x) => x.questionId === questionId(a.id, i) && x.text.trim())).length;
+
+/** Overview: one card per track, each listing its ten areas with progress and your ratings. */
+export default function Discovery() {
+  const { data, error } = useDiscovery();
+  const [pick, setPick] = useState<Track | null>(null);
+  if (!data) return <Loading error={error} />;
+  const tracks = familyTracks(data.family.tracks);
+  const t = tracks.find((x) => x.id === pick) ?? tracks[0];
+  const done = t.areas.reduce((n, a) => n + answered(data.mine, a), 0);
+  const total = t.areas.length * 10;
+
+  return (
+    <>
+      <PageHead label="Discovery" title={tracks.length > 1 ? 'Your Discovery' : t.name}>
+        A hundred questions across ten areas, in your own words and at your own pace. Answer before your conversations with your advisor, or instead of some of them. Choose who reads each answer; nothing is shared unless you say so.
+      </PageHead>
+
+      {tracks.length > 1 && (
+        <div className="tabs" role="tablist">
+          {tracks.map((x) => <button key={x.id} role="tab" aria-selected={x.id === t.id} className={x.id === t.id ? 'on' : ''} onClick={() => setPick(x.id)}>{x.short}</button>)}
+        </div>
+      )}
+
+      <section className="card dk-intro">
+        <div>
+          <p className="lbl">{t.name}</p>
+          <p className="dk-who">{t.who}</p>
+        </div>
+        <dl className="dk-out">
+          <div><dt>What you receive</dt><dd>{t.report}</dd></div>
+          <div><dt>What it leads to</dt><dd>{t.blueprint}</dd></div>
+        </dl>
+        <div className="dk-prog">
+          <span><b>{done}</b> of {total} answered</span>
+          <div className="bar"><i style={{ width: `${Math.round((done / total) * 100)}%` }} /></div>
+        </div>
+      </section>
+
+      <ol className="dk-areas">
+        {t.areas.map((a, i) => {
+          const n = answered(data.mine, a);
+          const r = data.ratings.find((x) => x.area === a.id);
+          return (
+            <li key={a.id}>
+              <Link to={`/family/discovery/${a.id}`}>
+                <span className="dk-n">{String(i + 1).padStart(2, '0')}</span>
+                <span className="dk-name"><b>{a.name}</b><small>{a.intro}</small></span>
+                <span className="dk-meta">
+                  {r ? <small>Today {r.now} · In a year {r.hope}</small> : <small className="muted">Not rated</small>}
+                  <span className={`pill ${n === 10 ? 'p-done' : n ? 'p-next' : 'p-later'}`}>{n === 10 ? 'Done' : `${n} of 10`}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
+
+/** One area: rate it, then answer its ten questions. */
+export function DiscoveryArea() {
+  const { area = '' } = useParams();
+  const { data, error, reload } = useDiscovery();
+  if (!data) return <Loading error={error} />;
+  const track = TRACKS.find((t) => t.areas.some((a) => a.id === area));
+  const a = track?.areas.find((x) => x.id === area);
+  if (!track || !a || !familyTracks(data.family.tracks).some((t) => t.id === track.id)) return <p className="err">This area is not part of your Discovery.</p>;
+  const idx = track.areas.indexOf(a);
+  const prev = track.areas[idx - 1], next = track.areas[idx + 1];
+  const nameOf = (id: string) => data.members.find((m) => m.id === id)?.name ?? 'A family member';
+
+  return (
+    <>
+      <p className="small"><Link to="/family/discovery">← {track.name}</Link></p>
+      <PageHead label={`${track.short} · Area ${idx + 1} of 10`} title={a.name}>{a.intro}</PageHead>
+      <RateArea key={a.id} area={a.id} existing={data.ratings.find((r) => r.area === a.id)} onSaved={reload} />
+      {a.questions.map((q, i) => {
+        const qid = questionId(a.id, i);
+        return <QuestionCard key={qid} n={i + 1} qid={qid} text={q} existing={data.mine.find((x) => x.questionId === qid)}
+          shared={data.others.filter((x) => x.questionId === qid)} nameOf={nameOf} />;
+      })}
+      <nav className="dk-pager" aria-label="Areas">
+        {prev ? <Link className="btn ghost" to={`/family/discovery/${prev.id}`}>← {prev.name}</Link> : <span />}
+        {next ? <Link className="btn" to={`/family/discovery/${next.id}`}>{next.name} →</Link> : <Link className="btn" to="/family/discovery">Back to all areas</Link>}
+      </nav>
+    </>
+  );
+}
+
+function RateArea({ area, existing, onSaved }: { area: string; existing?: Rating; onSaved: () => void }) {
+  const [now, setNow] = useState(existing?.now ?? 5);
+  const [hope, setHope] = useState(existing?.hope ?? 7);
+  const [busy, setBusy] = useState(false);
+  const dirty = !existing || existing.now !== now || existing.hope !== hope;
+  return (
+    <section className="card dk-rate">
+      <p className="lbl">Rate this area</p>
+      <p className="muted small" style={{ margin: 0 }}>From 1 to 10: where it is today, and where you hope it will be in a year. Only you and your advisor see your ratings.</p>
+      <div className="dk-sliders">
+        <label>Today <b>{now}</b><input type="range" min={1} max={10} value={now} onChange={(e) => setNow(+e.target.value)} /></label>
+        <label>In a year <b>{hope}</b><input type="range" min={1} max={10} value={hope} onChange={(e) => setHope(+e.target.value)} /></label>
+        <button className="btn ghost" disabled={busy || !dirty} onClick={async () => { setBusy(true); await api.saveRating(area, now, hope); setBusy(false); onSaved(); }}>
+          {busy ? 'Saving…' : dirty ? 'Save rating' : 'Saved'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function QuestionCard({ n, qid, text: q, existing, shared, nameOf }: { n: number; qid: string; text: string; existing?: Answer; shared: Answer[]; nameOf: (id: string) => string }) {
+  const [text, setText] = useState(existing?.text ?? '');
+  const [share, setShare] = useState<ShareLevel>(existing?.sharedWith ?? 'advisor');
+  const [base, setBase] = useState({ text: existing?.text ?? '', share: existing?.sharedWith ?? 'advisor' });
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const dirty = text !== base.text || share !== base.share;
+
+  async function save() {
+    setSaving(true); setErr('');
+    try { await api.saveAnswer(qid, text, share); setBase({ text, share }); } catch (e) { setErr((e as Error).message); }
+    setSaving(false);
+  }
+
+  return (
+    <section className="card q">
+      <p className="lbl">Question {n}</p>
+      <h3>{q}</h3>
+      <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => dirty && text.trim() && save()} aria-label={q} />
+      <div className="qrow">
+        <label className="chk">
+          Who can read this{' '}
+          <select value={share} onChange={(e) => setShare(e.target.value as ShareLevel)}>
+            <option value="me">Only me</option>
+            <option value="advisor">Me and my advisor</option>
+            <option value="family">My family and my advisor</option>
+          </select>
+        </label>
+        <button className="btn" onClick={save} disabled={saving || !dirty}>{saving ? 'Saving…' : dirty ? 'Save' : base.text ? 'Saved' : 'Save'}</button>
+      </div>
+      {err && <p className="err" role="alert">{err}</p>}
+      {shared.map((a) => <blockquote key={a.id}><b>{nameOf(a.userId)} shared:</b> {a.text}</blockquote>)}
+    </section>
+  );
+}

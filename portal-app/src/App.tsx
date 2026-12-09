@@ -9,6 +9,7 @@ import ResetPassword from './pages/ResetPassword';
 import Security from './pages/Security';
 import type { Session } from './data/types';
 import FamilyHome from './pages/family/Home';
+import Discovery, { DiscoveryArea } from './pages/family/Discovery';
 import Questions from './pages/family/Questions';
 import Areas from './pages/family/Areas';
 import Documents from './pages/family/Documents';
@@ -82,6 +83,8 @@ export default function App() {
         <Route path="academy/:id" element={<Course />} />
         <Route path="questions" element={<Questions />} />
         <Route path="areas" element={<Areas />} />
+        <Route path="discovery" element={<Discovery />} />
+        <Route path="discovery/:area" element={<DiscoveryArea />} />
         <Route path="giving" element={<FamilyGiving />} />
         <Route path="documents" element={<Documents />} />
         <Route path="messages" element={<Messages />} />

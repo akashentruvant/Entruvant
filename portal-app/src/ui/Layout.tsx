@@ -13,7 +13,7 @@ import { openNewTask } from './team';
 import type { Role } from '../data/types';
 
 const NAV: Record<Role, [string, string][]> = {
-  family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/areas', 'Ten areas'], ['/family/giving', 'Giving'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages']],
+  family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages']],
   advisor: [['/advisor', 'Today'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
   partner: [['/partner', 'Overview'], ['/partner/introductions', 'Introductions']],
   charity: [['/charity', 'Overview']],
@@ -46,6 +46,7 @@ const ICON: Record<string, string> = {
   Security: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
   'My answers': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
   'Ten areas': 'M12 3a9 9 0 1 0 9 9h-9z',
+  Discovery: 'M12 3a9 9 0 1 0 9 9h-9z',
   Documents: 'M6 3h9l5 5v13H6zM14 3v6h6',
   Roadmap: 'M4 6h10M4 12h16M4 18h7M17 4v4M20 10v4M14 16v4',
   'What’s new': 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',

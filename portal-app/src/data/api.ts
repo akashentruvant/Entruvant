@@ -175,6 +175,8 @@ export interface PortalApi {
   /** Families whose giving this staff member works on (as advisor or Giving advisor). */
   givingFamilies(): Promise<Family[]>;
   setGivingAdvisor(familyId: string, userId: string | null): Promise<void>;
+  /** The family's advisor chooses which Discovery tracks it walks. */
+  setTracks(familyId: string, tracks: NonNullable<Family['tracks']>): Promise<void>;
   /** Strategies the caller may see (families: shared and final only), newest draft first, with focus areas. */
   givingStrategies(familyId: string): Promise<GivingStrategy[]>;
   /** Staff: start the family's first draft, or update a draft's words. */

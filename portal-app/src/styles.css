@@ -830,3 +830,22 @@ a.fh-row:hover b{color:var(--goldtx)}
 .fh-log summary::-webkit-details-marker{display:none}
 @media (max-width:1080px){.fh-stages{grid-template-columns:repeat(4,minmax(0,1fr))}.fh-top{grid-template-columns:1fr 1fr}.fh-top>.card:first-child{grid-column:1/-1}}
 @media (max-width:760px){.fh-top,.fh-three,.fh-two{grid-template-columns:1fr}.fh-stages{grid-template-columns:1fr 1fr}}
+
+/* Discovery: tracks, ten areas, self-answer */
+.dk-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px 32px;align-items:start}
+.dk-who{margin:6px 0 0;font-family:'Lora',Georgia,serif;font-size:20px;line-height:1.35;color:var(--navy)}
+.dk-out{margin:0;display:grid;gap:12px}.dk-out dt{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--mute)}.dk-out dd{margin:2px 0 0}
+.dk-prog{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+.dk-areas{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:4px}
+.dk-areas li+li{border-top:1px solid var(--line)}
+.dk-areas a{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 22px;text-decoration:none;color:var(--ink)}
+.dk-areas a:hover{background:var(--ivory)}.dk-areas a:hover b{color:var(--goldtx)}
+.dk-n{font-family:'Lora',Georgia,serif;font-size:22px;color:var(--gold)}
+.dk-name b{display:block;color:var(--navy);font-size:17px}.dk-name small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.dk-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.dk-meta small{font-size:13px;color:var(--ink)}
+.dk-rate{border-top-color:var(--navy)}
+.dk-sliders{display:grid;grid-template-columns:1fr 1fr auto;gap:24px;align-items:end}
+.dk-sliders label{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.dk-sliders label b{font-family:'Lora',Georgia,serif;font-size:22px;font-weight:400;color:var(--goldtx)}
+.dk-sliders input{flex-basis:100%}
+.dk-pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (max-width:760px){.dk-intro,.dk-sliders{grid-template-columns:1fr}.dk-areas a{grid-template-columns:32px 1fr;padding:14px 16px}.dk-meta{grid-column:2;align-items:flex-start;flex-direction:row;gap:10px}}
