@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import Plan from './pages/family/Plan';
+import HoursOverview from './pages/advisor/Hours';
 import Calendar from './pages/family/Calendar';
 import AdvisorCalendar from './pages/advisor/Calendar';
 import { useAuth } from './auth/AuthContext';
@@ -87,6 +89,7 @@ export default function App() {
         <Route path="areas" element={<Areas />} />
         <Route path="discovery" element={<Discovery />} />
         <Route path="calendar" element={<Calendar />} />
+        <Route path="plan" element={<Plan />} />
         <Route path="discovery/:area" element={<DiscoveryArea />} />
         <Route path="giving" element={<FamilyGiving />} />
         <Route path="documents" element={<Documents />} />
@@ -105,6 +108,7 @@ export default function App() {
         <Route path="introductions" element={<AdvisorIntros />} />
         <Route path="academy" element={<AdvisorAcademy />} />
         <Route path="calendar" element={<AdvisorCalendar />} />
+        <Route path="hours" element={<HoursOverview />} />
         <Route path="hubspot" element={<HubSpot />} />
         <Route path="hubspot/:dealId" element={<Deal />} />
       </Route>

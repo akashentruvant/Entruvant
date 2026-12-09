@@ -24,6 +24,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Your plan, and hours for the team',
+    changes: [
+      { audience: 'family', text: 'Your plan: the time Entruvant sets aside for your family at each stage, from the first conversation to the Mantle. Open it from Home, under “You are here”.' },
+      { audience: 'team', text: 'Hours tab on each family: the plan from the client journey (set out in one click, with the number of children), time logged against each line, billable or not, and what is not yet invoiced. The family sees the plan, never the log.' },
+      { audience: 'team', text: 'Hours (menu, under More; Akash only): every family’s allocated and logged hours, what is ready to invoice, and “Mark invoiced” with the invoice number. Hours only; no rates are kept.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'Discovery, your calendar and the Leadership Pathway',
     changes: [

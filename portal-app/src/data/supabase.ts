@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
-import type { CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
@@ -717,6 +717,52 @@ export class SupabaseBackend implements PortalApi {
 
   async communityOpen(): Promise<boolean> {
     return !!check(await this.sb.rpc('community_open'));
+  }
+
+  async myHoursPlan(): Promise<PlanLine[]> {
+    return (check(await this.sb.rpc('my_hours_plan')) as Row[]).map((r) => ({
+      stage: r.stage, item: r.item, allocated: Number(r.allocated), allocatedMax: r.allocated_max == null ? undefined : Number(r.allocated_max), perYear: r.per_year, note: r.note,
+    }));
+  }
+
+  async hourLines(familyId: string): Promise<HourLine[]> {
+    return (check(await this.sb.rpc('team_hour_lines', { fid: familyId })) as Row[]).map((r) => ({
+      id: r.id, stage: r.stage, item: r.item, allocated: Number(r.allocated), allocatedMax: r.allocated_max == null ? undefined : Number(r.allocated_max),
+      perYear: r.per_year, note: r.note, position: r.pos, logged: Number(r.logged), billable: Number(r.billable),
+    }));
+  }
+
+  async saveHourLine(id: string | null, familyId: string, l: PlanLine & { position?: number }) {
+    check(await this.sb.rpc('save_hour_line', { lid: id, fid: familyId, x: {
+      stage: l.stage, item: l.item, allocated: String(l.allocated), allocated_max: l.allocatedMax == null ? '' : String(l.allocatedMax), per_year: l.perYear, note: l.note, position: l.position == null ? '' : String(l.position) } }));
+  }
+
+  async deleteHourLine(id: string) { check(await this.sb.rpc('delete_hour_line', { lid: id })); }
+
+  async applyStandardHours(familyId: string, children: number) { check(await this.sb.rpc('apply_standard_hours', { fid: familyId, children })); }
+
+  async logTime(t: NewTime) {
+    check(await this.sb.rpc('log_time', { x: { family_id: t.familyId, line_id: t.lineId ?? '', worked_on: t.workedOn, hours: String(t.hours), billable: t.billable, note: t.note } }));
+  }
+
+  async deleteTime(id: string) { check(await this.sb.rpc('delete_time', { tid: id })); }
+
+  async timeEntries(familyId: string): Promise<TimeEntry[]> {
+    return (check(await this.sb.rpc('team_time_entries', { fid: familyId })) as Row[]).map((r) => ({
+      id: r.id, lineId: r.line_id ?? undefined, item: r.item ?? undefined, userId: r.user_id, who: r.who, workedOn: r.worked_on, hours: Number(r.hours),
+      billable: r.billable, note: r.note, invoicedAt: r.invoiced_at ?? undefined, invoiceRef: r.invoice_ref ?? undefined,
+    }));
+  }
+
+  async hoursSummary(): Promise<HoursSummaryRow[]> {
+    return (check(await this.sb.rpc('hours_summary')) as Row[]).map((r) => ({
+      familyId: r.family_id, familyName: r.family_name, stage: r.stage, allocated: Number(r.allocated), allocatedMax: Number(r.allocated_max),
+      logged: Number(r.logged), unbilled: Number(r.unbilled), lastWorked: r.last_worked ?? undefined,
+    }));
+  }
+
+  async markInvoiced(familyId: string, upto: string, ref: string) {
+    return Number(check(await this.sb.rpc('mark_invoiced', { fid: familyId, upto, ref })));
   }
 
   async myCalendar(): Promise<CalendarEvent[]> {

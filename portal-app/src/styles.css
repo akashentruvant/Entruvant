@@ -915,3 +915,31 @@ a.fh-row:hover b{color:var(--goldtx)}
 .ac-dots button{width:10px;height:10px;border-radius:50%;border:1px solid var(--gold2);background:transparent;padding:0;cursor:pointer}
 .ac-dots button.on{background:var(--gold2)}
 @media (max-width:900px){.ac-progs{grid-template-columns:1fr}.ac-quote{padding:22px}.ac-quote blockquote{font-size:18px}}
+/* ---------- Hours */
+.fh-plan{color:var(--gold2);font-size:14.5px;font-weight:600;margin-top:4px;text-decoration:underline;text-underline-offset:3px}
+.fh-plan:hover{color:#fff}
+.pl-total{margin:0;font-size:18px;color:var(--navy)}
+.pl-stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pl-stage{border-top-color:var(--line)}.pl-stage.now{border-top-color:var(--gold)}.pl-stage.done{border-top-color:var(--green)}
+.pl-head h2{margin:2px 0 0;font-size:22px}
+.pl-tbl{width:100%;border-collapse:collapse}
+.pl-tbl td{padding:9px 0;border-top:1px solid var(--line);vertical-align:top}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-tbl td.num{padding-left:16px}
+.hr-kpis{display:flex;gap:16px;flex-wrap:wrap}
+.hr-kpis>div{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 20px;display:flex;flex-direction:column;min-width:180px}
+.hr-kpis span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--mute)}
+.hr-kpis b{font-family:'Lora',Georgia,serif;font-weight:500;font-size:30px;color:var(--navy);font-variant-numeric:tabular-nums}
+.hr-kpis small{color:var(--mute)}
+.hr-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.hr-stage td{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--goldtx);padding-top:16px!important}
+.hr-bar{min-width:90px}.hr-bar.over i{background:var(--red)}.hr-over{color:var(--red);font-weight:700}
+.hr-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.hr-row>label{flex:0 1 160px}.hr-row>label.hr-w{flex:1 1 260px}
+.hr-row>label:has(> input[type=checkbox]){flex:none;padding-bottom:10px}
+.hr-linef{display:flex;flex-direction:column;gap:12px;padding:12px 0}
+.hr-inv{padding:8px 0}
+.hr-tbl td,.hr-log td,.hr-sum td{vertical-align:top}
+@media (max-width:760px){.pl-stages{grid-template-columns:1fr}.hr-kpis>div{flex:1 1 140px;min-width:0}.hr-log,.hr-sum,.hr-tbl{display:block;overflow-x:auto}}
+.hr-open>td{background:var(--ivory);padding:16px!important}
+.hr-log .pill{text-transform:none}

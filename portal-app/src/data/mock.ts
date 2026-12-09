@@ -1,8 +1,9 @@
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
+import { standardPlan } from '../hours';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -78,6 +79,8 @@ export interface DB {
   featureRequests?: (FeatureRequest & { authorId: string; repliedBy?: string })[];
   roadmapVotes?: { itemId: string; userId: string; familyId: string; note?: string; at: string }[];
   community?: { posts: StoredPost[]; replies: StoredReply[]; reports: { id: string; kind: 'post' | 'reply'; targetId: string; reporterId: string; reason: string; at: string; resolved?: boolean }[] };
+  hourLines?: (Omit<HourLine, 'logged' | 'billable'> & { familyId: string })[];
+  timeEntries?: (Omit<TimeEntry, 'who' | 'item'> & { familyId: string })[];
   events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
   eventReplies?: { eventId: string; userId: string; familyId: string; going: boolean; at: string }[];
   adminLog?: { at: string; actorId: string; action: string; target: string; detail?: string }[];
@@ -953,6 +956,126 @@ export class MockBackend implements PortalApi {
   async communityOpen(): Promise<boolean> {
     this.comm();
     return this.db.communityOpen ?? true;
+  }
+
+  // ---------- Hours (mirrors 0025: families see their plan only; advisers their families; Ops invoices)
+  private hrs() {
+    if (!this.db.hourLines) {
+      this.db.hourLines = standardPlan(1).map((l, i) => ({ ...l, id: `hl${i + 1}`, position: i + 1, familyId: 'f-lau' }));
+      const d = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+      const e = (line: number, who: string, ago: number, hours: number, note = '', billable = true, inv?: string) =>
+        ({ id: id(), familyId: 'f-lau', lineId: `hl${line}`, userId: who, workedOn: d(ago), hours, billable, note, invoicedAt: inv ? new Date(Date.now() - 40 * 864e5).toISOString() : undefined, invoiceRef: inv });
+      this.db.timeEntries = [
+        e(1, 'u-heath', 70, 1.5, 'First conversation with Margaret and David', true, 'INV-2026-014'),
+        e(2, 'u-bob', 60, 0.75, '', true, 'INV-2026-014'), e(3, 'u-bob', 58, 2.5, ''), e(4, 'u-bob', 55, 2, ''), e(5, 'u-bob', 50, 1, 'Presented on a video call'),
+        e(6, 'u-bob', 12, 3.25, 'Margaret, first half'), e(7, 'u-bob', 8, 1.5, ''),
+        { id: id(), familyId: 'f-lau', userId: 'u-akash', workedOn: d(9), hours: 0.5, billable: false, note: 'Portal set-up and invitations' },
+      ];
+    }
+    return { lines: this.db.hourLines, entries: this.db.timeEntries! };
+  }
+
+  private hoursCan(u: User, familyId: string) {
+    return u.role === 'advisor' && (u.teamRole === 'ops' || this.db.families.some((f) => f.id === familyId && f.advisorId === u.id));
+  }
+
+  async myHoursPlan(): Promise<PlanLine[]> {
+    const u = this.me();
+    if (u.role !== 'family') return [];
+    return this.hrs().lines.filter((l) => l.familyId === u.familyId).sort((a, b) => a.position - b.position)
+      .map(({ stage, item, allocated, allocatedMax, perYear, note }) => ({ stage, item, allocated, allocatedMax, perYear, note }));
+  }
+
+  async hourLines(familyId: string): Promise<HourLine[]> {
+    const u = this.me();
+    if (!this.hoursCan(u, familyId)) return [];
+    const { lines, entries } = this.hrs();
+    const sum = (lid: string, billable?: boolean) => entries.filter((t) => t.lineId === lid && (billable === undefined || t.billable === billable)).reduce((n, t) => n + t.hours, 0);
+    return lines.filter((l) => l.familyId === familyId).sort((a, b) => a.position - b.position)
+      .map(({ familyId: _f, ...l }) => ({ ...l, logged: sum(l.id), billable: sum(l.id, true) }));
+  }
+
+  async saveHourLine(lid: string | null, familyId: string, l: PlanLine & { position?: number }) {
+    const u = this.me();
+    if (!this.hoursCan(u, familyId)) throw new AccessDenied('Not a family you look after.');
+    const { lines } = this.hrs();
+    const v = { stage: l.stage, item: l.item.trim(), allocated: l.allocated, allocatedMax: l.allocatedMax, perYear: l.perYear, note: l.note };
+    if (!lid) lines.push({ ...v, id: id(), familyId, position: l.position ?? Math.max(0, ...lines.filter((x) => x.familyId === familyId).map((x) => x.position)) + 1 });
+    else {
+      const x = lines.find((y) => y.id === lid && y.familyId === familyId);
+      if (!x) throw new Error('No such line.');
+      Object.assign(x, v);
+    }
+    this.persist();
+  }
+
+  async deleteHourLine(lid: string) {
+    const u = this.me();
+    const { lines, entries } = this.hrs();
+    const x = lines.find((y) => y.id === lid);
+    if (!x || !this.hoursCan(u, x.familyId)) throw new AccessDenied('No such line, or not a family you look after.');
+    this.db.hourLines = lines.filter((y) => y.id !== lid);
+    for (const t of entries) if (t.lineId === lid) t.lineId = undefined;
+    this.persist();
+  }
+
+  async applyStandardHours(familyId: string, children: number) {
+    const u = this.me();
+    if (!this.hoursCan(u, familyId)) throw new AccessDenied('Not a family you look after.');
+    const { lines } = this.hrs();
+    if (lines.some((l) => l.familyId === familyId)) throw new Error('This family already has a plan.');
+    standardPlan(children).forEach((l, i) => lines.push({ ...l, id: id(), familyId, position: i + 1 }));
+    this.persist();
+  }
+
+  async logTime(t: NewTime) {
+    const u = this.me();
+    if (!this.hoursCan(u, t.familyId)) throw new AccessDenied('Not a family you look after.');
+    if (!(t.hours > 0 && t.hours <= 24)) throw new Error('Hours are more than 0 and at most 24.');
+    const { lines, entries } = this.hrs();
+    if (t.lineId && !lines.some((l) => l.id === t.lineId && l.familyId === t.familyId)) throw new Error('That line is not in this family\'s plan.');
+    entries.push({ id: id(), familyId: t.familyId, lineId: t.lineId || undefined, userId: u.id, workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note.trim() });
+    this.persist();
+  }
+
+  async deleteTime(tid: string) {
+    const u = this.me();
+    const { entries } = this.hrs();
+    const t = entries.find((x) => x.id === tid);
+    if (!t || t.invoicedAt || !this.hoursCan(u, t.familyId) || (t.userId !== u.id && u.teamRole !== 'ops')) throw new AccessDenied('You can remove only your own entries that are not yet invoiced.');
+    this.db.timeEntries = entries.filter((x) => x.id !== tid);
+    this.persist();
+  }
+
+  async timeEntries(familyId: string): Promise<TimeEntry[]> {
+    const u = this.me();
+    if (!this.hoursCan(u, familyId)) return [];
+    const { lines, entries } = this.hrs();
+    return entries.filter((t) => t.familyId === familyId).sort((a, b) => b.workedOn.localeCompare(a.workedOn))
+      .map(({ familyId: _f, ...t }) => ({ ...t, item: lines.find((l) => l.id === t.lineId)?.item, who: this.db.users.find((x) => x.id === t.userId)?.name ?? '' }));
+  }
+
+  async hoursSummary(): Promise<HoursSummaryRow[]> {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.teamRole !== 'ops') return [];
+    const { lines, entries } = this.hrs();
+    return [...this.db.families].sort((a, b) => a.name.localeCompare(b.name)).map((f) => {
+      const ls = lines.filter((l) => l.familyId === f.id), es = entries.filter((t) => t.familyId === f.id);
+      return { familyId: f.id, familyName: f.name, stage: f.stage,
+        allocated: ls.reduce((n, l) => n + l.allocated, 0), allocatedMax: ls.reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0),
+        logged: es.reduce((n, t) => n + t.hours, 0), unbilled: es.filter((t) => t.billable && !t.invoicedAt).reduce((n, t) => n + t.hours, 0),
+        lastWorked: es.map((t) => t.workedOn).sort().pop() };
+    });
+  }
+
+  async markInvoiced(familyId: string, upto: string, ref: string) {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.teamRole !== 'ops') throw new AccessDenied('Only the Ops lead invoices.');
+    if (!ref.trim()) throw new Error('Give the invoice number.');
+    let n = 0;
+    for (const t of this.hrs().entries) if (t.familyId === familyId && t.billable && !t.invoicedAt && t.workedOn <= upto) { t.invoicedAt = nowIso(); t.invoiceRef = ref.trim(); n += t.hours; }
+    this.persist();
+    return n;
   }
 
   // ---------- Calendar (mirrors 0024: families never see planning notes, other families only as a count)

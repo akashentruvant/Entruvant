@@ -1,4 +1,5 @@
 import { Status } from '../../ui/motion';
+import { FamilyHours } from './Hours';
 import { FamilyUsage } from '../../ui/usage';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -16,9 +17,9 @@ import GivingWorkspace from './Giving';
 import AdvisorDiscovery from './Discovery';
 import { openNewTask, useTasksChanged } from '../../ui/team';
 
-type Tab = 'people' | 'usage' | 'discovery' | 'answers' | 'documents' | 'tasks' | 'giving' | 'academy' | 'messages' | 'activity';
+type Tab = 'people' | 'usage' | 'discovery' | 'hours' | 'answers' | 'documents' | 'tasks' | 'giving' | 'academy' | 'messages' | 'activity';
 const TABS: [Tab, string][] = [
-  ['people', 'People'], ['usage', 'Usage'], ['discovery', 'Discovery'], ['answers', 'Snapshot answers'], ['documents', 'Documents'], ['tasks', 'Tasks'], ['giving', 'Giving'],
+  ['people', 'People'], ['usage', 'Usage'], ['discovery', 'Discovery'], ['answers', 'Snapshot answers'], ['hours', 'Hours'], ['documents', 'Documents'], ['tasks', 'Tasks'], ['giving', 'Giving'],
   ['academy', 'Academy'], ['messages', 'Messages'], ['activity', 'Activity'],
 ];
 
@@ -64,6 +65,7 @@ export default function FamilyDetail() {
       {tab === 'people' && <People core={data} reload={reload} />}
       {tab === 'usage' && <Usage familyId={id} members={members} />}
       {tab === 'discovery' && <AdvisorDiscovery family={family} members={members} reload={reload} />}
+      {tab === 'hours' && <FamilyHours familyId={id} />}
       {tab === 'answers' && <Answers familyId={id} members={members} />}
       {tab === 'documents' && <Docs familyId={id} members={members} />}
       {tab === 'tasks' && <Tasks familyId={id} members={members} stage={data.family.stage} />}

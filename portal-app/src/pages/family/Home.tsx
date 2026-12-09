@@ -80,6 +80,7 @@ export default function FamilyHome() {
             <a className="btn" href="#journey">See the journey</a>
             <Link className="btn light" to="/family/messages">Ask a question</Link>
           </div>
+          <Link className="fh-plan" to="/family/plan">The time set aside for your family</Link>
         </section>
 
         <section className="card fh-people">

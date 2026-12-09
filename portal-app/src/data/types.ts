@@ -532,3 +532,13 @@ export interface TeamEvent {
 }
 export interface EventReplyRow { familyName: string; name: string; going: boolean; updatedAt: string }
 export type EventDraft = Partial<Omit<TeamEvent, 'id' | 'going' | 'notGoing' | 'familyName' | 'published'>> & { title: string; starts: string; kind: EventKind };
+
+// ---------- Hours (0025). Hours only, never rates or amounts. Families see their plan, never the log.
+export interface PlanLine { stage: Stage; item: string; allocated: number; allocatedMax?: number; perYear: boolean; note: string }
+export interface HourLine extends PlanLine { id: string; position: number; logged: number; billable: number }
+export interface TimeEntry {
+  id: string; lineId?: string; item?: string; userId: string; who: string; workedOn: string; hours: number; billable: boolean; note: string;
+  invoicedAt?: string; invoiceRef?: string;
+}
+export interface NewTime { familyId: string; lineId?: string; workedOn: string; hours: number; billable: boolean; note: string }
+export interface HoursSummaryRow { familyId: string; familyName: string; stage: Stage; allocated: number; allocatedMax: number; logged: number; unbilled: number; lastWorked?: string }

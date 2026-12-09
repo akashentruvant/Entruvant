@@ -33,7 +33,7 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   DealDetail,
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
-  CalendarEvent, TeamEvent, EventReplyRow, EventDraft,
+  CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
   CallDay,
 } from './types';
 
@@ -153,6 +153,19 @@ export interface PortalApi {
   eventReplies(eventId: string): Promise<EventReplyRow[]>;
   saveEvent(id: string | null, e: EventDraft): Promise<void>;
   publishEvent(id: string, on: boolean): Promise<void>;
+
+  // Hours: the family's plan (allocated hours by stage); the team's log; invoicing (Ops lead)
+  myHoursPlan(): Promise<PlanLine[]>;
+  hourLines(familyId: string): Promise<HourLine[]>;
+  saveHourLine(id: string | null, familyId: string, l: PlanLine & { position?: number }): Promise<void>;
+  deleteHourLine(id: string): Promise<void>;
+  applyStandardHours(familyId: string, children: number): Promise<void>;
+  logTime(t: NewTime): Promise<void>;
+  deleteTime(id: string): Promise<void>;
+  timeEntries(familyId: string): Promise<TimeEntry[]>;
+  hoursSummary(): Promise<HoursSummaryRow[]>;
+  /** Marks billable time up to the date as invoiced; returns the hours marked. */
+  markInvoiced(familyId: string, upto: string, ref: string): Promise<number>;
 
   // Admin console (Ops lead only)
   adminFamilies(): Promise<AdminFamily[]>;
