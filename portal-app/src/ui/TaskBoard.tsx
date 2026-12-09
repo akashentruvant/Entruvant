@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../data';
 import { useTeam } from './team';
 import { STAGES, stageIndex } from '../content';
-import { fmtDate, useLoad } from './hooks';
+import { localDay, fmtDate, useLoad } from './hooks';
 import type { Stage, Task, TaskComment, TaskPriority, TaskStatus, User } from '../data/types';
 
 // The shared task board (scoping document, Release 1): board and list, owners, due dates, priority,
@@ -17,7 +17,7 @@ export const COLUMNS: { id: TaskStatus; label: string }[] = [
   { id: 'done', label: 'Done' },
 ];
 const PRIORITY: Record<TaskPriority, string> = { high: 'High', normal: 'Normal', low: 'Low' };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 const overdue = (t: Task) => !!t.due && !t.done && t.due < today();
 
 type Props = {

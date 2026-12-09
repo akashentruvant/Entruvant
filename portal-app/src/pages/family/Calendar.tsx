@@ -3,12 +3,12 @@ import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { CalendarEvent, EventKind, User } from '../../data/types';
 import { KIND_LABEL, dateRange, dayNum, downloadIcs, monShort, monthKey, monthLabel } from '../../calendar';
-import { useLoad, fmtDate } from '../../ui/hooks';
+import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 
 type Filter = 'all' | EventKind;
 const FILTERS: [Filter, string][] = [['all', 'Everything'], ['gathering', 'Gatherings'], ['entruvant', 'Entruvant'], ['family', 'Your family']];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 
 /** The family calendar: gatherings the team has chosen, Entruvant's own events, and the family's dates and calls. */
 export default function Calendar() {

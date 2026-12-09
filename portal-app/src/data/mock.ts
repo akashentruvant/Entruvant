@@ -259,7 +259,7 @@ export class MockBackend implements PortalApi {
     if (u.role === 'advisor') return true;
     if (d.authorId === u.id) return true;
     if (d.status === 'draft') return false;
-    return d.audience === 'family';
+    return d.audience === 'family' && (!d.forUserId || d.forUserId === u.id);
   }
 
   /** Courses unlock when the family reaches the course's stage. Advisors see all. */
@@ -1626,11 +1626,11 @@ export class MockBackend implements PortalApi {
     let d = doc.id ? this.db.docs.find((x) => x.id === doc.id) : undefined;
     if (d) {
       if (d.familyId !== doc.familyId || d.status === 'submitted') throw new AccessDenied();
-      Object.assign(d, { title: doc.title, body: doc.body, kind: doc.kind, file: doc.file ?? d.file });
+      Object.assign(d, { title: doc.title, body: doc.body, kind: doc.kind, forUserId: doc.forUserId, file: doc.file ?? d.file });
     } else {
       d = {
         id: id(), familyId: doc.familyId, title: doc.title, body: doc.body, kind: doc.kind, status: 'draft',
-        audience: 'family', authorId: u.id, file: doc.file, createdAt: nowIso(),
+        audience: 'family', forUserId: doc.forUserId, authorId: u.id, file: doc.file, createdAt: nowIso(),
       };
       this.db.docs.push(d);
       if (d.file) this.audit('uploaded_document', d.familyId, d.title, d.id);
@@ -1647,7 +1647,7 @@ export class MockBackend implements PortalApi {
     d.status = 'published';
     d.publishedAt = nowIso();
     const by = this.me();
-    if (d.audience !== 'author') for (const x of this.db.users.filter((x) => x.familyId === d.familyId && x.role === 'family'))
+    if (d.audience !== 'author') for (const x of this.db.users.filter((x) => x.familyId === d.familyId && x.role === 'family' && (!d.forUserId || x.id === d.forUserId)))
       this.notify(x.id, by.id, 'document', `${by.name} published a document: ${d.title}`, d.familyId, '/family/documents', `/advisor/families/${d.familyId}?tab=documents`);
     this.audit('published_document', d.familyId, d.title, d.id);
     this.persist();

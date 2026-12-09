@@ -28,6 +28,10 @@ export const CHANGELOG: Release[] = [
     title: 'Your plan, and hours for the team',
     changes: [
       { audience: 'family', text: 'Your plan: the time Entruvant sets aside for your family at each stage, from the first conversation to the Mantle. Open it from Home, under “You are here”.' },
+      { audience: 'family', text: 'A document written for one of you, such as your own Discovery Report, is now seen only by you and your advisor, not the rest of your family.' },
+      { audience: 'family', text: 'Dates now show correctly wherever you are: due dates and event dates were a day early west of London.' },
+      { audience: 'team', text: 'Documents have a “For” choice: the whole family, or one member only. Discovery report drafts are set to the person they are about. Only that person is notified when you publish.' },
+      { audience: 'team', text: 'Fixed: dates showed a day early in Canada, and “today” moved to tomorrow from 4pm Pacific (due dates, logging hours). Phones no longer scroll sideways.' },
       { audience: 'team', text: 'Hours tab on each family: the plan from the client journey (set out in one click, with the number of children), time logged against each line, billable or not, and what is not yet invoiced. The family sees the plan, never the log.' },
       { audience: 'team', text: 'Hours (menu, under More; Akash only): every family’s allocated and logged hours, what is ready to invoice, and “Mark invoiced” with the invoice number. Hours only; no rates are kept.' },
     ],

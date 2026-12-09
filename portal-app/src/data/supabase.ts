@@ -195,7 +195,7 @@ export class SupabaseBackend implements PortalApi {
   private async toDocs(rows: Row[]): Promise<Doc[]> {
     const urls = await this.signed(rows.map((r) => r.file_path));
     return rows.map((r) => ({
-      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience,
+      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience, forUserId: r.for_user_id ?? undefined,
       authorId: r.author_id, body: r.body, file: this.fileRef(r, urls), createdAt: r.created_at, publishedAt: r.published_at ?? undefined,
     }));
   }
@@ -992,7 +992,7 @@ export class SupabaseBackend implements PortalApi {
     const fileCols = newFile
       ? { file_path: await this.upload(doc.familyId, newFile), file_name: newFile.name, file_type: newFile.type, file_size: newFile.size }
       : {};
-    const fields = { title: doc.title, body: doc.body, kind: doc.kind, ...fileCols };
+    const fields = { title: doc.title, body: doc.body, kind: doc.kind, for_user_id: doc.forUserId ?? null, ...fileCols };
     const res = doc.id
       ? await this.sb.from('documents').update(fields).eq('id', doc.id).eq('family_id', doc.familyId).select()
       : await this.sb.from('documents').insert({ ...fields, family_id: doc.familyId, status: 'draft', audience: 'family', author_id: u.id }).select();

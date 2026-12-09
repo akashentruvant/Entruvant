@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import { STAGES } from '../../content';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import { localDay, fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead, StagePill } from '../../ui/bits';
 import { TEAM_ROLE, type TeamRole } from '../../data/types';
 import { ago, myFamiliesWithMembers, threads } from './staff';
@@ -16,7 +16,7 @@ import { AREA_LABEL, LastActive } from '../../ui/usage';
 
 const ROLES: TeamRole[] = ['delivery', 'sales', 'giving', 'ops'];
 const DAY = 86400000;
-const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString().slice(0, 10);
+const iso = (offsetDays: number) => localDay(offsetDays);
 
 export default function Today() {
   const me = useUser();

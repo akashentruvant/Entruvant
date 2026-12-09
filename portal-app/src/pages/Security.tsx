@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../data';
 import { useUser } from '../auth/AuthContext';
-import { fmtDate } from '../ui/hooks';
+import { localDay, fmtDate } from '../ui/hooks';
 import type { DeletionRequest } from '../data/types';
 import { useLoad } from '../ui/hooks';
 import { Loading, PageHead } from '../ui/bits';
@@ -25,7 +25,7 @@ export default function Security() {
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `entruvant-my-information-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `entruvant-my-information-${localDay()}.json`;
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (x) {

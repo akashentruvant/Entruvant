@@ -212,10 +212,10 @@ function Docs({ familyId, members }: { familyId: string; members: User[] }) {
           {advisorDocs.map((x) => (
             <div key={x.id}>
               <div className="row">
-                <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{x.kind} · {x.status === 'published' ? `published ${fmtDate(x.publishedAt)}` : 'draft, not visible to family'}{x.file ? ' · file attached' : ''}</span></div>
+                <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{x.kind} · {x.forUserId ? `for ${nameOf(x.forUserId)} only` : 'for the whole family'} · {x.status === 'published' ? `published ${fmtDate(x.publishedAt)}` : 'draft, not visible to the family'}{x.file ? ' · file attached' : ''}</span></div>
                 <button className="link" onClick={() => setHist(hist === x.id ? null : x.id)}>History</button>
                 {x.status === 'draft' && <button className="link" onClick={() => setD(x)}>Edit</button>}
-                {x.status === 'draft' && <PublishButton onPublish={async () => { await api.publishDocument(x.id); reload(); }} />}
+                {x.status === 'draft' && <PublishButton to={x.forUserId ? nameOf(x.forUserId) : undefined} onPublish={async () => { await api.publishDocument(x.id); reload(); }} />}
               </div>
               {histRow(x)}
             </div>
@@ -244,22 +244,28 @@ function Docs({ familyId, members }: { familyId: string; members: User[] }) {
             <option value="agreement">Agreement</option><option value="other">Other</option>
           </select>
         </label>
+        <label>For
+          <select value={d.forUserId ?? ''} onChange={(e) => setD({ ...d, forUserId: e.target.value || undefined })}>
+            <option value="">The whole family</option>
+            {members.filter((m) => m.role === 'family').map((m) => <option key={m.id} value={m.id}>{m.name} only</option>)}
+          </select>
+        </label>
         <label>Content<textarea rows={8} value={d.body} onChange={(e) => setD({ ...d, body: e.target.value })} /></label>
         <label>Attach a file (optional)<input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
         <p className="err" role="alert">{err}</p>
         <div className="qrow"><button className="btn">Save draft</button>{d.id && <button type="button" className="link" onClick={() => setD(blank)}>Cancel</button>}</div>
-        <p className="muted small">Drafts stay with you. Publishing shows the document to the whole family.</p>
+        <p className="muted small">Drafts stay with you. Publishing shows the document to {d.forUserId ? `${nameOf(d.forUserId)} only` : 'the whole family'}. A Discovery Report is for the person it is written about.</p>
       </form>
     </div>
   );
 }
 
-/** Two clicks to publish: publishing shows a document to the whole family. */
-function PublishButton({ onPublish }: { onPublish: () => void }) {
+/** Two clicks to publish: publishing shows a document to the whole family, or to the one person it is for. */
+function PublishButton({ onPublish, to }: { onPublish: () => void; to?: string }) {
   const [armed, setArmed] = useState(false);
   return armed ? (
     <span className="qrow">
-      <button className="btn" onClick={onPublish}>Show to whole family</button>
+      <button className="btn" onClick={onPublish}>{to ? `Show to ${to} only` : 'Show to whole family'}</button>
       <button className="link" onClick={() => setArmed(false)}>Cancel</button>
     </span>
   ) : (

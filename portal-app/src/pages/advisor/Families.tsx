@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { QUESTIONS, STAGES } from '../../content';
 import type { Family, Task, User } from '../../data/types';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import { localDay, fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, StagePill, StageTrack } from '../../ui/bits';
 import { Avatar, Peek, TaskIcon, Toolbar, typing, useListKeys } from '../../ui/lin';
 import { ago } from './staff';
@@ -105,7 +105,7 @@ export default function Families() {
             {g.rows.map((r) => {
               const i = flat.indexOf(r);
               const open_ = r.tasks.filter((t) => !t.done);
-              const late = open_.filter((t) => t.due && t.due < new Date().toISOString().slice(0, 10)).length;
+              const late = open_.filter((t) => t.due && t.due < localDay()).length;
               const active = r.members.filter((m) => m.status === 'active');
               return (
                 <button key={r.f.id} data-i={i} className={`rm-row ${i === cursor ? 'cur' : ''} ${open === r.f.id ? 'sel' : ''}`}

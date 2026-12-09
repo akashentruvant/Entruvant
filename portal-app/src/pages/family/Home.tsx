@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import { QUESTIONS, STAGES, STAGE_PAGE, stageIndex, stageName } from '../../content';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import { localDay, fmtDate, useLoad } from '../../ui/hooks';
 import { Loading } from '../../ui/bits';
 import { Greeting, Highlights, type Highlight } from '../../ui/motion';
 import { ACTION_LABEL } from '../../ui/audit';
@@ -62,7 +62,7 @@ export default function FamilyHome() {
                 <span className="fh-num">{i + 1}</span>
                 <div>
                   <b>{t.title}</b>
-                  {t.due && <small className={t.due < new Date().toISOString().slice(0, 10) ? 'late' : ''}>Due {fmtDate(t.due)}</small>}
+                  {t.due && <small className={t.due < localDay() ? 'late' : ''}>Due {fmtDate(t.due)}</small>}
                 </div>
                 <button className="btn ghost" onClick={async () => { await api.setTaskDone(t.id, true); reload(); }}>Done</button>
               </li>

@@ -105,6 +105,8 @@ export interface Doc {
   // the rest of the family only if audience is 'family'.
   status: 'draft' | 'published' | 'submitted';
   audience: 'family' | 'author';
+  /** Written for one family member (a personal Discovery Report): only they and the advisor see it. */
+  forUserId?: string;
   authorId: string;
   body: string;
   file?: FileRef;

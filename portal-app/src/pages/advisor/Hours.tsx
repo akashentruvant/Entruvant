@@ -4,10 +4,10 @@ import { api } from '../../data';
 import type { HourLine, PlanLine, Stage, TimeEntry } from '../../data/types';
 import { STAGES, stageName } from '../../content';
 import { fmtH, hoursText } from '../../hours';
-import { useLoad, fmtDate } from '../../ui/hooks';
+import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDay();
 const errText = (x: unknown) => (x as Error).message;
 
 /** Family detail, Hours tab: the plan (allocated) against time logged, the log, and a form to log time. */

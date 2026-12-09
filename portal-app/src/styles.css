@@ -943,3 +943,7 @@ a.fh-row:hover b{color:var(--goldtx)}
 @media (max-width:760px){.pl-stages{grid-template-columns:1fr}.hr-kpis>div{flex:1 1 140px;min-width:0}.hr-log,.hr-sum,.hr-tbl{display:block;overflow-x:auto}}
 .hr-open>td{background:var(--ivory);padding:16px!important}
 .hr-log .pill{text-transform:none}
+/* The footer's last button: its tooltip opens leftwards, so it never pushes the page wider than the screen */
+.sb-b:last-child::after{left:auto;right:0;transform:translate(0,4px)}
+.sb-b:last-child:hover::after,.sb-b:last-child:focus-visible::after{transform:translate(0,0)}
+footer.foot{overflow-x:clip}

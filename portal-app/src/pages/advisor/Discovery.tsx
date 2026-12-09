@@ -34,7 +34,7 @@ export default function AdvisorDiscovery({ family, members, reload }: { family: 
 
   async function draft() {
     if (!person) return;
-    const d = await api.saveDocument({ familyId: family.id, kind: 'discovery', title: `${t.short === 'Family' ? 'Discovery' : t.name} Report: ${person.name}`, body: skeleton(t, person.name, rs) });
+    const d = await api.saveDocument({ familyId: family.id, forUserId: person.id, kind: 'discovery', title: `${t.short === 'Family' ? 'Discovery' : t.name} Report: ${person.name}`, body: skeleton(t, person.name, rs) });
     setNote(`Draft “${d.title}” saved in Documents. It stays with the team until you publish it.`);
   }
 

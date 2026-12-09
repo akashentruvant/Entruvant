@@ -56,6 +56,16 @@ describe('"Each person sees only their own step"', () => {
     await as('margaret@lau.family');
     expect((await api.documents('f-lau')).map((d) => d.id)).toEqual(['d1']);
   });
+
+  it('a document for one person reaches only them', async () => {
+    await as('bob@entruvant.com');
+    const d = await api.saveDocument({ familyId: 'f-lau', forUserId: 'u-margaret', kind: 'discovery', title: 'Margaret’s report', body: 'x' });
+    await api.publishDocument(d.id);
+    await as('margaret@lau.family');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(true);
+    await as('david@lau.family');
+    expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(false);
+  });
 });
 
 describe('"CEF receives totals only, never content"', () => {

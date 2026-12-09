@@ -885,5 +885,24 @@ select t.raises('invoiced time cannot be removed', $$select delete_time((select 
 select delete_time((select id from team_time_entries('00000000-0000-0000-0000-00000000f001') where note = 'Travel booking'));
 select t.eq('your own uninvoiced entry can be removed', t.n($$select * from team_time_entries('00000000-0000-0000-0000-00000000f001')$$), 1);
 
+-- A document for one person (0026)
+select t.as_user('bob');
+insert into documents (family_id, title, kind, status, author_id, body, for_user_id)
+values ('00000000-0000-0000-0000-00000000f001', 'Margaret''s Discovery Report', 'discovery', 'draft', '00000000-0000-0000-0000-0000000000b0', 'For Margaret only', '00000000-0000-0000-0000-0000000000a1');
+update documents set status = 'published', published_at = now() where title = 'Margaret''s Discovery Report';
+reset role;
+create table t.doc as select id from documents where title = 'Margaret''s Discovery Report';
+grant select on t.doc to authenticated;
+set role authenticated;
+select t.as_user('bob');
+select t.raises('a document cannot be for someone outside the family', $$update documents set for_user_id = '00000000-0000-0000-0000-0000000000c1' where title = 'Margaret''s Discovery Report'$$);
+select t.as_user('margaret');
+select t.eq('the person it is for reads it', t.n($$select * from documents where title = 'Margaret''s Discovery Report'$$), 1);
+select t.eq('... and is told', t.n($$select * from notifications where title like '%Margaret''s Discovery Report'$$), 1);
+select t.as_user('david');
+select t.eq('the rest of the family never sees it', t.n($$select * from documents where title = 'Margaret''s Discovery Report'$$), 0);
+select t.eq('... nor hears of it', t.n($$select * from notifications where title like '%Margaret''s Discovery Report'$$), 0);
+select t.raises('... nor can log a view of it', $$select record_document_view((select id from t.doc))$$);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

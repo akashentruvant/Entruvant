@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { localDay } from './hooks';
 import { api } from '../data';
 import { useUser } from '../auth/AuthContext';
 import type { Family, Stage, TaskPriority, TaskVisibility, User } from '../data/types';
@@ -11,8 +12,8 @@ import type { TeamMember } from '../data/types';
 // family; about a family or about nothing in particular. Opened from the + button in the header,
 // the command menu, the Tasks page ("c") and a family's Tasks tab.
 
-const day = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return d.toISOString().slice(0, 10); };
+const day = (n: number) => localDay(n);
+const nextMonday = () => localDay((8 - new Date().getDay()) % 7 || 7);
 const EMPTY = { title: '', notes: '', familyId: '', assigneeId: '', due: '', priority: 'normal' as TaskPriority, visibility: 'team' as TaskVisibility, stage: '' as Stage | '' };
 
 export default function NewTask() {

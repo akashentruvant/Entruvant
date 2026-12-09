@@ -49,7 +49,7 @@ export default function Documents() {
           <p className="lbl">{d.kind === 'submission' ? (d.authorId === me.id ? 'Your upload' : 'Family upload') : d.kind}</p>
           <h3>{d.title}</h3>
           <small className="muted">
-            {d.status === 'published' ? `Published ${fmtDate(d.publishedAt)}` : `Uploaded ${fmtDate(d.createdAt)} · ${d.audience === 'family' ? 'shared with family' : 'only you and your advisor'}`}
+            {d.status === 'published' ? `Published ${fmtDate(d.publishedAt)}${d.forUserId ? ' · written for you; only you and your advisor see it' : ''}` : `Uploaded ${fmtDate(d.createdAt)} · ${d.audience === 'family' ? 'shared with family' : 'only you and your advisor'}`}
           </small>
         </div>
         <button className="btn ghost" onClick={() => toggle(d)}>{open === d.id ? 'Close' : 'Open'}</button>

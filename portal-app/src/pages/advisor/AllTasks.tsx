@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { Task } from '../../data/types';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import { localDay, fmtDate, useLoad } from '../../ui/hooks';
 import { Loading } from '../../ui/bits';
 import { Drawer } from '../../ui/TaskBoard';
 import { Avatar, PriorityIcon, Seg, TaskIcon, Toolbar, typing, useListKeys } from '../../ui/lin';
@@ -10,7 +10,7 @@ import { openNewTask, useTasksChanged, useTeam } from '../../ui/team';
 import { myFamiliesWithMembers } from './staff';
 import { STAGES, stageIndex } from '../../content';
 
-const day = (n = 0) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const day = (n = 0) => localDay(n);
 type Show = 'mine' | 'open' | 'all';
 
 /** Every task you can see: your families', the team's, and anything given to you. Grouped by when it is due. */
