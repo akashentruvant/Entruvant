@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 100,
+  commits: 102,
   migrations: 30,
   serverFunctions: 9,
   databaseChecks: 494,
@@ -36,7 +36,16 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
   {
-    date: '2026-12-09', time: '14:15', ref: 'B4', area: 'Families', status: 'built',
+    date: '2026-12-09', time: '14:20', ref: 'B4 B27', area: 'Process', status: 'live',
+    title: 'Release: “Share a document written for you”',
+    detail: [
+      'Migration 0029 applied to the live database; the new column, guard and log actions confirmed, and the sharing function closed to the public.',
+      '20 live privacy checks passed before release. Released to portal.entruvant.com with the measured menu and the named tabs; Cloudflare build passed. No one was invited.',
+    ],
+    commits: ['d2f1916'],
+  },
+  {
+    date: '2026-12-09', time: '14:15', ref: 'B4', area: 'Families', status: 'live',
     title: 'Share a document written for you with your family',
     detail: [
       'Migration 0029: a published document written for one person can be shared with the rest of their family by that person only, and taken back. The advisor cannot share it for them, and no edit can change the setting by the back door.',
@@ -47,7 +56,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['428212a'],
   },
   {
-    date: '2026-12-09', time: '14:10', ref: 'B27', area: 'Design', status: 'built',
+    date: '2026-12-09', time: '14:10', ref: 'B27', area: 'Design', status: 'live',
     title: 'Header that never cuts a link off',
     detail: [
       'The team menu measures the room it has and moves whatever does not fit under More, instead of guessing from the screen width. Checked at 1200 to 1920 wide and at 125% and 150% zoom: nothing overflows.',
