@@ -60,7 +60,7 @@ Confidence: **High** = only our build; **Medium** = needs a decision or content 
 | A4 | Two-step verification (authenticator app; required for staff, offered to everyone; enforced by the database) | **Done 8 Dec** |
 | A5 | Google and Microsoft sign-in, matched to the invited email | **Parked** (8 Dec) |
 | A6 | portal.entruvant.com | **Done 8 Dec** |
-| A7 | Separate test database, so tests never touch live | Claude, by 12 Dec |
+| A7 | Separate test database, so tests never touch live | **Done 9 Dec:** Entruvant TEST (gyowyhdjqmizuhuqjlbg), built from the files only; `scripts/test-live.sh` uses it by default, `--live` for live; `scripts/compare-projects.py` checks the two match. Found drift: fixed in 0030 and 0031 (on TEST; live awaiting approval) |
 | A8 | Download my information; deletion requests to the advisor; deletion script that keeps the 7-year access log | **Done 8 Dec** |
 | A9 | Repository moved to an Entruvant GitHub organisation | You, 5 minutes, by 12 Dec |
 

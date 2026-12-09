@@ -1036,4 +1036,9 @@ select t.as_user('margaret', 'aal1');
 select t.raises('without two-step, no profiles', $$select member_profile('00000000-0000-0000-0000-0000000000a1')$$);
 
 reset role;
+-- Nobody but the server may wipe a table (0031)
+select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
+  (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);
+select t.eq('visitors have no rights on the task and Giving tables', (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon'
+  and table_name in ('task_comments', 'task_items', 'giving_areas', 'giving_comments', 'giving_reviews', 'giving_strategies', 'dd_requests', 'deletion_requests')), 0);
 \echo ALL DATABASE PRIVACY TESTS PASSED

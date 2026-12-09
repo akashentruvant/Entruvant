@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Runs src/data/supabase.live.test.ts against the live Supabase project:
+# Runs src/data/supabase.live.test.ts against a real Supabase project:
 # creates throwaway accounts, checks the privacy rules, deletes everything again.
+#
+# By default it runs against Entruvant TEST, a copy of live's structure with no people and no HubSpot.
+# Add --live to run against the live project itself (for example just before a release).
 #
 # Guardrail: the HubSpot sync is paused for the whole run and resumed afterwards, whatever happens,
 # so test families can never reach HubSpot. If the sync cannot be paused, the tests do not run.
@@ -8,7 +11,10 @@
 # every test family is named "TEST ...", which the sync never sends.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REF="${SUPABASE_PROJECT_REF:-cmyikhmuqnezwxblrxuo}"
+LIVE_REF=cmyikhmuqnezwxblrxuo
+TEST_REF=gyowyhdjqmizuhuqjlbg
+if [ "${1:-}" = "--live" ]; then shift; REF=$LIVE_REF; else REF="${SUPABASE_PROJECT_REF:-$TEST_REF}"; fi
+export SUPABASE_PROJECT_REF=$REF
 TOKEN="${SUPABASE_ACCESS_TOKEN:-proxy-injected}"
 
 sql() {
@@ -19,6 +25,13 @@ sql() {
 sync_active() { sql "select active from cron.job where jobname = 'hubspot-sync'" | python3 -c 'import json,sys; r=json.load(sys.stdin); print("none" if not r else str(r[0]["active"]).lower())'; }
 set_sync() { sql "select cron.alter_job((select jobid from cron.job where jobname = 'hubspot-sync'), active := $1)" >/dev/null; }
 
+if [ "$REF" != "$LIVE_REF" ]; then
+  # TEST has no HubSpot sync at all (apply-migrations.py switches it off), so there is nothing to pause.
+  [ "$(sync_active)" = none ] || { echo "test-live: the test project has a HubSpot sync job; it should not. Not running." >&2; exit 1; }
+  echo "test-live: running against TEST ($REF)."
+  LIVE_SYNC_PAUSED=1 exec scripts/with-live-keys.sh npx vitest run src/data/supabase.live.test.ts --testTimeout=20000 "$@"
+fi
+echo "test-live: running against LIVE."
 before=$(sync_active) || { echo "test-live: cannot read the HubSpot sync's state; not running." >&2; exit 1; }
 case "$before" in
   true) ;;
