@@ -24,7 +24,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'A month calendar, badges and your profile',
     changes: [
       { audience: 'family', text: 'The calendar now opens on the whole month. Move between months, choose a day to see what is on it, or switch back to the list.' },
