@@ -63,6 +63,7 @@ export default function Security() {
           </>
         )}
       </section>
+      {(me.role === 'family' || me.role === 'advisor') && <EmailAlerts />}
       <section className="card">
         <p className="lbl">Password</p>
         <p>To change your password, we email you a link.</p>
@@ -98,6 +99,26 @@ export default function Security() {
         <p>Entruvant will never ask for your password or a code, and never changes bank or payment details by email or message.</p>
       </section>
     </>
+  );
+}
+
+/** Notification emails: on by default; they only ever say that something is waiting. */
+function EmailAlerts() {
+  const { data, reload } = useLoad(() => api.emailAlerts(), []);
+  const [busy, setBusy] = useState(false);
+  const flip = async () => { setBusy(true); try { await api.setEmailAlerts(!data); reload(); } finally { setBusy(false); } };
+  return (
+    <section className="card">
+      <p className="lbl">Notifications</p>
+      <p>When a task, message, comment or document is waiting for you, the bell at the top of the portal shows it. If you have not seen it within ten minutes, we also send one short email.</p>
+      <p className="small muted" style={{ margin: 0 }}>For your privacy the email says only how many things are waiting, never what they are or who they are from. At most one email an hour.</p>
+      {data != null && (
+        <label className="todo" style={{ borderTop: 0 }}>
+          <input type="checkbox" checked={data} disabled={busy} onChange={flip} />
+          <span>Email me when something is waiting</span>
+        </label>
+      )}
+    </section>
   );
 }
 

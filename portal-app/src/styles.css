@@ -613,3 +613,26 @@ footer.foot{max-width:1200px;margin:0 auto;padding:0 28px 40px;display:flex;just
   .st-live>i::before,.st-live>i::after,.tw-caret{animation:none}
   .ch *,.hl-card,.hl-body,.sx-card,.sw-list span,.wh-ring,.wh-items li,.wh-link,.sb-b,.bar i{transition:none!important;animation:none!important}
 }
+
+/* ---------- B6 notifications bell */
+.bell{position:relative;flex:none}
+.bell-btn{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid transparent;background:none;color:var(--navy);display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.bell-btn:hover,.bell-btn[aria-expanded=true]{background:var(--sand);border-color:var(--line)}
+.bell-btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.bell-n{position:absolute;top:3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--gold);color:var(--deep);font-size:10.5px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.bell-panel{position:absolute;right:-8px;top:calc(100% + 10px);width:min(380px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 24px 60px -20px rgba(7,27,51,.35);z-index:60;overflow:hidden;animation:bellIn .22s ease-out}
+@keyframes bellIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.bell-head{display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.bell-head span{font-family:'Lora',Georgia,serif;font-size:18px;color:var(--navy)}
+.bell-head .link{font-size:13px}
+.bell-panel ul{list-style:none;margin:0;padding:0;max-height:min(420px,60vh);overflow:auto}
+.bell-item{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;background:none;padding:12px 18px 12px 24px;border-bottom:1px solid var(--rm-line);cursor:pointer;position:relative;color:var(--ink)}
+.bell-item:hover{background:var(--rm-hover)}
+.bell-item.new::before{content:"";position:absolute;left:10px;top:18px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.bell-item.new .bell-t{font-weight:600;color:var(--navy)}
+.bell-k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--goldtx);font-weight:700}
+.bell-t{font-size:14.5px;line-height:1.4}
+.bell-empty{margin:0;padding:22px 18px;color:var(--mute);font-size:14px}
+.bell-foot{margin:0;padding:10px 18px 14px;font-size:12px;color:var(--mute);background:var(--ivory)}
+@media (max-width:700px){.bell-panel{position:fixed;left:12px;right:12px;top:64px;width:auto}}
+@media (prefers-reduced-motion:reduce){.bell-panel{animation:none}}

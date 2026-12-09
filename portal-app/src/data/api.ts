@@ -32,7 +32,7 @@ import type {
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent,
+  UsageEvent, PortalNotification,
   CallDay,
 } from './types';
 
@@ -108,6 +108,13 @@ export interface PortalApi {
   logUsage(area: UsageArea): Promise<void>;
   /** Portal use: a family's, for its advisor; your own, for a family member. Last 12 months, newest first. */
   usage(familyId?: string): Promise<UsageEvent[]>;
+  /** Your notifications, newest first (last 60). */
+  notifications(): Promise<PortalNotification[]>;
+  /** Mark some (ids) or all of yours as read. */
+  markNotificationsRead(ids?: string[]): Promise<void>;
+  /** Whether you get an email when something is waiting (never what it is). */
+  emailAlerts(): Promise<boolean>;
+  setEmailAlerts(on: boolean): Promise<void>;
 
   // Academy
   courses(familyId?: string): Promise<Course[]>;

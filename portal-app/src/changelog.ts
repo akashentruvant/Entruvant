@@ -19,6 +19,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: '2026-12-10',
+    title: 'Notifications',
+    changes: [
+      { audience: 'family', text: 'A bell at the top of the portal shows when your advisor gives you a task, writes to you, comments, or publishes a document. Tap one to go straight there.' },
+      { audience: 'family', text: 'If you have not seen something within ten minutes, we send one short email. It never says what it is or who it is from, and you can switch it off under Security.' },
+      { audience: 'family', text: 'Your journey now shows every stage, with a photo and a short description, and a link to read more on our website.' },
+      { audience: 'team', text: 'The bell: tasks given to you, messages in your families’ threads, comments on your tasks, and documents published, each linking to the right place. Emails say only how many things are waiting, at most one an hour, after ten minutes unseen.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'A livelier portal',
     changes: [

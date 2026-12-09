@@ -20,7 +20,7 @@ Confidence: **High** = only our build; **Medium** = needs a decision or content 
 
 | When | What | Confidence |
 |---|---|---|
-| 9–12 Dec | A7 test database; B6 notifications (task and message alerts, notification centre). Added 9 Dec: B14 motion kit, B15 family usage, F1a calls today (built) | High |
+| 9–12 Dec | A7 test database; B6 notifications (built 10 Dec, awaiting live apply). Added 9 Dec: B14 motion kit, B15 family usage, F1a calls today (built) | High |
 | 15–19 Dec | B4 documents (versions, folders, PDF, incl. B2.6); B5 ten areas over time; B7 calendar files; B8 admin console | High |
 | 15–19 Dec | Team using it daily: every staff member signed in with two-step, real tasks and pipeline | Medium |
 | 22–23 Dec | B10 our own WCAG 2.1 AA pass, home-screen install; scoping document updated and sent to TechVision | High / Medium |
@@ -103,7 +103,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B3 | Academy | Private video hosting, notes, knowledge checks, live session booking, certificates. Platform 5–16 Jan; content depends on Bob |
 | B4 | Documents | Versions, folders, PDF download. 15–17 Dec |
 | B5 | Ten areas | Today vs in a year shown over time; answers save as you type. 18 Dec |
-| B6 | Notifications | Notification centre and email alerts (no private content in emails). 9–12 Dec: first, because team tasks have no alerts yet |
+| B6 | Notifications | **Built 10 Dec** (migration 0016, 24 new database checks, 267 in all): a bell with what is waiting (tasks given to you, messages in threads you can read, comments on your tasks, published documents), written by the database, never the browser. One email per person at most hourly, after ten minutes unseen, saying only how many things are waiting (server function notify-email, run every 10 minutes); each person can switch emails off on Security. Read notifications deleted after 90 days. Not yet applied live: the live database change was blocked by this session's permission settings |
 | B7 | Calendar | Calendar files for sessions and gatherings. 18 Dec |
 | B8 | Admin console | Create families and members, manage partners and charities, full audit log view. 19 Dec |
 | B9 | Home | **Staff side done 8 Dec**: Today page per role (Delivery, Sales, Giving, Ops), Inbox, Team. Family home: week at a glance (chat-first layout ready for C1) |

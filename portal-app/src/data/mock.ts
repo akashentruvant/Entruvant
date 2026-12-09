@@ -36,7 +36,7 @@ import type {
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent,
+  UsageEvent, PortalNotification,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
@@ -71,6 +71,8 @@ export interface DB {
   progress: LessonProgress[];
   audit: AuditEvent[];
   usage?: UsageEvent[];
+  notifications?: (PortalNotification & { userId: string })[];
+  emailOff?: string[];
   outbox: OutboxEvent[];
   givingStrategies?: Omit<GivingStrategy, 'areas'>[];
   givingAreas?: GivingArea[];
@@ -447,6 +449,11 @@ export class MockBackend implements PortalApi {
     if (!body.trim()) throw new Error('Write a message first.');
     const m: Message = { id: id(), familyId, privateTo, fromUserId: u.id, body: body.trim(), at: nowIso() };
     this.db.messages.push(m);
+    const what = `${privateTo ? 'New private message from ' : 'New message in the family thread from '}${u.name}`;
+    const staff = `/advisor/families/${familyId}?tab=messages`;
+    this.notify(this.getFamily(familyId).advisorId, u.id, 'message', what, familyId, '/family/messages', staff);
+    for (const x of this.db.users.filter((x) => x.familyId === familyId && x.role === 'family' && (!privateTo || x.id === privateTo)))
+      this.notify(x.id, u.id, 'message', what, familyId, '/family/messages', staff);
     this.persist();
     return clone(m);
   }
@@ -544,6 +551,9 @@ export class MockBackend implements PortalApi {
     if (!body.trim()) throw new Error('Write a comment first.');
     const c = { id: id(), taskId, authorId: u.id, body: body.trim(), at: nowIso() };
     (this.db.taskComments ??= []).push(c);
+    const t = this.db.tasks.find((x) => x.id === taskId)!;
+    for (const to of new Set([t.assigneeId, t.createdBy]))
+      this.notify(to, u.id, 'comment', `${u.name} commented on: ${t.title}`, t.familyId, '/family/tasks', '/advisor/tasks');
     this.persist();
     return { ...c, authorName: u.name };
   }
@@ -777,6 +787,7 @@ export class MockBackend implements PortalApi {
     const f = this.getFamily(u.familyId!);
     const t: StoredTask = { id: id(), familyId: f.id, assigneeId: u.id, title: title.trim(), due: due || undefined, done: false, createdBy: u.id, stage: f.stage, position: Date.now() };
     this.db.tasks.push(t);
+    this.notifyTask(t, u);
     this.persist();
     return this.viewTask(t);
   }
@@ -812,6 +823,57 @@ export class MockBackend implements PortalApi {
     const mine = u.role === 'family' ? list.filter((e) => e.userId === u.id)
       : list.filter((e) => e.familyId === familyId && this.getFamily(e.familyId).advisorId === u.id);
     return clone([...mine].sort((a, b) => b.at.localeCompare(a.at)));
+  }
+
+  /** Mirrors the database triggers in migration 0016: one notification to one active person, never the actor. */
+  private notify(uid: string | undefined, actorId: string, kind: PortalNotification['kind'], title: string, familyId: string | undefined, familyLink: string, staffLink: string) {
+    if (!uid || uid === actorId) return;
+    const u = this.db.users.find((x) => x.id === uid && x.status === 'active');
+    if (!u || (u.role !== 'family' && u.role !== 'advisor')) return;
+    (this.db.notifications ??= []).push({ id: id(), userId: uid, kind, title: title.slice(0, 200), link: u.role === 'family' ? familyLink : staffLink, familyId, at: nowIso(), read: false });
+  }
+
+  private seedNotifications() {
+    if (this.db.notifications) return;
+    this.db.notifications = [];
+    const ago = (m: number) => new Date(Date.now() - m * 60000).toISOString();
+    const fam = this.db.families[0];
+    const adv = this.db.users.find((x) => x.id === fam?.advisorId);
+    const member = this.db.users.find((x) => x.familyId === fam?.id && x.status === 'active');
+    if (!fam || !adv || !member) return;
+    const staff = `/advisor/families/${fam.id}?tab=messages`;
+    const add = (userId: string, kind: PortalNotification['kind'], title: string, link: string, m: number, read = false) =>
+      this.db.notifications!.push({ id: id(), userId, kind, title, link, familyId: fam.id, at: ago(m), read });
+    add(member.id, 'document', `${adv.name} published a document: Your Legacy Snapshot`, '/family/documents', 35);
+    add(member.id, 'task', `${adv.name} gave you a task: Book your first Discovery conversation`, '/family/tasks', 180);
+    add(member.id, 'message', `New message in the family thread from ${adv.name}`, '/family/messages', 60 * 26, true);
+    add(adv.id, 'message', `New message in the family thread from ${member.name}`, staff, 12);
+    add(adv.id, 'comment', `${member.name} commented on: Upload anything your advisor asked for`, '/advisor/tasks', 95);
+    add(adv.id, 'task', 'Heath Stone gave you a task: Prepare the CEF cohort deck', '/advisor/tasks', 60 * 5, true);
+  }
+
+  async notifications(): Promise<PortalNotification[]> {
+    let u: User;
+    try { u = this.me(); } catch { return []; }
+    this.seedNotifications();
+    return clone((this.db.notifications ?? []).filter((n) => n.userId === u.id).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60)
+      .map(({ userId: _u, ...n }) => n));
+  }
+
+  async markNotificationsRead(ids?: string[]): Promise<void> {
+    const u = this.me();
+    for (const n of this.db.notifications ?? []) if (n.userId === u.id && (!ids || ids.includes(n.id))) n.read = true;
+    this.persist();
+  }
+
+  async emailAlerts(): Promise<boolean> {
+    return !(this.db.emailOff ?? []).includes(this.me().id);
+  }
+
+  async setEmailAlerts(on: boolean): Promise<void> {
+    const me = this.me().id;
+    this.db.emailOff = (this.db.emailOff ?? []).filter((x) => x !== me).concat(on ? [] : [me]);
+    this.persist();
   }
 
   async accessLog(): Promise<AuditEvent[]> {
@@ -956,6 +1018,9 @@ export class MockBackend implements PortalApi {
     if (d.status !== 'draft') throw new Error('Only drafts can be published.');
     d.status = 'published';
     d.publishedAt = nowIso();
+    const by = this.me();
+    if (d.audience !== 'author') for (const x of this.db.users.filter((x) => x.familyId === d.familyId && x.role === 'family'))
+      this.notify(x.id, by.id, 'document', `${by.name} published a document: ${d.title}`, d.familyId, '/family/documents', `/advisor/families/${d.familyId}?tab=documents`);
     this.audit('published_document', d.familyId, d.title, d.id);
     this.persist();
     return clone(d);
@@ -970,6 +1035,7 @@ export class MockBackend implements PortalApi {
       createdBy: u.id, stage: this.getFamily(familyId).stage, priority, position: Date.now(),
     };
     this.db.tasks.push(t);
+    this.notifyTask(t, u);
     this.persist();
     return this.viewTask(t);
   }
@@ -989,8 +1055,16 @@ export class MockBackend implements PortalApi {
       priority: n.priority ?? 'normal', visibility, position: Date.now(),
     };
     this.db.tasks.push(t);
+    this.notifyTask(t, u);
     this.persist();
     return this.viewTask(t);
+  }
+
+  private notifyTask(t: StoredTask, by: User) {
+    if (t.assigneeId) this.notify(t.assigneeId, by.id, 'task', `${by.name} gave you a task: ${t.title}`, t.familyId, '/family/tasks', '/advisor/tasks');
+    else if (t.familyId && (t.visibility ?? 'family') === 'family')
+      for (const x of this.db.users.filter((x) => x.familyId === t.familyId && x.role === 'family'))
+        this.notify(x.id, by.id, 'task', `${by.name} added a task for your family: ${t.title}`, t.familyId, '/family/tasks', '/advisor/tasks');
   }
 
   async activity(familyId: string): Promise<AuditEvent[]> {

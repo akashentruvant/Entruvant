@@ -251,6 +251,10 @@ export interface Pipeline {
 
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
+/** Something waiting for you in the portal. Written by the database; emails never carry the title. */
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document';
+export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
+
 export interface UsageEvent { id: string; userId: string; familyId: string; area: UsageArea; at: string }
 
 /** A call or meeting booked in HubSpot (staff only, read live). */

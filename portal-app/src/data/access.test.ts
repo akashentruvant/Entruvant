@@ -286,3 +286,28 @@ describe('family usage', () => {
     await expect(api.usage('f-lau')).rejects.toThrow();
   });
 });
+
+describe('notifications', () => {
+  it('tells the right people, never the writer, and never carries a message’s words', async () => {
+    await as('david@lau.family');
+    await api.markNotificationsRead();
+    await as('margaret@lau.family');
+    await api.markNotificationsRead();
+    await api.sendMessage('f-lau', 'Very private words');
+    expect((await api.notifications()).filter((n) => !n.read)).toEqual([]);
+    await as('david@lau.family');
+    const fresh = (await api.notifications()).filter((n) => !n.read);
+    expect(fresh.length).toBe(1);
+    expect(fresh[0].title).not.toContain('Very private');
+    expect(fresh[0].link).toBe('/family/messages');
+    await as('bob@entruvant.com');
+    expect((await api.notifications()).some((n) => !n.read && n.kind === 'message' && n.link.includes('tab=messages'))).toBe(true);
+    await as('heath@entruvant.com');
+    expect((await api.notifications()).some((n) => n.familyId === 'f-lau')).toBe(false);
+    await as('david@lau.family');
+    await api.markNotificationsRead([fresh[0].id]);
+    expect((await api.notifications()).filter((n) => !n.read)).toEqual([]);
+    await api.setEmailAlerts(false);
+    expect(await api.emailAlerts()).toBe(false);
+  });
+});

@@ -12,7 +12,7 @@ import type {
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent,
+  UsageEvent, PortalNotification,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
@@ -244,7 +244,9 @@ export class SupabaseBackend implements PortalApi {
 
   async exportMyData(): Promise<unknown> {
     this.me();
-    return check(await this.sb.rpc('export_my_data'));
+    const data = check(await this.sb.rpc('export_my_data'));
+    const notes = check(await this.sb.rpc('export_my_notifications'));
+    return { ...data, my_notifications: notes };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -634,6 +636,26 @@ export class SupabaseBackend implements PortalApi {
     let q = this.sb.from('usage_events').select('*').order('at', { ascending: false }).limit(2000);
     q = u.role === 'family' ? q.eq('user_id', u.id) : q.eq('family_id', familyId!);
     return check(await q).map((r: Row) => ({ id: String(r.id), userId: r.user_id, familyId: r.family_id, area: r.area, at: r.at }));
+  }
+
+  async notifications(): Promise<PortalNotification[]> {
+    if (!this.user) return [];
+    return check(await this.sb.from('notifications').select('*').order('at', { ascending: false }).limit(60)).map((r: Row) => ({
+      id: String(r.id), kind: r.kind, title: r.title, link: r.link, familyId: r.family_id ?? undefined, at: r.at, read: !!r.read_at,
+    }));
+  }
+
+  async markNotificationsRead(ids?: string[]): Promise<void> {
+    check(await this.sb.rpc('mark_notifications_read', { ids: ids ? ids.map(Number) : null }));
+  }
+
+  async emailAlerts(): Promise<boolean> {
+    const r = maybe(await this.sb.from('notification_settings').select('email').maybeSingle());
+    return r ? !!r.email : true;
+  }
+
+  async setEmailAlerts(on: boolean): Promise<void> {
+    check(await this.sb.rpc('set_email_alerts', { on_: on }));
   }
 
   async accessLog(): Promise<AuditEvent[]> {

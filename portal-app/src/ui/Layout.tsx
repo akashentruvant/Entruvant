@@ -7,6 +7,7 @@ import { ShareBar, WheelNav } from './motion';
 import { useUsageLog } from './usage';
 import CommandMenu, { openCommandMenu } from './CommandMenu';
 import NewTask from './NewTask';
+import Bell from './Bell';
 import { openNewTask } from './team';
 import type { Role } from '../data/types';
 
@@ -119,6 +120,7 @@ export default function Layout() {
               <span className="sb-text">Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
           )}
+          {(user.role === 'family' || user.role === 'advisor') && <Bell />}
           <button className="menubtn" aria-expanded={menu} aria-controls="sheet" onClick={() => setMenu(!menu)}>
             <span className="mb-phone"><Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span></span>
             <span className="mb-desk"><span className="mb-av">{user.name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()}</span><span>{user.name}</span><span aria-hidden="true">▾</span></span>
