@@ -339,3 +339,26 @@ describe('roadmap votes', () => {
     await expect(api.roadmapVote('B20', true)).rejects.toThrow();
   });
 });
+
+describe('feature requests', () => {
+  it('anyone can suggest, and sees only their own', async () => {
+    await as('margaret@lau.family');
+    await api.submitFeatureRequest('A family calendar', 'For Academy sessions');
+    expect((await api.myFeatureRequests()).map((r) => r.title)).toContain('A family calendar');
+    await as('david@lau.family');
+    expect((await api.myFeatureRequests()).some((r) => r.title === 'A family calendar')).toBe(false);
+    await as('cef@partners.entruvant.com');
+    await api.submitFeatureRequest('Board summary');
+    await expect(api.featureRequestList()).rejects.toThrow();
+  });
+  it('the team sees all, answers, and the sender reads the reply', async () => {
+    await as('margaret@lau.family');
+    await api.submitFeatureRequest('A family calendar');
+    await as('bob@entruvant.com');
+    const r = (await api.featureRequestList()).find((x) => x.title === 'A family calendar')!;
+    expect(r.orgName).toContain('Lau');
+    await api.answerFeatureRequest(r.id, 'planned', 'Coming in B7', 'B7');
+    await as('margaret@lau.family');
+    expect((await api.myFeatureRequests()).find((x) => x.id === r.id)).toMatchObject({ status: 'planned', reply: 'Coming in B7', roadmapItem: 'B7' });
+  });
+});

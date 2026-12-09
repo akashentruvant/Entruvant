@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
-import type { RoadmapVote, RoadmapVoteRow,
+import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
@@ -250,7 +250,8 @@ export class SupabaseBackend implements PortalApi {
     // Added once each exists on this database; an export never fails for want of one.
     const c = await this.sb.rpc('export_my_community');
     const v = await this.sb.rpc('export_my_roadmap_votes');
-    return { ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }) };
+    const f = await this.sb.rpc('export_my_feature_requests');
+    return { ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -681,6 +682,27 @@ export class SupabaseBackend implements PortalApi {
     }));
   }
 
+  // ---------- Feature requests ----------
+
+  async submitFeatureRequest(title: string, body?: string): Promise<void> {
+    check(await this.sb.rpc('submit_feature_request', { t: title, b: body?.trim() || null }));
+  }
+
+  async myFeatureRequests(): Promise<FeatureRequest[]> {
+    return (check(await this.sb.rpc('my_feature_requests')) as Row[]).map(fr);
+  }
+
+  async featureRequestList(): Promise<FeatureRequestRow[]> {
+    return (check(await this.sb.rpc('feature_request_list')) as Row[]).map((r) => ({
+      ...fr(r), repliedByName: r.replied_by_name ?? undefined, authorId: r.author_id, authorName: r.author_name, authorRole: r.author_role,
+      familyId: r.family_id ?? undefined, orgName: r.org_name, isTest: !!r.is_test,
+    }));
+  }
+
+  async answerFeatureRequest(id: string, status: RequestStatus, reply?: string, roadmapItem?: string): Promise<void> {
+    check(await this.sb.rpc('answer_feature_request', { rid: id, s: status, r: reply?.trim() || null, item: roadmapItem?.trim() || null }));
+  }
+
   // ---------- Community ----------
 
   async communityOpen(): Promise<boolean> {
@@ -1004,3 +1026,8 @@ export class SupabaseBackend implements PortalApi {
     return toIntro(rows[0]);
   }
 }
+
+const fr = (r: Row): FeatureRequest => ({
+  id: r.id, title: r.title, body: r.body ?? undefined, status: r.status, roadmapItem: r.roadmap_item ?? undefined,
+  reply: r.reply ?? undefined, repliedAt: r.replied_at ?? undefined, at: r.created_at,
+});

@@ -1,4 +1,4 @@
-import type { RoadmapVote, RoadmapVoteRow,
+import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditEvent,
   CohortSummary,
@@ -122,6 +122,12 @@ export interface PortalApi {
   roadmapVote(itemId: string, on: boolean, note?: string): Promise<void>;
   /** Every vote, with the family. Team only. */
   roadmapVoteList(): Promise<RoadmapVoteRow[]>;
+
+  // Feature requests: anyone suggests; each person sees only their own; the team sees and answers all.
+  submitFeatureRequest(title: string, body?: string): Promise<void>;
+  myFeatureRequests(): Promise<FeatureRequest[]>;
+  featureRequestList(): Promise<FeatureRequestRow[]>;
+  answerFeatureRequest(id: string, status: RequestStatus, reply?: string, roadmapItem?: string): Promise<void>;
 
   // Community (families once it is open; staff always)
   communityOpen(): Promise<boolean>;

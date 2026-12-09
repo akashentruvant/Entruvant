@@ -28,6 +28,7 @@ import Team from './pages/advisor/Team';
 import Requests from './pages/advisor/Requests';
 import FamilyGiving from './pages/family/Giving';
 import Updates from './pages/Updates';
+import Suggest from './pages/Suggest';
 import Roadmap from './pages/Roadmap';
 import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
 import PartnerOverview from './pages/partner/Overview';
@@ -64,6 +65,9 @@ export default function App() {
       <Route path="/reset" element={<ResetPassword />} />
       <Route path="/security" element={<SignedIn />}>
         <Route index element={<Security />} />
+      </Route>
+      <Route path="/suggest" element={<SignedIn />}>
+        <Route index element={<Suggest />} />
       </Route>
       <Route path="/updates" element={<SignedIn />}>
         <Route index element={<Updates />} />

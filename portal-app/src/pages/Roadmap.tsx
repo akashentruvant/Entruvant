@@ -108,6 +108,7 @@ export default function Roadmap() {
             {team ? `${items.length} items · ${shipped} done. Families and partners see only their items, in their words, without dates.`
               : 'What we are working on and what comes next. Plans can change; we will tell you here when they do.'}
           </p>
+          <p className="small"><Link to="/suggest">Something missing? Suggest a feature</Link>{team && <> · <Link to="/advisor/requests">Feature requests</Link></>}</p>
         </div>
       </div>
 

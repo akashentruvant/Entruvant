@@ -27,6 +27,9 @@ export const CHANGELOG: Release[] = [
     changes: [
       { audience: 'family', text: 'Open anything on the roadmap that is not built yet and tell us you would use it, with a line on why if you like. Only your family and the Entruvant team see your vote.' },
       { audience: 'family', text: 'A reminder the day before a task is due, and the day after if it is still open. Comments on tasks for the whole family now reach everyone in it.' },
+      { audience: 'family', text: 'Something you wish the portal did? Suggest a feature from the menu, under your account. Only the Entruvant team reads it, and you will see our reply there.' },
+      { audience: 'partner', text: 'Suggest a feature from the menu, under your account. Only the Entruvant team reads it, and you will see our reply there.' },
+      { audience: 'team', text: 'Anyone can now suggest a feature (menu, under your account). Feature requests has a Suggestions tab: set a status, link a roadmap item and reply; the sender is told. Akash is alerted to each new one.' },
       { audience: 'team', text: 'Feature requests (in the menu, under your account): every roadmap vote, ranked by how many families asked, with who voted and why. Vote counts also show on the roadmap.' },
       { audience: 'team', text: 'Due-date alerts each morning (day before, day after if open; the setter hears about overdue ones). A family member’s comment now reaches their advisor even on a task someone else set.' },
     ],

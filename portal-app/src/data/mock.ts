@@ -1,7 +1,7 @@
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { seed } from './seed';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { RoadmapVote, RoadmapVoteRow,
+import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -74,6 +74,7 @@ export interface DB {
   notifications?: (PortalNotification & { userId: string })[];
   emailOff?: string[];
   communityOpen?: boolean;
+  featureRequests?: (FeatureRequest & { authorId: string; repliedBy?: string })[];
   roadmapVotes?: { itemId: string; userId: string; familyId: string; note?: string; at: string }[];
   community?: { posts: StoredPost[]; replies: StoredReply[]; reports: { id: string; kind: 'post' | 'reply'; targetId: string; reporterId: string; reason: string; at: string; resolved?: boolean }[] };
   adminLog?: { at: string; actorId: string; action: string; target: string; detail?: string }[];
@@ -1188,6 +1189,59 @@ export class MockBackend implements PortalApi {
       return { itemId: v.itemId, userId: v.userId, name: this.db.users.find((x) => x.id === v.userId)?.name ?? '', familyId: v.familyId,
         familyName: fam?.name ?? '', isTest: /^test\b/i.test(fam?.name ?? ''), note: v.note, at: v.at };
     }).sort((a, b) => b.at.localeCompare(a.at)));
+  }
+
+  // ---------- Feature requests ----------
+
+  private requests() {
+    if (!this.db.featureRequests) {
+      const by = (email: string) => this.db.users.find((u) => u.email === email)?.id;
+      const ago = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
+      this.db.featureRequests = [
+        { id: id(), authorId: by('peter@okafor.family') ?? '', title: 'A shared family calendar', body: 'So we can all see Academy sessions and gatherings in one place.', status: 'planned', roadmapItem: 'B7', reply: 'Yes: calendar files for sessions are coming next.', repliedBy: by('akash@entruvant.com'), repliedAt: ago(1), at: ago(3) },
+        { id: id(), authorId: by('cef@partners.entruvant.com') ?? '', title: 'Cohort summary we can send to our board', status: 'new', at: ago(0.2) },
+      ].filter((r) => r.authorId) as NonNullable<typeof this.db.featureRequests>;
+    }
+    return this.db.featureRequests;
+  }
+
+  async submitFeatureRequest(title: string, body?: string): Promise<void> {
+    const u = this.me();
+    const t = title.trim();
+    if (t.length < 3 || t.length > 120) throw new Error('Give it a short title (3 to 120 characters).');
+    const all = this.requests();
+    if (all.filter((r) => r.authorId === u.id && Date.parse(r.at) > Date.now() - 86400000).length >= 10) throw new Error('That is ten suggestions today. Thank you; please send more tomorrow.');
+    all.unshift({ id: id(), authorId: u.id, title: t, body: body?.trim().slice(0, 2000) || undefined, status: 'new', at: nowIso() });
+    for (const s of this.db.users.filter((x) => x.role === 'advisor' && x.teamRole === 'ops' && x.status === 'active'))
+      this.notify(s.id, u.id, 'request', `${u.name} suggested a feature`, undefined, '/suggest', '/advisor/requests');
+    this.persist();
+  }
+
+  async myFeatureRequests(): Promise<FeatureRequest[]> {
+    const u = this.me();
+    return clone(this.requests().filter((r) => r.authorId === u.id).map(({ authorId: _a, repliedBy: _b, ...r }) => r));
+  }
+
+  async featureRequestList(): Promise<FeatureRequestRow[]> {
+    this.requireRole('advisor');
+    return clone(this.requests().map(({ authorId, repliedBy, ...r }) => {
+      const a = this.db.users.find((x) => x.id === authorId);
+      const fam = this.db.families.find((f) => f.id === a?.familyId);
+      const org = fam?.name ?? this.db.partners.find((p) => p.id === a?.partnerId)?.name ?? this.db.charities.find((c) => c.id === a?.charityId)?.name ?? 'Entruvant';
+      return { ...r, repliedByName: this.db.users.find((x) => x.id === repliedBy)?.name, authorId, authorName: a?.name ?? '', authorRole: a?.role ?? 'family',
+        familyId: a?.familyId, orgName: org, isTest: /^test\b/i.test(fam?.name ?? '') };
+    }));
+  }
+
+  async answerFeatureRequest(rid: string, status: RequestStatus, reply?: string, roadmapItem?: string): Promise<void> {
+    const u = this.requireRole('advisor');
+    const r = this.requests().find((x) => x.id === rid);
+    if (!r) throw new Error('No such suggestion.');
+    const rep = reply?.trim() || undefined;
+    if (rep !== r.reply) { r.repliedAt = rep ? nowIso() : r.repliedAt; if (rep) r.repliedBy = u.id; }
+    Object.assign(r, { status, reply: rep, roadmapItem: roadmapItem?.trim() || undefined });
+    this.notify(r.authorId, u.id, 'request', `The Entruvant team answered your suggestion: ${r.title}`, undefined, '/suggest', '/suggest');
+    this.persist();
   }
 
   async setCommunityOpen(on: boolean): Promise<void> {

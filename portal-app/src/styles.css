@@ -740,3 +740,32 @@ footer.foot{max-width:1200px;margin:0 auto;padding:0 28px 40px;display:flex;just
 .track.track-v li.now{border-left-color:var(--gold);background:linear-gradient(90deg,rgba(200,135,31,.08),transparent)}
 .track.track-v li.next{border-left-color:var(--gold2);border-left-style:dashed}
 .track.track-v li small{font-size:13px;line-height:1.45}
+
+/* ---------- Suggest a feature */
+.sg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.sg-form{display:flex;flex-direction:column;gap:14px}
+.sg-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;color:var(--navy)}
+.sg-form label .muted{font-weight:400}
+.sg-do{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.sg-list ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.sg-list li{padding:16px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.sg-list li b{color:var(--navy)}.sg-list li p{margin:4px 0 0}
+.sg-reply{margin:8px 0 0;padding:10px 14px;border-left:3px solid var(--gold);background:var(--sand);border-radius:0 8px 8px 0}
+.sg-reply p{margin:0;font-family:'Lora',Georgia,serif;font-style:italic;color:var(--ink)}
+.sg-reply cite{display:block;margin-top:4px;font-style:normal;font-size:12px;color:var(--mute)}
+@media (max-width:860px){.sg{grid-template-columns:1fr}}
+/* Team: suggestions */
+.fr-filters{display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap}.fr-filters select{width:auto}
+.ideas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.idea{border:1px solid var(--line);border-radius:12px;background:#fff;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.idea-t{color:var(--navy);font-size:17px}.idea p{margin:0}.idea-b{color:var(--ink);line-height:1.55}
+.idea-do{display:grid;grid-template-columns:160px minmax(0,1fr);gap:10px 16px;margin-top:8px}
+.idea-do label{display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--navy)}
+.idea-reply{grid-column:1/-1}.idea-reply .muted{font-weight:400}
+.idea-foot{display:flex;justify-content:flex-end;align-items:center;gap:14px;flex-wrap:wrap}
+.idea-foot .small{margin-right:auto}
+@media (max-width:700px){.idea-do{grid-template-columns:1fr}}
+
+/* A tick box sits beside its words, wherever it is. */
+label:has(> input[type=checkbox]){display:inline-flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer}
+label:has(> input[type=checkbox])>input{width:auto;margin:0}

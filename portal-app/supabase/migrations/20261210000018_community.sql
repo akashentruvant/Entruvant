@@ -235,7 +235,7 @@ end $$;
 
 -- Notifications get a community kind.
 alter table notifications drop constraint if exists notifications_kind_check;
-alter table notifications add constraint notifications_kind_check check (kind in ('task', 'message', 'comment', 'document', 'community', 'due'));
+alter table notifications add constraint notifications_kind_check check (kind in ('task', 'message', 'comment', 'document', 'community', 'due', 'request'));
 
 -- Downloads include what you wrote in the community.
 create function export_my_community() returns jsonb language sql stable security definer set search_path = public as $$

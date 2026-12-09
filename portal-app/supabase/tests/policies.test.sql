@@ -750,5 +750,36 @@ select t.eq('... and whoever set it', t.n($$select * from notifications where ti
 select t.as_user('david');
 select t.eq('... but not the writer', t.n($$select * from notifications where title like 'David Lau commented%'$$), 0);
 
+-- ---------- Feature requests (0021)
+select t.as_user('margaret');
+select submit_feature_request('A family calendar', 'So we can see each other''s Academy sessions');
+select t.as_user('cef');
+select submit_feature_request('Cohort export for our board', null);
+select t.as_user('eastside');
+select submit_feature_request('Thank-you notes to donors', null);
+select t.as_user('heath');
+select submit_feature_request('Bulk invite', null);
+select t.as_user('margaret');
+select t.eq('families can suggest, and see their own', t.n('select * from my_feature_requests()'), 1);
+select t.as_user('david');
+select t.eq('... not even their own family''s', t.n('select * from my_feature_requests()'), 0);
+select t.as_user('cef');
+select t.eq('partners can suggest', t.n('select * from my_feature_requests()'), 1);
+select t.as_user('eastside');
+select t.eq('charities can suggest', t.n('select * from my_feature_requests()'), 1);
+select t.raises('nobody reads suggestions directly', 'select * from feature_requests');
+select t.eq('only the team sees everyone''s', t.n('select * from feature_request_list()'), 0);
+select t.raises('only the team answers', $$select answer_feature_request((select id from my_feature_requests() limit 1), 'done')$$);
+select t.raises('a title is needed', $$select submit_feature_request('', null)$$);
+select t.as_akash();
+select t.eq('the Ops lead hears of each new suggestion', t.n($$select * from notifications where kind = 'request' and title like '% suggested a feature'$$), 4);
+select t.eq('the team sees every suggestion, from every kind of account', t.n('select distinct author_role from feature_request_list()'), 4);
+select t.eq('... with where it came from', t.n($$select * from feature_request_list() where org_name in ('The Lau family', 'Entruvant')$$), 2);
+select answer_feature_request((select id from feature_request_list() where title = 'A family calendar'), 'planned', 'Yes: it is on the roadmap as B7.', 'B7');
+select t.as_user('margaret');
+select t.eq('the sender reads the team''s reply', t.n($$select * from my_feature_requests() where status = 'planned' and reply like 'Yes%' and roadmap_item = 'B7'$$), 1);
+select t.eq('... and is told in the bell', t.n($$select * from notifications where kind = 'request' and title like 'The Entruvant team answered%'$$), 1);
+select t.eq('your suggestions are in your download', jsonb_array_length(export_my_feature_requests()), 1);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

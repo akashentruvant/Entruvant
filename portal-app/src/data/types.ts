@@ -252,7 +252,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
@@ -497,3 +497,8 @@ export type DDPatch = Partial<Pick<DDRequest, 'stage' | 'due' | 'findings' | 'vi
 export interface RoadmapVote { itemId: string; userId: string; name: string; note?: string; mine: boolean; at: string }
 /** Every vote, for the team's Feature requests page. */
 export interface RoadmapVoteRow { itemId: string; userId: string; name: string; familyId: string; familyName: string; isTest: boolean; note?: string; at: string }
+
+// ---------- Feature requests (anyone suggests; each sees their own; the team sees all)
+export type RequestStatus = 'new' | 'considering' | 'planned' | 'done' | 'not_now';
+export interface FeatureRequest { id: string; title: string; body?: string; status: RequestStatus; roadmapItem?: string; reply?: string; repliedAt?: string; at: string }
+export interface FeatureRequestRow extends FeatureRequest { repliedByName?: string; authorId: string; authorName: string; authorRole: Role; familyId?: string; orgName: string; isTest: boolean }
