@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 104,
+  commits: 106,
   migrations: 33,
   serverFunctions: 9,
   databaseChecks: 517,
@@ -46,7 +46,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Family and team share one layout: folders and search down the side, the list or the open document beside it.',
     ],
     proof: '21 new database checks (517 in all); 2 new app checks (57); 1 new real-database check on TEST (21 of 21 pass); browser run as Margaret, Bob and on a phone',
-    commits: [],
+    commits: ['c7ded44'],
   },
   {
     date: '2026-12-09', time: '15:30', ref: 'A7', area: 'Security', status: 'live',
