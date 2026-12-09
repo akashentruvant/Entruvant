@@ -647,9 +647,13 @@ footer.foot{max-width:1200px;margin:0 auto;padding:0 28px 40px;display:flex;just
 .mn-adv{border-top:1px solid rgba(233,223,201,.12);padding-top:22px}
 .mn-adv-name{margin:0 0 8px;font-family:'Lora',Georgia,serif;font-size:22px;color:#F4EEE2}
 .mn-adv a{color:#E0C48A;text-decoration:none;font-size:14px;letter-spacing:.04em}.mn-adv a:hover{color:#fff}
-.mn-pic{position:relative;overflow:hidden}
-.mn-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.75)}
-.mn-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,22,41,.15) 40%,rgba(6,22,41,.85)),linear-gradient(90deg,#061629,transparent 30%)}
+.mn-pic{position:relative;overflow:hidden;background:#061629}
+.mn-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:38% 55%;filter:saturate(.8) brightness(.92);opacity:0;transition:opacity .9s ease}
+.mn-pic img.on{opacity:1}
+/* Long eased scrims, so the navy runs into the photograph with no visible edge. */
+.mn-pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(90deg,#061629 0%,rgba(6,22,41,.97) 6%,rgba(6,22,41,.9) 12%,rgba(6,22,41,.78) 18%,rgba(6,22,41,.62) 24%,rgba(6,22,41,.45) 30%,rgba(6,22,41,.3) 36%,rgba(6,22,41,.17) 42%,rgba(6,22,41,.08) 48%,rgba(6,22,41,.02) 54%,rgba(6,22,41,0) 60%),
+  linear-gradient(180deg,rgba(6,22,41,.35) 0%,rgba(6,22,41,0) 22%,rgba(6,22,41,0) 48%,rgba(6,22,41,.12) 60%,rgba(6,22,41,.35) 72%,rgba(6,22,41,.62) 84%,rgba(6,22,41,.86) 100%)}
 .mn-words{position:absolute;left:clamp(24px,3vw,44px);bottom:clamp(24px,5vh,48px);margin:0;z-index:1;font-family:'Lora',Georgia,serif;font-style:italic;font-size:clamp(17px,1.5vw,20px);line-height:1.7;color:#F4EEE2}
 @media (max-width:900px){
   .mn{grid-template-columns:1fr}
@@ -659,4 +663,23 @@ footer.foot{max-width:1200px;margin:0 auto;padding:0 28px 40px;display:flex;just
   .mn-hello{margin:28px 0 22px}
   .mn-big{padding:11px 0}.mn-big span{font-size:27px}
 }
-@media (prefers-reduced-motion:reduce){.mn{animation:none}}
+@media (prefers-reduced-motion:reduce){.mn{animation:none}.mn-pic img{transition:none}}
+
+/* ---------- What's new: a quiet changelog. Date column, serif titles, hairlines. */
+.clog{max-width:920px;margin-top:8px}
+.clog-r{display:grid;grid-template-columns:180px minmax(0,1fr);gap:40px;padding:44px 0;border-top:1px solid var(--line)}
+.clog-r:first-child{border-top:0;padding-top:12px}
+.clog-when{position:sticky;top:96px;align-self:start;display:flex;flex-direction:column;gap:6px}
+.clog-when time{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;color:var(--goldtx)}
+.clog-when span{font-size:13px;color:var(--mute)}
+.clog-body h2{margin:0 0 18px;font-family:'Lora',Georgia,serif;font-weight:500;font-size:clamp(26px,2.6vw,32px);line-height:1.2;color:var(--navy)}
+.clog-body ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.clog-body li{position:relative;padding-left:22px;font-size:16.5px;line-height:1.65;color:var(--ink)}
+.clog-body li::before{content:"";position:absolute;left:2px;top:.78em;width:8px;height:1px;background:var(--gold)}
+.clog-tag{display:inline-block;margin-right:10px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--mute);vertical-align:1px}
+.clog-tag.t-team{color:var(--goldtx)}
+@media (max-width:760px){
+  .clog-r{grid-template-columns:1fr;gap:12px;padding:32px 0}
+  .clog-when{position:static;flex-direction:row;gap:12px;align-items:baseline}
+  .clog-body li{font-size:16px}
+}

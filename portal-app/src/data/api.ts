@@ -32,7 +32,7 @@ import type {
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent, PortalNotification,
+  UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   CallDay,
 } from './types';
 
@@ -115,6 +115,30 @@ export interface PortalApi {
   /** Whether you get an email when something is waiting (never what it is). */
   emailAlerts(): Promise<boolean>;
   setEmailAlerts(on: boolean): Promise<void>;
+
+  // Community (families once it is open; staff always)
+  communityOpen(): Promise<boolean>;
+  communityFeed(): Promise<CommunityPost[]>;
+  communityReplies(postId: string): Promise<CommunityReply[]>;
+  communityPost(p: NewCommunityPost): Promise<void>;
+  communityReply(postId: string, body: string, anonymous: boolean): Promise<void>;
+  communityReport(kind: 'post' | 'reply', id: string, reason: string): Promise<void>;
+  communityWithdraw(kind: 'post' | 'reply', id: string): Promise<void>;
+  /** Staff: what is waiting for approval, and reported items. */
+  communityQueue(): Promise<CommunityQueueItem[]>;
+  communityModerate(kind: 'post' | 'reply', id: string, decision: 'approved' | 'declined', note?: string): Promise<void>;
+
+  // Admin console (Ops lead only)
+  adminFamilies(): Promise<AdminFamily[]>;
+  adminPeople(): Promise<AdminPerson[]>;
+  adminOrgs(): Promise<AdminOrg[]>;
+  adminAudit(): Promise<AdminAuditRow[]>;
+  adminSetAdvisor(familyId: string, userId: string): Promise<void>;
+  adminSetStage(familyId: string, stage: Stage): Promise<void>;
+  adminSetAccount(userId: string, on: boolean): Promise<void>;
+  adminSaveOrg(kind: 'partner' | 'charity', id: string | null, name: string): Promise<void>;
+  adminDeleteTestFamily(familyId: string): Promise<void>;
+  setCommunityOpen(on: boolean): Promise<void>;
 
   // Academy
   courses(familyId?: string): Promise<Course[]>;

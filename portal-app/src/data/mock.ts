@@ -36,7 +36,7 @@ import type {
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent, PortalNotification,
+  UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost, CommunityStatus,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
@@ -73,6 +73,9 @@ export interface DB {
   usage?: UsageEvent[];
   notifications?: (PortalNotification & { userId: string })[];
   emailOff?: string[];
+  communityOpen?: boolean;
+  community?: { posts: StoredPost[]; replies: StoredReply[]; reports: { id: string; kind: 'post' | 'reply'; targetId: string; reporterId: string; reason: string; at: string; resolved?: boolean }[] };
+  adminLog?: { at: string; actorId: string; action: string; target: string; detail?: string }[];
   outbox: OutboxEvent[];
   givingStrategies?: Omit<GivingStrategy, 'areas'>[];
   givingAreas?: GivingArea[];
@@ -80,6 +83,10 @@ export interface DB {
   givingComments?: Omit<GivingComment, 'authorName'>[];
   ddRequests?: DDRequest[];
 }
+
+interface StoredPost { id: string; authorId: string; familyId?: string; topic: CommunityPost['topic']; audience: CommunityPost['audience']; anonymous: boolean;
+  title: string; body: string; status: CommunityStatus | 'withdrawn'; createdAt: string; reviewNote?: string }
+interface StoredReply { id: string; postId: string; authorId: string; familyId?: string; anonymous: boolean; body: string; status: CommunityStatus | 'withdrawn'; createdAt: string; reviewNote?: string }
 
 export interface KV {
   get(key: string): string | null;
@@ -96,7 +103,7 @@ export const browserKV = (store: Storage): KV => ({
   set: (k, v) => (v === null ? store.removeItem(k) : store.setItem(k, v)),
 });
 
-const DB_KEY = 'entruvant_mock_db_v5';
+const DB_KEY = 'entruvant_mock_db_v6';
 const SESSION_KEY = 'entruvant_mock_session_v1';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -203,7 +210,7 @@ export class MockBackend implements PortalApi {
   private me(): User {
     const uid = this.sess.get(SESSION_KEY);
     const u = uid ? this.db.users.find((x) => x.id === uid) : undefined;
-    if (!u) throw new AccessDenied('Please sign in.');
+    if (!u || u.status !== 'active') throw new AccessDenied('Please sign in.');
     return u;
   }
 
@@ -873,6 +880,270 @@ export class MockBackend implements PortalApi {
   async setEmailAlerts(on: boolean): Promise<void> {
     const me = this.me().id;
     this.db.emailOff = (this.db.emailOff ?? []).filter((x) => x !== me).concat(on ? [] : [me]);
+    this.persist();
+  }
+
+  // ---------- Community (mirrors migration 0018) ----------
+
+  private comm() {
+    if (!this.db.community) {
+      const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
+      this.db.community = {
+        posts: [
+          { id: 'cp1', authorId: 'u-bob', topic: 'general', audience: 'community', anonymous: false, title: 'Welcome to the Entruvant community',
+            body: 'A place for families on the same road to share what they are learning. Every post is read by our team before others see it, and you can post without your name.', status: 'approved', createdAt: ago(6) },
+          { id: 'cp2', authorId: 'u-peter', familyId: 'f-okafor', topic: 'next_generation', audience: 'community', anonymous: true, title: 'When did you first talk to your children about money?',
+            body: 'Ours are 14 and 17. We have never sat down properly. How did you start?', status: 'approved', createdAt: ago(3) },
+          { id: 'cp3', authorId: 'u-margaret', familyId: 'f-lau', topic: 'family', audience: 'family', anonymous: false, title: 'Our Cornerstone weekend: dates',
+            body: 'Can everyone hold the first weekend of May?', status: 'approved', createdAt: ago(1) },
+        ],
+        replies: [
+          { id: 'cr1', postId: 'cp2', authorId: 'u-margaret', familyId: 'f-lau', anonymous: false, body: 'We started with what we were grateful for, not the numbers. The numbers came a year later.', status: 'approved', createdAt: ago(2) },
+          { id: 'cr2', postId: 'cp2', authorId: 'u-david', familyId: 'f-lau', anonymous: true, body: 'Our first try went badly. Worth trying again with someone from Entruvant in the room.', status: 'held', createdAt: ago(0.2) },
+        ],
+        reports: [],
+      };
+      this.db.communityOpen ??= true; // the preview opens it so the demo has something to show; live starts closed
+    }
+    return this.db.community;
+  }
+
+  private communityMember(u: User) {
+    return u.role === 'advisor' || (u.role === 'family' && (this.db.communityOpen ?? true));
+  }
+
+  private sees(u: User, p: StoredPost) {
+    if (!this.communityMember(u) || p.status === 'withdrawn') return false;
+    if (p.authorId === u.id) return true;
+    if (u.role === 'advisor') return p.audience === 'community' || this.db.families.some((f) => f.id === p.familyId && f.advisorId === u.id);
+    return p.status === 'approved' && (p.audience === 'community' || p.familyId === u.familyId);
+  }
+
+  private label(u: User, authorId: string, anonymous: boolean) {
+    const a = this.db.users.find((x) => x.id === authorId);
+    if (!a) return 'Someone';
+    if (a.role === 'advisor') return `${a.name}, Entruvant`;
+    if (anonymous && u.role !== 'advisor' && authorId !== u.id) return 'A member of the community';
+    return anonymous ? `${a.name} (posted anonymously)` : a.name;
+  }
+
+  private tellStaff(actor: User, title: string) {
+    for (const s of this.db.users.filter((x) => x.role === 'advisor')) this.notify(s.id, actor.id, 'community', title, undefined, '/family/community', '/advisor/community');
+  }
+
+  async communityOpen(): Promise<boolean> {
+    this.comm();
+    return this.db.communityOpen ?? true;
+  }
+
+  async communityFeed(): Promise<CommunityPost[]> {
+    const u = this.me();
+    const c = this.comm();
+    return c.posts.filter((p) => this.sees(u, p)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((p) => ({
+      id: p.id, topic: p.topic, audience: p.audience, title: p.title, body: p.body, status: p.status as CommunityStatus, createdAt: p.createdAt,
+      author: this.label(u, p.authorId, p.anonymous), mine: p.authorId === u.id,
+      replies: c.replies.filter((r) => r.postId === p.id && r.status === 'approved').length,
+      familyName: u.role === 'advisor' && p.familyId ? this.db.families.find((f) => f.id === p.familyId)?.name : undefined,
+      reviewNote: p.authorId === u.id || u.role === 'advisor' ? p.reviewNote : undefined,
+    }));
+  }
+
+  async communityReplies(postId: string): Promise<CommunityReply[]> {
+    const u = this.me();
+    const c = this.comm();
+    const p = c.posts.find((x) => x.id === postId);
+    if (!p || !this.sees(u, p)) return [];
+    return c.replies.filter((r) => r.postId === postId && r.status !== 'withdrawn' && (r.status === 'approved' || r.authorId === u.id || u.role === 'advisor'))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((r) => ({ id: r.id, body: r.body, status: r.status as CommunityStatus, createdAt: r.createdAt, author: this.label(u, r.authorId, r.anonymous), mine: r.authorId === u.id,
+        reviewNote: r.authorId === u.id || u.role === 'advisor' ? r.reviewNote : undefined }));
+  }
+
+  async communityPost(n: NewCommunityPost): Promise<void> {
+    const u = this.me();
+    if (!this.communityMember(u)) throw new Error('The community is not open yet.');
+    if (n.audience === 'family' && !u.familyId) throw new Error('Only families can post to their own family.');
+    if (!n.title.trim() || !n.body.trim()) throw new Error('Give it a title and write something first.');
+    const held = u.role !== 'advisor' && n.audience === 'community';
+    this.comm().posts.push({ id: id(), authorId: u.id, familyId: u.familyId, topic: n.topic, audience: n.audience, anonymous: n.anonymous && u.role !== 'advisor',
+      title: n.title.trim().slice(0, 140), body: n.body.trim().slice(0, 4000), status: held ? 'held' : 'approved', createdAt: nowIso() });
+    if (held) this.tellStaff(u, 'A community post is waiting for approval');
+    this.persist();
+  }
+
+  async communityReply(postId: string, body: string, anonymous: boolean): Promise<void> {
+    const u = this.me();
+    const c = this.comm();
+    const p = c.posts.find((x) => x.id === postId);
+    if (!p || !this.sees(u, p) || p.status !== 'approved') throw new Error('You cannot reply to this.');
+    if (!body.trim()) throw new Error('Write something first.');
+    const held = u.role !== 'advisor' && p.audience === 'community';
+    c.replies.push({ id: id(), postId, authorId: u.id, familyId: u.familyId, anonymous: anonymous && u.role !== 'advisor', body: body.trim().slice(0, 4000), status: held ? 'held' : 'approved', createdAt: nowIso() });
+    if (held) this.tellStaff(u, 'A community reply is waiting for approval');
+    else this.notify(p.authorId, u.id, 'community', `New reply to your post: ${p.title}`, p.familyId, '/family/community', '/advisor/community');
+    this.persist();
+  }
+
+  async communityReport(kind: 'post' | 'reply', rid: string, reason: string): Promise<void> {
+    const u = this.me();
+    const c = this.comm();
+    const r = kind === 'reply' ? c.replies.find((x) => x.id === rid) : undefined;
+    const p = c.posts.find((x) => x.id === (kind === 'post' ? rid : r?.postId));
+    if (!p || !this.sees(u, p)) throw new Error('You cannot report this.');
+    if (!reason.trim()) throw new Error('Say briefly what is wrong.');
+    c.reports.push({ id: id(), kind, targetId: rid, reporterId: u.id, reason: reason.trim(), at: nowIso() });
+    if (p.audience === 'community') { if (kind === 'post' && p.status === 'approved') p.status = 'held'; if (r && r.status === 'approved') r.status = 'held'; }
+    this.tellStaff(u, 'Something in the community was reported');
+    this.persist();
+  }
+
+  async communityWithdraw(kind: 'post' | 'reply', rid: string): Promise<void> {
+    const u = this.me();
+    const c = this.comm();
+    const x = kind === 'post' ? c.posts.find((p) => p.id === rid) : c.replies.find((r) => r.id === rid);
+    if (!x || x.authorId !== u.id) throw new Error('You can only take down your own.');
+    x.status = 'withdrawn';
+    this.persist();
+  }
+
+  async communityQueue(): Promise<CommunityQueueItem[]> {
+    const u = this.requireRole('advisor');
+    const c = this.comm();
+    const famName = (fid?: string) => (fid ? this.db.families.find((f) => f.id === fid)?.name : undefined);
+    const open = (k: 'post' | 'reply', tid: string) => c.reports.filter((x) => x.kind === k && x.targetId === tid && !x.resolved);
+    const posts = c.posts.filter((p) => p.status === 'held' && p.audience === 'community').map((p) => ({
+      kind: 'post' as const, id: p.id, postId: p.id, title: p.title, body: p.body, author: this.label(u, p.authorId, p.anonymous), familyName: famName(p.familyId),
+      createdAt: p.createdAt, reports: open('post', p.id).length, reportReasons: open('post', p.id).map((x) => x.reason).join(' / ') || undefined }));
+    const replies = c.replies.filter((r) => r.status === 'held').map((r) => ({
+      kind: 'reply' as const, id: r.id, postId: r.postId, title: c.posts.find((p) => p.id === r.postId)?.title ?? '', body: r.body, author: this.label(u, r.authorId, r.anonymous),
+      familyName: famName(r.familyId), createdAt: r.createdAt, reports: open('reply', r.id).length, reportReasons: open('reply', r.id).map((x) => x.reason).join(' / ') || undefined }));
+    return [...posts, ...replies].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async communityModerate(kind: 'post' | 'reply', rid: string, decision: 'approved' | 'declined', note?: string): Promise<void> {
+    const u = this.requireRole('advisor');
+    const c = this.comm();
+    const x = kind === 'post' ? c.posts.find((p) => p.id === rid) : c.replies.find((r) => r.id === rid);
+    if (!x || (x.status !== 'held' && x.status !== 'approved')) throw new Error('Nothing to decide on.');
+    x.status = decision;
+    x.reviewNote = note?.trim() || undefined;
+    for (const r of c.reports) if (r.kind === kind && r.targetId === rid) r.resolved = true;
+    const post = c.posts.find((p) => p.id === (kind === 'post' ? rid : (x as StoredReply).postId))!;
+    this.notify(x.authorId, u.id, 'community', `${decision === 'approved' ? `Your ${kind} is now visible: ` : `Your ${kind} was not published: `}${post.title}`, undefined, '/family/community', '/advisor/community');
+    if (kind === 'reply' && decision === 'approved') this.notify(post.authorId, x.authorId, 'community', `New reply to your post: ${post.title}`, undefined, '/family/community', '/advisor/community');
+    this.persist();
+  }
+
+  // ---------- Admin console (mirrors migration 0017) ----------
+
+  private requireAdmin(): User {
+    const u = this.requireRole('advisor');
+    if (u.teamRole !== 'ops') throw new AccessDenied('Only the Ops lead can do this.');
+    return u;
+  }
+
+  private adminNote(action: string, target: string, detail?: string) {
+    (this.db.adminLog ??= []).push({ at: nowIso(), actorId: this.me().id, action, target, detail });
+  }
+
+  async adminFamilies(): Promise<AdminFamily[]> {
+    this.requireAdmin();
+    const name = (uid?: string) => this.db.users.find((x) => x.id === uid)?.name;
+    return this.db.families.map((f) => ({
+      id: f.id, name: f.name, stage: f.stage, advisorId: f.advisorId, advisorName: name(f.advisorId), givingAdvisorId: f.givingAdvisorId,
+      partnerId: f.partnerId, partnerName: this.db.partners.find((p) => p.id === f.partnerId)?.name, createdAt: f.createdAt,
+      members: this.db.users.filter((x) => x.familyId === f.id).length, activeMembers: this.db.users.filter((x) => x.familyId === f.id && x.status === 'active').length,
+      lastActive: (this.db.usage ?? []).filter((e) => e.familyId === f.id).map((e) => e.at).sort().pop(), isTest: /^test\b/i.test(f.name),
+    })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async adminPeople(): Promise<AdminPerson[]> {
+    this.requireAdmin();
+    return this.db.users.map((p) => ({
+      id: p.id, name: p.name, email: p.email, role: p.role, status: p.status, teamRole: p.teamRole, relation: p.relation, familyId: p.familyId,
+      familyName: this.db.families.find((f) => f.id === p.familyId)?.name, partnerName: this.db.partners.find((x) => x.id === p.partnerId)?.name,
+      charityName: this.db.charities.find((x) => x.id === p.charityId)?.name,
+      lastSignIn: this.db.audit.filter((e) => e.actorId === p.id && e.action === 'signed_in').map((e) => e.at).sort().pop(),
+    })).sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
+  }
+
+  async adminOrgs(): Promise<AdminOrg[]> {
+    this.requireAdmin();
+    return [
+      ...this.db.partners.map((p) => ({ kind: 'partner' as const, id: p.id, name: p.name, people: this.db.users.filter((x) => x.partnerId === p.id).length, families: this.db.families.filter((f) => f.partnerId === p.id).length })),
+      ...this.db.charities.map((c) => ({ kind: 'charity' as const, id: c.id, name: c.name, people: this.db.users.filter((x) => x.charityId === c.id).length, families: 0 })),
+    ];
+  }
+
+  async adminAudit(): Promise<AdminAuditRow[]> {
+    this.requireAdmin();
+    const name = (uid?: string) => this.db.users.find((x) => x.id === uid)?.name;
+    const rows: AdminAuditRow[] = [
+      ...this.db.audit.map((e) => ({ at: e.at, source: 'access' as const, actorName: e.actorName, action: e.action, familyName: this.db.families.find((f) => f.id === e.familyId)?.name, target: e.target })),
+      ...(this.db.adminLog ?? []).map((l) => ({ at: l.at, source: 'admin' as const, actorName: name(l.actorId), action: l.action, target: l.target + (l.detail ? `: ${l.detail}` : '') })),
+    ];
+    return rows.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 500);
+  }
+
+  async adminSetAdvisor(familyId: string, userId: string): Promise<void> {
+    this.requireAdmin();
+    const a = this.db.users.find((x) => x.id === userId && x.role === 'advisor' && x.status === 'active');
+    if (!a) throw new Error('Choose an active member of the team.');
+    const f = this.getFamily(familyId);
+    f.advisorId = userId;
+    this.adminNote('changed advisor', f.name, a.name);
+    this.persist();
+  }
+
+  async adminSetStage(familyId: string, stage: Stage): Promise<void> {
+    this.requireAdmin();
+    const f = this.getFamily(familyId);
+    f.stage = stage;
+    this.adminNote('changed stage', f.name, stage);
+    this.persist();
+  }
+
+  async adminSetAccount(userId: string, on: boolean): Promise<void> {
+    const me = this.requireAdmin();
+    if (userId === me.id) throw new Error('You cannot switch off your own account.');
+    const p = this.db.users.find((x) => x.id === userId) as (User & { before?: 'invited' | 'active' }) | undefined;
+    if (!p) throw new Error('No such account.');
+    if (!on && p.status !== 'disabled') { p.before = p.status; p.status = 'disabled'; this.adminNote('switched off account', p.name, p.email); }
+    else if (on && p.status === 'disabled') { p.status = p.before ?? 'invited'; delete p.before; this.adminNote('switched on account', p.name, p.email); }
+    this.persist();
+  }
+
+  async adminSaveOrg(kind: 'partner' | 'charity', oid: string | null, nm: string): Promise<void> {
+    this.requireAdmin();
+    const n = nm.trim();
+    if (!n || n.length > 120) throw new Error('Give it a name.');
+    const list = kind === 'partner' ? this.db.partners : this.db.charities;
+    if (oid) { const o = list.find((x) => x.id === oid); if (!o) throw new Error('Not found.'); o.name = n; }
+    else list.push({ id: id(), name: n });
+    this.adminNote(`${oid ? 'renamed' : 'added'} ${kind}`, n);
+    this.persist();
+  }
+
+  async adminDeleteTestFamily(familyId: string): Promise<void> {
+    this.requireAdmin();
+    const f = this.getFamily(familyId);
+    if (!/^test\b/i.test(f.name)) throw new Error('Only test families (named "TEST ...") can be deleted here.');
+    const people = new Set(this.db.users.filter((x) => x.familyId === familyId).map((x) => x.id));
+    const keep = <T extends { familyId?: string }>(xs: T[]) => xs.filter((x) => x.familyId !== familyId);
+    this.db.answers = keep(this.db.answers); this.db.ratings = keep(this.db.ratings); this.db.docs = keep(this.db.docs);
+    this.db.messages = keep(this.db.messages); this.db.tasks = keep(this.db.tasks); this.db.progress = keep(this.db.progress); this.db.audit = keep(this.db.audit).filter((e) => !people.has(e.actorId));
+    this.db.invitations = this.db.invitations.filter((i) => !people.has(i.userId));
+    this.db.users = this.db.users.filter((x) => !people.has(x.id));
+    this.db.families = this.db.families.filter((x) => x.id !== familyId);
+    this.adminNote('deleted test family', f.name, `${people.size} people`);
+    this.persist();
+  }
+
+  async setCommunityOpen(on: boolean): Promise<void> {
+    this.requireAdmin();
+    this.comm();
+    this.db.communityOpen = on;
+    this.adminNote(on ? 'opened' : 'closed', 'the community');
     this.persist();
   }
 

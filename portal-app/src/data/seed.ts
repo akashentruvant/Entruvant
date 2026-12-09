@@ -8,6 +8,7 @@ export function seed(): DB {
   const now = new Date().toISOString();
   return {
     users: [
+      { id: 'u-akash', email: 'akash@entruvant.com', name: 'Akash Thakrar', role: 'advisor', status: 'active', teamRole: 'ops' },
       { id: 'u-bob', email: 'bob@entruvant.com', name: 'Bob Embury', role: 'advisor', status: 'active', teamRole: 'delivery' },
       { id: 'u-heath', email: 'heath@entruvant.com', name: 'Heath Stone', role: 'advisor', status: 'active', teamRole: 'sales' },
       { id: 'u-lawrence', email: 'lawrence@entruvant.com', name: 'Lawrence Ho', role: 'advisor', status: 'active', teamRole: 'giving' },
@@ -19,6 +20,7 @@ export function seed(): DB {
       { id: 'u-eastside', email: 'eastside@charities.entruvant.com', name: 'Eastside Night Shelter', role: 'charity', status: 'active', charityId: 'c-eastside' },
     ],
     credentials: {
+      'u-akash': DEMO_PASSWORD,
       'u-bob': DEMO_PASSWORD,
       'u-heath': DEMO_PASSWORD,
       'u-lawrence': DEMO_PASSWORD,

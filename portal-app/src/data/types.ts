@@ -11,7 +11,7 @@ export interface User {
   email: string;
   name: string;
   role: Role;
-  status: 'invited' | 'active';
+  status: 'invited' | 'active' | 'disabled';
   familyId?: string; // family members only
   partnerId?: string; // partner users only
   charityId?: string; // charity users only
@@ -28,7 +28,7 @@ export interface TeamMember {
   name: string;
   email: string;
   teamRole?: TeamRole;
-  status: 'invited' | 'active';
+  status: User['status'];
   twoStep: boolean;
   lastSignIn?: string;
 }
@@ -252,8 +252,33 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
+
+// ---------- Admin console (Ops lead only; the database refuses everyone else)
+export interface AdminFamily {
+  id: string; name: string; stage: Stage; advisorId: string; advisorName?: string; givingAdvisorId?: string;
+  partnerId?: string; partnerName?: string; createdAt: string; members: number; activeMembers: number; lastActive?: string; isTest: boolean;
+}
+export interface AdminPerson {
+  id: string; name: string; email: string; role: Role; status: User['status']; teamRole?: TeamRole; relation?: string;
+  familyId?: string; familyName?: string; partnerName?: string; charityName?: string; lastSignIn?: string;
+}
+export interface AdminOrg { kind: 'partner' | 'charity'; id: string; name: string; people: number; families: number }
+export interface AdminAuditRow { at: string; source: 'access' | 'admin'; actorName?: string; action: string; familyName?: string; target?: string }
+
+// ---------- Community (moderated; closed to families until the Ops lead opens it)
+export type CommunityTopic = 'general' | 'faith' | 'family' | 'giving' | 'business' | 'next_generation';
+export type CommunityStatus = 'held' | 'approved' | 'declined';
+export interface CommunityPost {
+  id: string; topic: CommunityTopic; audience: 'community' | 'family'; title: string; body: string; status: CommunityStatus;
+  createdAt: string; author: string; mine: boolean; replies: number; familyName?: string; reviewNote?: string;
+}
+export interface CommunityReply { id: string; body: string; status: CommunityStatus; createdAt: string; author: string; mine: boolean; reviewNote?: string }
+export interface CommunityQueueItem {
+  kind: 'post' | 'reply'; id: string; postId: string; title: string; body: string; author: string; familyName?: string; createdAt: string; reports: number; reportReasons?: string;
+}
+export interface NewCommunityPost { title: string; body: string; topic: CommunityTopic; audience: 'community' | 'family'; anonymous: boolean }
 
 export interface UsageEvent { id: string; userId: string; familyId: string; area: UsageArea; at: string }
 

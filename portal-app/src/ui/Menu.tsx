@@ -72,7 +72,7 @@ export default function Menu({ role, name, roleLabel, main, account, onClose, on
         </nav>
       </div>
       <aside className="mn-pic" aria-hidden="true">
-        <img src={`${import.meta.env.BASE_URL}img/menu-lake.webp`} alt="" />
+        <img src={`${import.meta.env.BASE_URL}img/menu-seedling.webp`} alt="" onLoad={(e) => e.currentTarget.classList.add("on")} />
         <p className="mn-words">God at the Centre<br />Family at the Heart<br />Stewardship in Everything</p>
       </aside>
     </div>

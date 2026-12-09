@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../data';
 import type { PortalNotification } from '../data/types';
 
-const KIND: Record<PortalNotification['kind'], string> = { task: 'Task', message: 'Message', comment: 'Comment', document: 'Document' };
+const KIND: Record<PortalNotification['kind'], string> = { task: 'Task', message: 'Message', comment: 'Comment', document: 'Document', community: 'Community' };
 
 function ago(at: string) {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60000));

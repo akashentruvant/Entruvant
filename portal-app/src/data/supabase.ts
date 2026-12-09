@@ -12,7 +12,7 @@ import type {
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent, PortalNotification,
+  UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
 } from './types';
@@ -246,7 +246,8 @@ export class SupabaseBackend implements PortalApi {
     this.me();
     const data = check(await this.sb.rpc('export_my_data'));
     const notes = check(await this.sb.rpc('export_my_notifications'));
-    return { ...data, my_notifications: notes };
+    const community = check(await this.sb.rpc('export_my_community'));
+    return { ...data, my_notifications: notes, my_community: community };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -656,6 +657,104 @@ export class SupabaseBackend implements PortalApi {
 
   async setEmailAlerts(on: boolean): Promise<void> {
     check(await this.sb.rpc('set_email_alerts', { on_: on }));
+  }
+
+  // ---------- Community ----------
+
+  async communityOpen(): Promise<boolean> {
+    return !!check(await this.sb.rpc('community_open'));
+  }
+
+  async communityFeed(): Promise<CommunityPost[]> {
+    return (check(await this.sb.rpc('community_feed')) as Row[]).map((r) => ({
+      id: r.id, topic: r.topic, audience: r.audience, title: r.title, body: r.body, status: r.status, createdAt: r.created_at,
+      author: r.author, mine: r.mine, replies: r.replies, familyName: r.family_name ?? undefined, reviewNote: r.review_note ?? undefined,
+    }));
+  }
+
+  async communityReplies(postId: string): Promise<CommunityReply[]> {
+    return (check(await this.sb.rpc('community_replies_of', { pid: postId })) as Row[]).map((r) => ({
+      id: r.id, body: r.body, status: r.status, createdAt: r.created_at, author: r.author, mine: r.mine, reviewNote: r.review_note ?? undefined,
+    }));
+  }
+
+  async communityPost(p: NewCommunityPost): Promise<void> {
+    check(await this.sb.rpc('community_post', { t: p.title, b: p.body, tp: p.topic, aud: p.audience, anon: p.anonymous }));
+  }
+
+  async communityReply(postId: string, body: string, anonymous: boolean): Promise<void> {
+    check(await this.sb.rpc('community_reply', { pid: postId, b: body, anon: anonymous }));
+  }
+
+  async communityReport(kind: 'post' | 'reply', id: string, reason: string): Promise<void> {
+    check(await this.sb.rpc('community_report', { kind, rid: id, reason }));
+  }
+
+  async communityWithdraw(kind: 'post' | 'reply', id: string): Promise<void> {
+    check(await this.sb.rpc('community_withdraw', { kind, rid: id }));
+  }
+
+  async communityQueue(): Promise<CommunityQueueItem[]> {
+    return (check(await this.sb.rpc('community_queue')) as Row[]).map((r) => ({
+      kind: r.kind, id: r.id, postId: r.post_id, title: r.title, body: r.body, author: r.author, familyName: r.family_name ?? undefined,
+      createdAt: r.created_at, reports: r.reports, reportReasons: r.report_reasons ?? undefined,
+    }));
+  }
+
+  async communityModerate(kind: 'post' | 'reply', id: string, decision: 'approved' | 'declined', note?: string): Promise<void> {
+    check(await this.sb.rpc('community_moderate', { kind, rid: id, decision, note: note ?? null }));
+  }
+
+  // ---------- Admin console ----------
+
+  async adminFamilies(): Promise<AdminFamily[]> {
+    return (check(await this.sb.rpc('admin_families')) as Row[]).map((r) => ({
+      id: r.id, name: r.name, stage: r.stage, advisorId: r.advisor_id, advisorName: r.advisor_name ?? undefined, givingAdvisorId: r.giving_advisor_id ?? undefined,
+      partnerId: r.partner_id ?? undefined, partnerName: r.partner_name ?? undefined, createdAt: r.created_at, members: r.members,
+      activeMembers: r.active_members, lastActive: r.last_active ?? undefined, isTest: r.is_test,
+    }));
+  }
+
+  async adminPeople(): Promise<AdminPerson[]> {
+    return (check(await this.sb.rpc('admin_people')) as Row[]).map((r) => ({
+      id: r.id, name: r.name, email: r.email, role: r.role, status: r.status, teamRole: r.team_role ?? undefined, relation: r.relation ?? undefined,
+      familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, partnerName: r.partner_name ?? undefined,
+      charityName: r.charity_name ?? undefined, lastSignIn: r.last_sign_in ?? undefined,
+    }));
+  }
+
+  async adminOrgs(): Promise<AdminOrg[]> {
+    return (check(await this.sb.rpc('admin_orgs')) as Row[]).map((r) => ({ kind: r.kind, id: r.id, name: r.name, people: r.people, families: r.families }));
+  }
+
+  async adminAudit(): Promise<AdminAuditRow[]> {
+    return (check(await this.sb.rpc('admin_audit', { max_rows: 500 })) as Row[]).map((r) => ({
+      at: r.at, source: r.source, actorName: r.actor_name ?? undefined, action: r.action, familyName: r.family_name ?? undefined, target: r.target ?? undefined,
+    }));
+  }
+
+  async adminSetAdvisor(familyId: string, userId: string): Promise<void> {
+    check(await this.sb.rpc('admin_set_advisor', { fid: familyId, uid: userId }));
+  }
+
+  async adminSetStage(familyId: string, stage: Stage): Promise<void> {
+    check(await this.sb.rpc('admin_set_stage', { fid: familyId, s: stage }));
+  }
+
+  async adminSetAccount(userId: string, on: boolean): Promise<void> {
+    check(await this.sb.rpc('admin_set_account', { uid: userId, on_: on }));
+  }
+
+  async adminSaveOrg(kind: 'partner' | 'charity', id: string | null, name: string): Promise<void> {
+    check(await this.sb.rpc('admin_save_org', { kind, oid: id, nm: name }));
+  }
+
+  async adminDeleteTestFamily(familyId: string): Promise<void> {
+    check(await this.sb.rpc('admin_delete_test_family', { fid: familyId }));
+  }
+
+  async setCommunityOpen(on: boolean): Promise<void> {
+    check(await this.sb.rpc('admin_set_community_open', { on_: on }));
   }
 
   async accessLog(): Promise<AuditEvent[]> {
