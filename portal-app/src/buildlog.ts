@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 90,
+  commits: 92,
   migrations: 29,
   serverFunctions: 9,
   databaseChecks: 483,
@@ -35,6 +35,17 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '10:50', ref: 'B27', area: 'Design', status: 'built',
+    title: 'Tabs restyled as an underlined row',
+    detail: [
+      'Every tab bar in the portal (13 of them, including a family’s page, the admin console, sign-in, two-step setup and the calendars) is now a row of words with a navy line under the one you are on, in place of grey segmented blocks.',
+      'Filters that narrow a list (the build log status) stay as separate buttons, so switching a view and filtering a list look different.',
+      'On a phone the row scrolls sideways; each tab stays 44 pixels tall.',
+    ],
+    proof: 'Browser run: sign-in, family page, team calendar, phone',
+    commits: ['9a185f8'],
+  },
   {
     date: '2026-12-09', time: '10:49', ref: 'B28', area: 'Calendar', status: 'built',
     title: 'Month calendar',
