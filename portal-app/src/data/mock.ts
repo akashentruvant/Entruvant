@@ -1,7 +1,7 @@
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { seed } from './seed';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type {
+import type { RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -74,6 +74,7 @@ export interface DB {
   notifications?: (PortalNotification & { userId: string })[];
   emailOff?: string[];
   communityOpen?: boolean;
+  roadmapVotes?: { itemId: string; userId: string; familyId: string; note?: string; at: string }[];
   community?: { posts: StoredPost[]; replies: StoredReply[]; reports: { id: string; kind: 'post' | 'reply'; targetId: string; reporterId: string; reason: string; at: string; resolved?: boolean }[] };
   adminLog?: { at: string; actorId: string; action: string; target: string; detail?: string }[];
   outbox: OutboxEvent[];
@@ -1137,6 +1138,51 @@ export class MockBackend implements PortalApi {
     this.db.families = this.db.families.filter((x) => x.id !== familyId);
     this.adminNote('deleted test family', f.name, `${people.size} people`);
     this.persist();
+  }
+
+  // ---------- Roadmap votes ----------
+
+  private votes() {
+    if (!this.db.roadmapVotes) {
+      // A few demo votes from other families, so the team's page has something to show.
+      const fam = this.db.users.filter((u) => u.role === 'family' && u.status === 'active' && !u.email.startsWith('margaret'));
+      const v = (i: number, itemId: string, mins: number, note?: string) => fam[i % Math.max(1, fam.length)] && ({
+        itemId, userId: fam[i % fam.length].id, familyId: fam[i % fam.length].familyId!, note, at: new Date(Date.now() - mins * 60000).toISOString(),
+      });
+      this.db.roadmapVotes = [v(0, 'C1', 300, 'We would ask it things late in the evening, when our advisor is not around.'), v(1, 'C1', 2000), v(0, 'D3', 900), v(1, 'B9', 4000, 'Grandchildren would use this more than we would.')]
+        .filter((x): x is NonNullable<typeof x> => !!x)
+        .filter((x, i, all) => all.findIndex((y) => y.itemId === x.itemId && y.userId === x.userId) === i);
+    }
+    return this.db.roadmapVotes;
+  }
+
+  async myRoadmapVotes(): Promise<RoadmapVote[]> {
+    let u: User;
+    try { u = this.me(); } catch { return []; }
+    if (u.role !== 'family') return [];
+    return clone(this.votes().filter((v) => v.familyId === u.familyId).sort((a, b) => a.at.localeCompare(b.at))
+      .map((v) => ({ itemId: v.itemId, userId: v.userId, name: this.db.users.find((x) => x.id === v.userId)?.name ?? '', note: v.note, mine: v.userId === u.id, at: v.at })));
+  }
+
+  async roadmapVote(itemId: string, on: boolean, note?: string): Promise<void> {
+    const u = this.me();
+    if (u.role !== 'family' || !u.familyId) throw new AccessDenied('Only family members can vote on the roadmap.');
+    if (!/^[A-Z][0-9]{1,2}(\.[0-9]{1,2})?[a-z]?$/.test(itemId)) throw new Error('Not a roadmap item.');
+    const all = this.votes();
+    const i = all.findIndex((v) => v.itemId === itemId && v.userId === u.id);
+    const why = note?.trim().slice(0, 500) || undefined;
+    if (on) { if (i >= 0) all[i].note = why; else all.push({ itemId, userId: u.id, familyId: u.familyId, note: why, at: nowIso() }); }
+    else if (i >= 0) all.splice(i, 1);
+    this.persist();
+  }
+
+  async roadmapVoteList(): Promise<RoadmapVoteRow[]> {
+    this.requireRole('advisor');
+    return clone(this.votes().map((v) => {
+      const fam = this.db.families.find((f) => f.id === v.familyId);
+      return { itemId: v.itemId, userId: v.userId, name: this.db.users.find((x) => x.id === v.userId)?.name ?? '', familyId: v.familyId,
+        familyName: fam?.name ?? '', isTest: /^test\b/i.test(fam?.name ?? ''), note: v.note, at: v.at };
+    }).sort((a, b) => b.at.localeCompare(a.at)));
   }
 
   async setCommunityOpen(on: boolean): Promise<void> {

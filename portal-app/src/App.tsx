@@ -25,6 +25,7 @@ import Today from './pages/advisor/Today';
 import Inbox from './pages/advisor/Inbox';
 import AllTasks from './pages/advisor/AllTasks';
 import Team from './pages/advisor/Team';
+import Requests from './pages/advisor/Requests';
 import FamilyGiving from './pages/family/Giving';
 import Updates from './pages/Updates';
 import Roadmap from './pages/Roadmap';
@@ -88,6 +89,7 @@ export default function App() {
         <Route path="tasks" element={<AllTasks />} />
         <Route path="inbox" element={<Inbox />} />
         <Route path="team" element={<Team />} />
+        <Route path="requests" element={<Requests />} />
         <Route path="giving" element={<GivingConsole />} />
         <Route path="giving/:id" element={<GivingFamily />} />
         <Route path="introductions" element={<AdvisorIntros />} />

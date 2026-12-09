@@ -60,7 +60,7 @@ export const ROADMAP: RItem[] = [
     family: { title: 'See your giving progress over time', detail: 'A short check-in each quarter or half-year.' } },
   { id: 'B3', project: 'B', title: 'Academy: video, notes, knowledge checks, certificates', status: 'planned', horizon: 'next', target: '5–16 Jan', owner: 'Bob', for: ['team', 'family'], detail: 'Private video hosting, notes, knowledge checks, live session booking, certificates.',
     family: { title: 'A richer Academy', detail: 'Videos, your own notes, short knowledge checks, booking live sessions, and certificates.' } },
-  { id: 'B4', project: 'B', title: 'Documents: versions, folders, PDF', status: 'planned', horizon: 'now', target: '15–19 Dec', for: ['team', 'family'], detail: 'Versions, folders, PDF download (including the final Giving Strategy).',
+  { id: 'B4', project: 'B', title: 'Documents: versions, folders (journey, giving, coming next), PDF', status: 'planned', horizon: 'now', target: '15–19 Dec', for: ['team', 'family'], detail: 'Versions, folders, PDF download (including the final Giving Strategy).',
     family: { title: 'Documents in folders, as PDFs', detail: 'Earlier versions kept, folders, and PDF downloads.' } },
   { id: 'B5', project: 'B', title: 'Ten areas over time', status: 'planned', horizon: 'now', target: '15–19 Dec', for: ['team', 'family'], detail: 'Today vs in a year shown over time; answers save as you type.',
     family: { title: 'Your ten areas over time', detail: 'See how each area moves, and answers that save as you type.' } },
@@ -75,6 +75,14 @@ export const ROADMAP: RItem[] = [
     family: { title: 'The portal on your phone', detail: 'Done: a proper phone layout. Next: add it to your home screen like an app.' }, partner: { title: 'The portal on your phone', detail: 'Done: a proper phone layout. Next: add it to your home screen.' } },
   { id: 'B11', project: 'B', title: 'What’s new and this roadmap', status: 'done', horizon: 'shipped', for: ['team', 'family', 'partner'], detail: 'Changelog and roadmap, each person seeing what affects them.',
     family: { title: 'What’s new and what’s coming', detail: 'See what has changed and what is planned for you.' }, partner: { title: 'What’s new and what’s coming', detail: 'See what has changed and what is planned for partners.' } },
+  { id: 'B18', project: 'B', title: 'Roadmap votes', status: 'in_progress', horizon: 'now', target: '9 Dec', owner: 'Akash', for: ['team', 'family'], detail: 'Family members vote on roadmap items not yet done, with an optional reason; the team sees every vote by family on Feature requests.',
+    family: { title: 'Tell us what you would use', detail: 'Open anything on this roadmap that is not built yet and tell us you would use it, with a line on why if you like. Only your family and the Entruvant team see your vote.' } },
+  { id: 'B19', project: 'B', title: 'Answers: twelve questions and three ways to share', status: 'planned', horizon: 'next', target: '15–19 Dec', for: ['team', 'family'], detail: 'Question list with Open / Answered. Private; the point without my name (advisor paraphrases); my own words to chosen family members.',
+    family: { title: 'More say over who reads your answers', detail: 'See all twelve questions at once. For each answer choose: private, the point without your name, or your own words for the family members you pick.' } },
+  { id: 'B20', project: 'B', title: 'My journey page', status: 'planned', horizon: 'next', target: '15–19 Dec', for: ['team', 'family'], detail: 'The seven stages in full on their own page, with what is done and links to entruvant.com.',
+    family: { title: 'My journey', detail: 'A page for your whole journey: every stage, what it involves and what you have already done.' } },
+  { id: 'B22', project: 'B', title: 'Profile photos', status: 'planned', horizon: 'later', target: 'Jan', for: ['team', 'family'], detail: 'Optional photo beside your name, private storage, removable; initials otherwise.',
+    family: { title: 'Your photo', detail: 'Add a photo beside your name if you would like one. Remove it at any time.' } },
 
   // ---------------- C
   { id: 'C1', project: 'C', title: 'Assistant on every page', status: 'planned', horizon: 'next', target: '12–23 Jan', for: ['team', 'family'], detail: 'Answers only from what the signed-in person may see, using their own permissions.',
@@ -89,8 +97,10 @@ export const ROADMAP: RItem[] = [
     family: { title: 'Hear from the organisations you support', detail: 'Updates from charities you give to. You choose whether they know your name.' } },
   { id: 'D3', project: 'D', title: 'Community', status: 'exploring', horizon: 'later', target: 'March', for: ['team', 'family'], detail: 'Moderated forum, groups, family-only posts, gatherings.',
     family: { title: 'Community', detail: 'Meet other Entruvant families: groups, gatherings and conversations, moderated.' } },
-  { id: 'D4', project: 'D', title: 'Insights and specialists', status: 'exploring', horizon: 'later', target: 'March', for: ['team', 'family'], detail: 'Website articles in the portal, vetted specialist directory.',
-    family: { title: 'Insights and trusted specialists', detail: 'Articles in the portal and a directory of specialists we have vetted.' } },
+  { id: 'D4', project: 'D', title: 'Insights', status: 'exploring', horizon: 'later', target: 'March', for: ['team', 'family'], detail: 'entruvant.com articles in the portal, recommended by stage, read and saved.',
+    family: { title: 'Insights', detail: 'Our articles on legacy, succession and stewardship inside the portal, with the ones that fit where your family is on the journey picked out for you.' } },
+  { id: 'D5', project: 'D', title: 'Specialists', status: 'exploring', horizon: 'later', target: 'March', owner: 'Akash', for: ['team', 'family'], detail: 'Vetted firms by area; Ask for an introduction makes a task for Akash; commercial relationships disclosed first.',
+    family: { title: 'Trusted specialists', detail: 'Firms we have met and checked, from cyber security to tax. Ask us for an introduction; we tell you about any commercial relationship first and share nothing without your say.' } },
 
   // ---------------- E
   { id: 'E1', project: 'E', title: 'Independent penetration test', status: 'planned', horizon: 'next', target: 'mid-Jan – end Feb', owner: 'TechVision', for: ['team'], detail: 'Criticals fixed in 7 days, highs in 30.' },

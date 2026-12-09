@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useUser } from '../auth/AuthContext';
+import { api } from '../data';
+import type { RoadmapVote, RoadmapVoteRow } from '../data/types';
 import type { Audience } from '../changelog';
 import { PROJECTS, ROADMAP, type Horizon, type RItem, type RStatus } from '../roadmap';
 
@@ -39,7 +42,20 @@ export default function Roadmap() {
   const audience: Audience | null = me.role === 'family' ? 'family' : me.role === 'partner' ? 'partner' : null;
   const [view, setView] = useState<View>(() => (localStorage.getItem('rm_view') as View) || (team ? 'list' : 'board'));
   const [filter, setFilter] = useState<Filter>('all');
-  const [open, setOpen] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(() => params.get('item'));
+  // Votes: a family sees its own family's; the team sees everyone's.
+  const [mine, setMine] = useState<RoadmapVote[]>([]);
+  const [all, setAll] = useState<RoadmapVoteRow[]>([]);
+  const loadVotes = useCallback(() => {
+    if (me.role === 'family') api.myRoadmapVotes().then(setMine).catch(() => {});
+    if (me.role === 'advisor') api.roadmapVoteList().then(setAll).catch(() => {});
+  }, [me.role]);
+  useEffect(loadVotes, [loadVotes]);
+  const familyVotes = (id: string) => mine.filter((v) => v.itemId === id);
+  const iVoted = (id: string) => mine.some((v) => v.itemId === id && v.mine);
+  const teamVotes = (id: string) => all.filter((v) => v.itemId === id && !v.isTest);
+  const canVote = (i: RItem) => me.role === 'family' && i.status !== 'done';
   const [cursor, setCursor] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -137,6 +153,8 @@ export default function Roadmap() {
                       <span className="rm-meta">
                         {team && i.for.filter((a) => a !== 'team').map((a) => <span key={a} className={`rm-tag t-${a}`}>{AUD[a]}</span>)}
                         {!team && <span className="rm-tag">{STATUS[i.status]}</span>}
+                        {canVote(i) && iVoted(i.id) && <span className="rm-voted">You asked for this</span>}
+                        {team && teamVotes(i.id).length > 0 && <span className="rm-votes" title="Families who asked for this">{teamVotes(i.id).length} {teamVotes(i.id).length === 1 ? 'vote' : 'votes'}</span>}
                         {team && i.target && <span className="rm-date">{i.target}</span>}
                         {team && (i.owner ? <span className="rm-av" title={i.owner}>{initials(i.owner)}</span> : <span className="rm-av empty" />)}
                       </span>
@@ -164,6 +182,8 @@ export default function Roadmap() {
                       {!team && <span className="rm-card-detail">{i.detail}</span>}
                       <span className="rm-meta">
                         {!team && <span className="rm-tag">{STATUS[i.status]}</span>}
+                        {canVote(i) && iVoted(i.id) && <span className="rm-voted">You asked for this</span>}
+                        {team && teamVotes(i.id).length > 0 && <span className="rm-votes">{teamVotes(i.id).length} {teamVotes(i.id).length === 1 ? 'vote' : 'votes'}</span>}
                         {team && i.for.filter((a) => a !== 'team').map((a) => <span key={a} className={`rm-tag t-${a}`}>{AUD[a]}</span>)}
                         {team && i.target && <span className="rm-date">{i.target}</span>}
                         {team && i.owner && <span className="rm-av" title={i.owner}>{initials(i.owner)}</span>}
@@ -195,6 +215,20 @@ export default function Roadmap() {
               {team && <><dt>Owner</dt><dd>{current.owner ?? <span className="muted">Not set</span>}</dd></>}
               {team && <><dt>Seen by</dt><dd>{['Team', ...current.for.filter((a) => a !== 'team').map((a) => AUD[a])].join(', ')}</dd></>}
             </dl>
+            {canVote(current) && <VoteBox key={current.id} item={current.id} votes={familyVotes(current.id)} onChange={loadVotes} />}
+            {team && (
+              <div className="rm-asked">
+                <p className="lbl">Asked for by families</p>
+                {teamVotes(current.id).length === 0 ? <p className="muted small">No votes yet.</p> : (
+                  <ul>
+                    {teamVotes(current.id).map((v) => (
+                      <li key={v.userId}><b>{v.familyName}</b> · {v.name}{v.note && <q>{v.note}</q>}</li>
+                    ))}
+                  </ul>
+                )}
+                <Link to="/advisor/requests" className="small">All feature requests</Link>
+              </div>
+            )}
             {team && (current.family || current.partner) && (
               <div className="rm-views">
                 {current.family && <div><p className="lbl">How families see it</p><b>{current.family.title}</b><p>{current.family.detail}</p></div>}
@@ -205,5 +239,40 @@ export default function Roadmap() {
         </>
       )}
     </div>
+  );
+}
+
+/** "Would this help your family?": one vote per person, with an optional line only Entruvant reads. */
+function VoteBox({ item, votes, onChange }: { item: string; votes: RoadmapVote[]; onChange: () => void }) {
+  const mineV = votes.find((v) => v.mine);
+  const others = votes.filter((v) => !v.mine).map((v) => v.name.split(/\s+/)[0]);
+  const [note, setNote] = useState(mineV?.note ?? '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const go = async (on: boolean) => {
+    setBusy(true); setMsg('');
+    try { await api.roadmapVote(item, on, note); if (!on) setNote(''); setMsg(on ? (mineV ? 'Saved.' : 'Thank you. Your advisor will see this.') : 'Vote taken back.'); onChange(); }
+    catch (e) { setMsg((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="rm-vote">
+      <p className="lbl">Would this help your family?</p>
+      {mineV ? <p className="rm-vote-yes">You asked for this.</p> : <p className="small muted">Tell us you would use it. It helps us decide what to build first. Open anything not yet built to do the same.</p>}
+      <label className="small rm-vote-why"><span>Why it matters to you <span className="muted">(optional)</span></span>
+        <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: we would use this when the grandchildren visit" />
+      </label>
+      <div className="rm-vote-do">
+        {mineV ? (
+          <>
+            {note.trim() !== (mineV.note ?? '') && <button className="btn" disabled={busy} onClick={() => go(true)}>Save</button>}
+            <button className="link" disabled={busy} onClick={() => go(false)}>Take my vote back</button>
+          </>
+        ) : <button className="btn" disabled={busy} onClick={() => go(true)}>Yes, we would use this</button>}
+      </div>
+      {others.length > 0 && <p className="small muted">Also asked for by {others.join(' and ')} in your family.</p>}
+      <p className="small muted">Only your family and the Entruvant team see your vote. Other families never do.</p>
+      {msg && <p className="small" role="status">{msg}</p>}
+    </section>
   );
 }

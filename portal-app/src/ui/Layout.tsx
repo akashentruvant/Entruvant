@@ -94,7 +94,7 @@ export default function Layout() {
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
   const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)),
-    ...(user.role === 'advisor' ? [['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ['/updates', 'What’s new'], ['/security', 'Security']];
+    ...(user.role === 'advisor' ? [['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
   const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));

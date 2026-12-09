@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
-import type {
+import type { RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
@@ -247,8 +247,10 @@ export class SupabaseBackend implements PortalApi {
     const data = check(await this.sb.rpc('export_my_data'));
     const notes = check(await this.sb.rpc('export_my_notifications'));
     // Community data is added once the community exists on this database; an export never fails for want of it.
+    // Added once each exists on this database; an export never fails for want of one.
     const c = await this.sb.rpc('export_my_community');
-    return c.error ? { ...data, my_notifications: notes } : { ...data, my_notifications: notes, my_community: c.data };
+    const v = await this.sb.rpc('export_my_roadmap_votes');
+    return { ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -658,6 +660,25 @@ export class SupabaseBackend implements PortalApi {
 
   async setEmailAlerts(on: boolean): Promise<void> {
     check(await this.sb.rpc('set_email_alerts', { on_: on }));
+  }
+
+  // ---------- Roadmap votes ----------
+
+  async myRoadmapVotes(): Promise<RoadmapVote[]> {
+    if (this.user?.role !== 'family') return [];
+    return (check(await this.sb.rpc('my_roadmap_votes')) as Row[]).map((r) => ({
+      itemId: r.item_id, userId: r.user_id, name: r.name, note: r.note ?? undefined, mine: !!r.mine, at: r.created_at,
+    }));
+  }
+
+  async roadmapVote(itemId: string, on: boolean, note?: string): Promise<void> {
+    check(await this.sb.rpc('roadmap_vote', { item: itemId, on_: on, why: note?.trim() || null }));
+  }
+
+  async roadmapVoteList(): Promise<RoadmapVoteRow[]> {
+    return (check(await this.sb.rpc('roadmap_vote_list')) as Row[]).map((r) => ({
+      itemId: r.item_id, userId: r.user_id, name: r.name, familyId: r.family_id, familyName: r.family_name, isTest: !!r.is_test, note: r.note ?? undefined, at: r.created_at,
+    }));
   }
 
   // ---------- Community ----------

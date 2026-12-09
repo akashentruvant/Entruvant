@@ -21,7 +21,7 @@ Confidence: **High** = only our build; **Medium** = needs a decision or content 
 | When | What | Confidence |
 |---|---|---|
 | 9–12 Dec | A7 test database; B6 notifications (live 9 Dec). Added 9 Dec: B14 motion kit, B15 family usage, F1a calls today (built) | High |
-| 15–19 Dec | B4 documents (versions, folders, PDF, incl. B2.6); B5 ten areas over time; B7 calendar files; B8 admin console | High |
+| 15–19 Dec | B4 documents (versions, folders, PDF, incl. B2.6) with B19 answer sharing, B20 My journey, B21 folders; B5 ten areas over time; B7 calendar files; B8 admin console | High |
 | 15–19 Dec | Team using it daily: every staff member signed in with two-step, real tasks and pipeline | Medium |
 | 22–23 Dec | B10 our own WCAG 2.1 AA pass, home-screen install; scoping document updated and sent to TechVision | High / Medium |
 | 24 Dec–2 Jan | Break. Nothing planned | – |
@@ -32,7 +32,7 @@ Confidence: **High** = only our build; **Medium** = needs a decision or content 
 | mid-Jan–end Feb | E TechVision: quote, penetration test, fixes (criticals 7 days, highs 30) | Low |
 | Feb | D2 charity portal; F3–F4 own records and relationship views | Medium |
 | early March | **First real family signs in**, once E1 criticals and highs are fixed and E5 backups are on | Low |
-| March | D3 community, D4 insights; F5 HubSpot cut-over decision | Medium |
+| March | D3 community, D4 insights, D5 specialists; F5 HubSpot cut-over decision | Medium |
 
 ## Done
 
@@ -116,12 +116,17 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B16 | Whole journey on the family Home | All seven stages shown (done, you are here, next, later) instead of "5 more stages"; each card carries the website's description and photo (bundled in public/img/journey, same files as in Drive) and a "Read more on entruvant.com" link to that stage's page. Later stages say they open when reached and are paid stage by stage | **Released 9 Dec** |
 | B17 | Menu and What's new | **Built 9 Dec**: the wheel replaced by a full-screen navy menu (serif sections with numerals, account pages apart, the family's advisor named, a seedling photograph with a long eased fade, our three words as a footer line). What's new redesigned as a timeline: date column, a gold line that fills to where the reader is, serif titles, and an optional mounted screenshot per release (demo data only, files in public/img/changes/). Rule from 9 Dec: no effect unless it helps someone find or understand something | **Released 9 Dec** |
 | B10 | Accessibility and phone | **Phone layout done 8 Dec** (bottom tab bar, menu, stacked tables). Still to do: WCAG 2.1 AA pass of our own, installable on the home screen. 22–23 Dec |
+| B18 | Roadmap votes | **Built 9 Dec** (migration 0019, 16 database checks, 336 in all): family members say "we would use this" on any roadmap item not yet done, with an optional line on why. Families see only their own family's votes; the team sees every vote by family on Feature requests (/advisor/requests) and a count on each roadmap row. Test families left out of counts | Built, not live |
+| B19 | Answers, as in the demonstration | From the website demonstration (9 Dec): the twelve Discovery questions listed beside the answer with Open / Answered; three sharing choices: **Private** (you and your advisor), **The point, without my name** (the advisor may pass on the idea in their own words, never the wording or who said it), **My own words, shared** (you choose which family members read it). Needs a new share level and a list of readers; the advisor's paraphrase is written by a person, never the assistant. TechVision to review the rules. 15–19 Dec, with B4 | Planned |
+| B20 | My journey page | Its own page in the main menu: the seven stages in full, what each involves, what you have done, links to entruvant.com. Home keeps the short version. With B4 | Planned |
+| B21 | Documents as folders | As in the demonstration: three folders (Your journey, Giving, Coming next) showing the newest document on top; Coming next lists what to expect and when (for example "Your Blueprint, within two weeks of Cornerstone"). Part of B4 | Planned |
+| B22 | Profile photos | Optional photo beside your name, in a private bucket, removable at any time; initials otherwise. January | Planned |
 
 ## Phase C: AI assistant (we build a prototype 12–23 Jan, TechVision tests it)
 
 | # | Work |
 |---|---|
-| C1 | Assistant on every page, answering only from what the signed-in person may see, using their own permissions |
+| C1 | Assistant on every page (a round button bottom right, as in the website demonstration), answering only from what the signed-in person may see, using their own permissions |
 | C2 | Provider with no training and no retention on our data; terms named in the subprocessor register |
 | C3 | Every answer logged; defences against instructions hidden in documents and messages |
 
@@ -132,7 +137,8 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | D1 | Partner portal: opportunity, cohorts, joint plan, impact, agreement outline, co-branded documents. 19–30 Jan |
 | D2 | Charity portal: gifts and pledges, volunteer rota, due diligence documents, updates to donors; families choose whether to be named. February |
 | D3 | Community: moderated forum, groups, family-only posts, gatherings. March; needs a moderation policy and someone to moderate first |
-| D4 | Insights and specialists: website articles in the portal, vetted specialist directory. March |
+| D4 | Insights: entruvant.com articles inside the portal, a featured piece, "Recommended for you" matched to the family's stage (for example "For Cornerstone this weekend"), read and saved counts, saved for later. Design set by the website demonstration (9 Dec). March, or earlier if the votes say so |
+| D5 | Specialists ("Trusted partners"): firms Entruvant has met and checked, by area (technology and cyber security, legal, tax, philanthropy and others), each with what they are often asked for. "Ask for an introduction" makes a task for Akash; any commercial relationship is told to the family before the introduction; nothing from the journey is shared without the family's say. Firm names in the demonstration are invented. March |
 
 ## Phase F: our own CRM (F2 in January; decide F5 by end of March)
 
@@ -205,3 +211,8 @@ people to sign in, and HubSpot receives names, emails and stages. TechVision sho
 | HubSpot | existing plan | existing plan |
 | AI assistant | none | per use |
 | TechVision | none | quote for Phase E |
+
+## Target family menu (from the website demonstration, 9 Dec)
+
+Home · My journey · Tasks · Ten areas · My answers · Giving · Academy · Community · Documents · Insights · Specialists · Messages.
+Today's portal has eight of these; My journey (B20), Community (D3), Insights (D4) and Specialists (D5) are still to come.

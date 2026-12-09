@@ -676,5 +676,36 @@ select admin_set_community_open(false);
 select t.as_user('margaret');
 select t.eq('closing it hides everything from families again', t.n('select * from community_feed()'), 0);
 
+-- ---------- Roadmap votes (0019)
+select t.as_user('margaret');
+select roadmap_vote('B6', true, 'We would use this every week');
+select roadmap_vote('D3', true);
+select t.as_user('david');
+select roadmap_vote('B6', true);
+select t.eq('a family sees its own votes', t.n('select * from my_roadmap_votes()'), 3);
+select t.eq('... and which are mine', t.n('select * from my_roadmap_votes() where mine'), 1);
+select t.as_user('peter');
+select roadmap_vote('B6', true);
+select t.eq('another family sees none of the Laus'' votes', t.n('select * from my_roadmap_votes()'), 1);
+select t.raises('nobody reads the votes table directly', 'select * from roadmap_votes');
+select t.raises('item ids must look like roadmap ids', $$select roadmap_vote('<script>', true)$$);
+select t.as_user('margaret');
+select roadmap_vote('B6', true, 'Changed my mind on the wording');
+select t.eq('voting again changes the note, not the count', t.n($$select * from my_roadmap_votes() where item_id = 'B6'$$), 2);
+select roadmap_vote('D3', false);
+select t.eq('taking a vote back removes it', t.n($$select * from my_roadmap_votes() where item_id = 'D3'$$), 0);
+select t.eq('my votes are in my download', jsonb_array_length(export_my_roadmap_votes()), 1);
+select t.as_user('margaret', 'aal1');
+select t.raises('no voting without two-step', $$select roadmap_vote('B7', true)$$);
+select t.eq('... nor reading', t.n('select * from my_roadmap_votes()'), 0);
+select t.as_user('cef');
+select t.raises('partners cannot vote', $$select roadmap_vote('B7', true)$$);
+select t.eq('... nor see family votes', t.n('select * from roadmap_vote_list()'), 0);
+select t.as_user('bob');
+select t.raises('the team cannot vote for families', $$select roadmap_vote('B7', true)$$);
+select t.eq('the team sees every vote', t.n('select * from roadmap_vote_list()'), 3);
+select t.eq('... from both families', t.n('select distinct family_id from roadmap_vote_list()'), 2);
+select t.eq('... with the reasons', t.n('select * from roadmap_vote_list() where note is not null'), 1);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

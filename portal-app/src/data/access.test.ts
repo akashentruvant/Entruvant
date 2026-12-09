@@ -311,3 +311,31 @@ describe('notifications', () => {
     expect(await api.emailAlerts()).toBe(false);
   });
 });
+
+describe('roadmap votes', () => {
+  it('a family member votes, changes the reason and takes it back', async () => {
+    await as('margaret@lau.family');
+    await api.roadmapVote('B19', true, 'We would use this');
+    await api.roadmapVote('B19', true, 'Better wording');
+    const mine = (await api.myRoadmapVotes()).filter((v) => v.itemId === 'B19');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ mine: true, note: 'Better wording' });
+    await api.roadmapVote('B19', false);
+    expect((await api.myRoadmapVotes()).filter((v) => v.itemId === 'B19')).toEqual([]);
+  });
+  it('families see their own family\'s votes and never another family\'s', async () => {
+    await as('margaret@lau.family');
+    await api.roadmapVote('B20', true);
+    const others = (await api.roadmapVoteList().catch(() => null));
+    expect(others).toBeNull();
+    expect((await api.myRoadmapVotes()).every((v) => v.name.endsWith('Lau'))).toBe(true);
+  });
+  it('the team sees every vote and cannot vote', async () => {
+    await as('margaret@lau.family');
+    await api.roadmapVote('B20', true, 'For the grandchildren');
+    await as('bob@entruvant.com');
+    const all = await api.roadmapVoteList();
+    expect(all.some((v) => v.itemId === 'B20' && v.note === 'For the grandchildren' && v.familyName.includes('Lau'))).toBe(true);
+    await expect(api.roadmapVote('B20', true)).rejects.toThrow();
+  });
+});

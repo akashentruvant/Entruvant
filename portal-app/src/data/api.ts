@@ -1,4 +1,4 @@
-import type {
+import type { RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditEvent,
   CohortSummary,
@@ -115,6 +115,13 @@ export interface PortalApi {
   /** Whether you get an email when something is waiting (never what it is). */
   emailAlerts(): Promise<boolean>;
   setEmailAlerts(on: boolean): Promise<void>;
+
+  // Roadmap votes: family members vote on items not built yet; families see only their own family's votes.
+  myRoadmapVotes(): Promise<RoadmapVote[]>;
+  /** Vote (or change your note), or take the vote back. Family members only. */
+  roadmapVote(itemId: string, on: boolean, note?: string): Promise<void>;
+  /** Every vote, with the family. Team only. */
+  roadmapVoteList(): Promise<RoadmapVoteRow[]>;
 
   // Community (families once it is open; staff always)
   communityOpen(): Promise<boolean>;

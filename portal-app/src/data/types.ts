@@ -491,3 +491,9 @@ export interface DDRequest {
 
 export type DDNew = Pick<DDRequest, 'organisation' | 'location' | 'website' | 'considering' | 'areas' | 'timing' | 'shareWith' | 'note'>;
 export type DDPatch = Partial<Pick<DDRequest, 'stage' | 'due' | 'findings' | 'view' | 'shareWith'>>;
+
+// ---------- Roadmap votes (families vote; only the team sees totals)
+/** A vote from your own family. */
+export interface RoadmapVote { itemId: string; userId: string; name: string; note?: string; mine: boolean; at: string }
+/** Every vote, for the team's Feature requests page. */
+export interface RoadmapVoteRow { itemId: string; userId: string; name: string; familyId: string; familyName: string; isTest: boolean; note?: string; at: string }
