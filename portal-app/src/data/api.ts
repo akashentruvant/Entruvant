@@ -20,6 +20,7 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   User,
   ShareLevel,
   TwoStepSetup,
+  TwoStepStatus,
   DeletionRequest,
   Pipeline,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
@@ -63,11 +64,17 @@ export interface PortalApi {
   requestPasswordReset(email: string): Promise<void>;
   /** Sets a new password from an emailed link and ends every session. Sign in again afterwards. */
   completePasswordReset(token: string, password: string): Promise<void>;
-  /** Two-step verification with an authenticator app. Required for staff; optional for everyone else. */
-  twoStepStatus(): Promise<{ enabled: boolean; required: boolean }>;
+  /** Two-step verification with an authenticator app or a passkey. Required for staff; optional for everyone else. */
+  twoStepStatus(): Promise<TwoStepStatus>;
   startTwoStepSetup(): Promise<TwoStepSetup>;
   /** Checks a 6-digit code: for a new set-up when factorId is given, otherwise to finish signing in. */
   verifyTwoStep(code: string, factorId?: string): Promise<Session>;
+  /** Creates a passkey on this device (the browser asks for Face ID, Touch ID, Windows Hello or a key). Counts as the second step for this sign-in. */
+  addPasskey(name: string): Promise<Session>;
+  /** Finishes signing in with a passkey. */
+  verifyWithPasskey(id: string): Promise<Session>;
+  /** Staff cannot remove their last second step. */
+  removePasskey(id: string): Promise<void>;
 
   // Your information
   /** Everything the signed-in person can see, as one document. Logged. */

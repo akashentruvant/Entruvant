@@ -7,11 +7,12 @@ import type { DeletionRequest } from '../data/types';
 import { useLoad } from '../ui/hooks';
 import { Loading, PageHead } from '../ui/bits';
 import { AREA_LABEL } from '../ui/usage';
-import TwoStepSetup from './TwoStepSetup';
+import TwoStepChoice, { AppSetup } from './TwoStepSetup';
+import PasskeyAdd from './PasskeyAdd';
 
 export default function Security() {
   const [n, setN] = useState(0);
-  const [setting, setSetting] = useState(false);
+  const [setting, setSetting] = useState<'' | 'any' | 'app' | 'passkey'>('');
   const me = useUser();
   const [scope, setScope] = useState<DeletionRequest['scope']>('me');
   const [note, setNote] = useState('');
@@ -30,6 +31,23 @@ export default function Security() {
       URL.revokeObjectURL(a.href);
     } catch (x) {
       setMsg((x as Error).message);
+    }
+  }
+
+  const [keyErr, setKeyErr] = useState('');
+  function done() {
+    setSetting('');
+    setKeyErr('');
+    setN(n + 1);
+  }
+  async function removeKey(id: string, name: string) {
+    if (!confirm(`Remove the passkey “${name}”? You will not be able to use it to sign in.`)) return;
+    setKeyErr('');
+    try {
+      await api.removePasskey(id);
+      setN(n + 1);
+    } catch (x) {
+      setKeyErr((x as Error).message);
     }
   }
 
@@ -52,16 +70,35 @@ export default function Security() {
       </PageHead>
       <section className="card">
         <p className="lbl">Two-step verification</p>
-        {data.enabled ? (
-          <p><b>On.</b> Each sign-in asks for a code from your authenticator app.{data.required && ' Entruvant team accounts always need it.'}</p>
-        ) : setting ? (
-          <TwoStepSetup onDone={() => { setSetting(false); setN(n + 1); }} />
+        {setting ? (
+          <>
+            {setting === 'any' ? <TwoStepChoice onDone={done} /> : setting === 'app' ? <AppSetup onDone={done} /> : <PasskeyAdd onDone={done} cta="Add this passkey" />}
+            <p className="small"><button type="button" className="link" onClick={() => setSetting('')}>Cancel</button></p>
+          </>
+        ) : data.enabled ? (
+          <>
+            <p><b>On.</b> Each sign-in asks for {data.passkeys.length ? 'your passkey' : 'a code from your authenticator app'}{data.passkeys.length && data.app ? ', or a code from your authenticator app' : ''}.{data.required && ' Entruvant team accounts always need it.'}</p>
+            <ul className="plain">
+              {data.app && <li><b>Authenticator app</b></li>}
+              {data.passkeys.map((k) => (
+                <li key={k.id}>
+                  <b>Passkey: {k.name}</b> <span className="muted small">added {fmtDate(k.createdAt)}</span>{' '}
+                  <button type="button" className="link small" onClick={() => removeKey(k.id, k.name)}>Remove</button>
+                </li>
+              ))}
+            </ul>
+            <p className="small">
+              <button type="button" className="link" onClick={() => setSetting('passkey')}>Add a passkey on this device</button>
+              {!data.app && <> · <button type="button" className="link" onClick={() => setSetting('app')}>Add an authenticator app</button></>}
+            </p>
+          </>
         ) : (
           <>
-            <p><b>Off.</b> Add a second step: after your password, a 6-digit code from an app on your phone. Someone who learns your password still cannot get in.</p>
-            <button className="btn" onClick={() => setSetting(true)}>Set up two-step verification</button>
+            <p><b>Off.</b> Add a second step after your password: a passkey (Face ID, Touch ID or Windows Hello) or a code from an app on your phone. Someone who learns your password still cannot get in.</p>
+            <button className="btn" onClick={() => setSetting('any')}>Set up two-step verification</button>
           </>
         )}
+        <p className="err" role="alert">{keyErr}</p>
       </section>
       {(me.role === 'family' || me.role === 'advisor') && <EmailAlerts />}
       <section className="card">

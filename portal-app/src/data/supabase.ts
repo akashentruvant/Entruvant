@@ -6,6 +6,7 @@ import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarE
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
   TwoStepSetup,
+  TwoStepStatus,
   DeletionRequest,
   Pipeline,
   TaskComment, TaskItem, TaskPatch, TaskPriority, TeamMember, NewTask,
@@ -214,10 +215,51 @@ export class SupabaseBackend implements PortalApi {
     return u.role === 'advisor' ? 'two-step-setup' : undefined;
   }
 
-  async twoStepStatus() {
+  async twoStepStatus(): Promise<TwoStepStatus> {
     const u = this.me();
     const { data } = await this.sb.auth.mfa.listFactors();
-    return { enabled: (data?.totp.length ?? 0) > 0, required: u.role === 'advisor' };
+    const app = (data?.totp.length ?? 0) > 0;
+    const passkeys = (data?.webauthn ?? []).map((f) => ({ id: f.id, name: f.friendly_name || 'Passkey', createdAt: f.created_at }));
+    return { enabled: app || passkeys.length > 0, required: u.role === 'advisor', app, passkeys };
+  }
+
+  /** The passkey is tied to this site's address, so it only works on portal.entruvant.com. */
+  private rp() {
+    return { rpId: location.hostname, rpOrigins: [location.origin] };
+  }
+
+  private async passed(): Promise<Session> {
+    if (this.pending) {
+      this.pending = undefined;
+      await this.sb.rpc('record_sign_in');
+    }
+    return this.currentSession()!;
+  }
+
+  async addPasskey(name: string): Promise<Session> {
+    this.me();
+    if (!window.PublicKeyCredential) throw new Error('This browser cannot create passkeys. Use an authenticator app instead.');
+    const { data: f } = await this.sb.auth.mfa.listFactors();
+    for (const x of f?.all ?? []) if (x.status !== 'verified') await this.sb.auth.mfa.unenroll({ factorId: x.id });
+    const { error } = await this.sb.auth.mfa.webauthn.register({ friendlyName: name.trim().slice(0, 60) || 'Passkey', webauthn: this.rp() });
+    if (error) throw new Error(passkeyError(error));
+    return this.passed();
+  }
+
+  async verifyWithPasskey(id: string): Promise<Session> {
+    this.me();
+    if (!window.PublicKeyCredential) throw new Error('This browser cannot use passkeys. Use the code from your authenticator app.');
+    const { error } = await this.sb.auth.mfa.webauthn.authenticate({ factorId: id, webauthn: this.rp() });
+    if (error) throw new Error(passkeyError(error));
+    return this.passed();
+  }
+
+  async removePasskey(id: string): Promise<void> {
+    const s = await this.twoStepStatus();
+    if (!s.passkeys.some((p) => p.id === id)) throw new Error('That passkey was not found.');
+    if (s.required && !s.app && s.passkeys.length === 1) throw new Error('Entruvant team accounts need a second step. Add another passkey or an authenticator app first.');
+    const { error } = await this.sb.auth.mfa.unenroll({ factorId: id });
+    if (error) throw new Error('Could not remove the passkey. Please sign in again and retry.');
   }
 
   async startTwoStepSetup(): Promise<TwoStepSetup> {
@@ -238,11 +280,7 @@ export class SupabaseBackend implements PortalApi {
     if (!id) throw new Error('Two-step verification is not set up on this account.');
     const { error } = await this.sb.auth.mfa.challengeAndVerify({ factorId: id, code: code.replace(/\s/g, '') });
     if (error) throw new Error('That code did not work. Use the newest code in your app, and check the time on your phone is set automatically.');
-    if (this.pending) {
-      this.pending = undefined;
-      await this.sb.rpc('record_sign_in');
-    }
-    return this.currentSession()!;
+    return this.passed();
   }
 
   async exportMyData(): Promise<unknown> {
@@ -1135,3 +1173,12 @@ const fr = (r: Row): FeatureRequest => ({
   id: r.id, title: r.title, body: r.body ?? undefined, status: r.status, roadmapItem: r.roadmap_item ?? undefined,
   reply: r.reply ?? undefined, repliedAt: r.replied_at ?? undefined, at: r.created_at,
 });
+
+/** Plain words for what went wrong with a passkey. Cancelling is the common case. */
+function passkeyError(e: { name?: string; message?: string; code?: string }): string {
+  const t = `${e.name ?? ''} ${e.code ?? ''} ${e.message ?? ''}`;
+  if (/NotAllowed|cancel|abort|timed out/i.test(t)) return 'The passkey request was cancelled or timed out. Please try again.';
+  if (/InvalidState|already registered|EXCLUDED/i.test(t)) return 'This device already has a passkey for your account.';
+  if (/not enabled|disabled|unsupported/i.test(t)) return 'Passkeys are not switched on yet. Use your authenticator app for now.';
+  return 'The passkey did not work. Please try again, or use your authenticator app.';
+}

@@ -1,18 +1,26 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { HOME } from '../App';
 import AuthShell from './AuthShell';
 import TwoStepSetup from './TwoStepSetup';
-import { mock } from '../data';
+import { api, mock } from '../data';
+import type { TwoStepStatus } from '../data/types';
+import { passkeysSupported } from './PasskeyAdd';
 
 /** After the password: ask for the code, or (staff without one yet) set it up. */
 export default function TwoStep() {
-  const { session, verifyTwoStep, signOut } = useAuth();
+  const { session, verifyTwoStep, verifyWithPasskey, signOut } = useAuth();
+  const [status, setStatus] = useState<TwoStepStatus | null>(null);
+  const [useCode, setUseCode] = useState(false);
   const nav = useNavigate();
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (session?.pending === 'two-step') api.twoStepStatus().then(setStatus, () => setUseCode(true));
+  }, [session?.pending]);
 
   if (!session) return <Navigate to="/" replace />;
   if (!session.pending) return <Navigate to={HOME[session.user.role]} replace />;
@@ -24,6 +32,38 @@ export default function TwoStep() {
         <h2>Set up two-step verification</h2>
         <TwoStepSetup onDone={(s) => nav(HOME[s.user.role])} />
         {cancel}
+      </AuthShell>
+    );
+  }
+
+  async function passkey(id: string) {
+    setErr('');
+    setBusy(true);
+    try {
+      const s = await verifyWithPasskey(id);
+      nav(HOME[s.user.role]);
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const keys = passkeysSupported() ? status?.passkeys ?? [] : [];
+  if (!status && !useCode) return <AuthShell label="Two-step verification" title="Just checking it’s you." text=""><p className="muted">One moment…</p></AuthShell>;
+  if (keys.length > 0 && !useCode) {
+    return (
+      <AuthShell label="Two-step verification" title="Just checking it’s you." text="Confirm with the passkey on your device: Face ID, Touch ID, Windows Hello or your security key.">
+        <div>
+          <h2>Use your passkey</h2>
+          {keys.map((k) => (
+            <p key={k.id}><button className="btn" disabled={busy} onClick={() => passkey(k.id)}>{busy ? 'Waiting for your device…' : keys.length > 1 ? `Use passkey: ${k.name}` : 'Use my passkey'}</button></p>
+          ))}
+          <p className="err" role="alert">{err}</p>
+          {status?.app && <p className="small"><button type="button" className="link" onClick={() => { setErr(''); setUseCode(true); }}>Use a code from my authenticator app instead</button></p>}
+          <p className="muted small">On a different device? {status?.app ? "Use your authenticator app, or ask" : "Ask"} Entruvant to reset two-step verification for you.</p>
+          {cancel}
+        </div>
       </AuthShell>
     );
   }
@@ -52,6 +92,7 @@ export default function TwoStep() {
         <p className="err" role="alert">{err}</p>
         <button className="btn" disabled={busy || code.replace(/\s/g, '').length !== 6}>{busy ? 'Checking…' : 'Continue'}</button>
         <p className="muted small">Lost your phone? Ask Entruvant to reset two-step verification for you.</p>
+        {keys.length > 0 && <p className="small"><button type="button" className="link" onClick={() => { setErr(''); setUseCode(false); }}>Use my passkey instead</button></p>}
         {mock && <div className="hint"><b>Demo:</b> the code is 123456.</div>}
         {cancel}
       </form>

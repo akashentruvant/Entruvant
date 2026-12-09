@@ -327,7 +327,7 @@ describe.skipIf(!run)('live database privacy', () => {
   it('two-step is optional for families, and enforced once they switch it on', async () => {
     const m = new SupabaseBackend(URL_!, ANON!, { persistSession: false });
     expect((await m.signIn(mail('m2'), PW)).pending).toBeUndefined();
-    expect(await m.twoStepStatus()).toEqual({ enabled: false, required: false });
+    expect(await m.twoStepStatus()).toMatchObject({ enabled: false, required: false, app: false, passkeys: [] });
     const setup = await m.startTwoStepSetup();
     secrets.m2 = setup.secret;
     await m.verifyTwoStep(await totp(setup.secret), setup.factorId);

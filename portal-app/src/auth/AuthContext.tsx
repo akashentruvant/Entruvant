@@ -7,6 +7,8 @@ interface AuthCtx {
   signIn(email: string, password: string): Promise<Session>;
   acceptInvitation(code: string, password: string): Promise<Session>;
   verifyTwoStep(code: string, factorId?: string): Promise<Session>;
+  addPasskey(name: string): Promise<Session>;
+  verifyWithPasskey(id: string): Promise<Session>;
   signOut(): Promise<void>;
 }
 
@@ -28,6 +30,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async verifyTwoStep(c, f) {
       const s = await api.verifyTwoStep(c, f);
+      setSession(s);
+      return s;
+    },
+    async addPasskey(n) {
+      const s = await api.addPasskey(n);
+      setSession(s);
+      return s;
+    },
+    async verifyWithPasskey(id) {
+      const s = await api.verifyWithPasskey(id);
       setSession(s);
       return s;
     },

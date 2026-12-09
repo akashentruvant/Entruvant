@@ -33,6 +33,7 @@ import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarE
   User,
   ShareLevel,
   TwoStepSetup,
+  TwoStepStatus,
   DeletionRequest,
   Pipeline,
   AccessPreview,
@@ -133,9 +134,37 @@ export class MockBackend implements PortalApi {
   private twoStep = new Set<string>();
   private pending: Session['pending'];
 
-  async twoStepStatus() {
+  // Demo passkeys: nothing is created on the device; the browser prompt is skipped.
+  private passkeys = new Map<string, { id: string; name: string; createdAt: string }[]>();
+
+  async twoStepStatus(): Promise<TwoStepStatus> {
     const u = this.me();
-    return { enabled: this.twoStep.has(u.id), required: false };
+    const passkeys = clone(this.passkeys.get(u.id) ?? []);
+    const app = this.twoStep.has(u.id);
+    return { enabled: app || passkeys.length > 0, required: false, app, passkeys };
+  }
+
+  async addPasskey(name: string): Promise<Session> {
+    const u = this.me();
+    const list = this.passkeys.get(u.id) ?? [];
+    list.push({ id: id(), name: name.trim().slice(0, 60) || 'Passkey', createdAt: nowIso() });
+    this.passkeys.set(u.id, list);
+    this.pending = undefined;
+    return { user: clone(u) };
+  }
+
+  async verifyWithPasskey(id: string): Promise<Session> {
+    const u = this.me();
+    if (!(this.passkeys.get(u.id) ?? []).some((p) => p.id === id)) throw new Error('That passkey was not found.');
+    this.pending = undefined;
+    return { user: clone(u) };
+  }
+
+  async removePasskey(id: string): Promise<void> {
+    const u = this.me();
+    const list = this.passkeys.get(u.id) ?? [];
+    if (!list.some((p) => p.id === id)) throw new Error('That passkey was not found.');
+    this.passkeys.set(u.id, list.filter((p) => p.id !== id));
   }
 
   async startTwoStepSetup(): Promise<TwoStepSetup> {
@@ -318,7 +347,7 @@ export class MockBackend implements PortalApi {
     this.sess.set(SESSION_KEY, u.id);
     this.audit('signed_in', u.familyId, undefined, undefined, u);
     this.persist();
-    this.pending = this.twoStep.has(u.id) ? 'two-step' : undefined;
+    this.pending = this.twoStep.has(u.id) || (this.passkeys.get(u.id)?.length ?? 0) > 0 ? 'two-step' : undefined;
     return this.currentSession()!;
   }
 

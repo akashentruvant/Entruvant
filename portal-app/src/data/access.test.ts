@@ -26,6 +26,28 @@ describe('sign in', () => {
   });
 });
 
+describe('passkeys', () => {
+  it('a passkey becomes the second step, and only its owner can use or remove it', async () => {
+    await as('margaret@lau.family');
+    const key = await api.addPasskey('Mac');
+    expect(key.pending).toBeUndefined();
+    const st = await api.twoStepStatus();
+    expect(st).toMatchObject({ enabled: true, app: false });
+    expect(st.passkeys.map((p) => p.name)).toEqual(['Mac']);
+    await api.signOut();
+    expect((await as('margaret@lau.family')).pending).toBe('two-step');
+    await api.signOut();
+    await as('david@lau.family');
+    await expect(api.verifyWithPasskey(st.passkeys[0].id)).rejects.toThrow();
+    await expect(api.removePasskey(st.passkeys[0].id)).rejects.toThrow();
+    await api.signOut();
+    await as('margaret@lau.family');
+    await api.verifyWithPasskey(st.passkeys[0].id);
+    await api.removePasskey(st.passkeys[0].id);
+    expect((await api.twoStepStatus()).enabled).toBe(false);
+  });
+});
+
 describe('"Each person sees only their own step"', () => {
   it('a member sees their own answers and only what others chose to share', async () => {
     await as('david@lau.family');

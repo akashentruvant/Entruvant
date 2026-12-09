@@ -335,6 +335,23 @@ export interface DeletionRequest {
   createdAt: string;
 }
 
+/** A passkey: Face ID, Touch ID, Windows Hello or a security key, used as the second step. */
+export interface Passkey {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface TwoStepStatus {
+  /** Any second step is switched on. */
+  enabled: boolean;
+  /** Staff must always have one. */
+  required: boolean;
+  /** An authenticator app is set up. */
+  app: boolean;
+  passkeys: Passkey[];
+}
+
 export interface TwoStepSetup {
   factorId: string;
   /** QR code image (data URL) for the authenticator app; empty in the demo. */

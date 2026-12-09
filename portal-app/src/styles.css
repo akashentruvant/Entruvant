@@ -947,3 +947,5 @@ a.fh-row:hover b{color:var(--goldtx)}
 .sb-b:last-child::after{left:auto;right:0;transform:translate(0,4px)}
 .sb-b:last-child:hover::after,.sb-b:last-child:focus-visible::after{transform:translate(0,0)}
 footer.foot{overflow-x:clip}
+/* Lists without bullets, e.g. passkeys on the Security page */
+ul.plain{list-style:none;padding:0;margin:8px 0 12px}ul.plain li{padding:8px 0;border-top:1px solid var(--line)}ul.plain li:last-child{border-bottom:1px solid var(--line)}

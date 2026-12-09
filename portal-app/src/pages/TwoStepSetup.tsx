@@ -2,9 +2,24 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../data';
 import type { Session, TwoStepSetup as Setup } from '../data/types';
 import { useAuth } from '../auth/AuthContext';
+import PasskeyAdd, { passkeysSupported } from './PasskeyAdd';
 
-/** Shows the QR code and asks for the first code. Used at sign-in (staff) and on the Security page. */
-export default function TwoStepSetup({ onDone }: { onDone: (s: Session) => void }) {
+/** Choose a passkey (default where the browser supports it) or an authenticator app. */
+export default function TwoStepChoice({ onDone }: { onDone: (s: Session) => void }) {
+  const [how, setHow] = useState<'passkey' | 'app'>(passkeysSupported() ? 'passkey' : 'app');
+  return (
+    <>
+      <div className="tabs" style={{ marginBottom: 16 }} role="tablist" aria-label="How to confirm it’s you">
+        <button type="button" role="tab" aria-selected={how === 'passkey'} className={how === 'passkey' ? 'on' : ''} onClick={() => setHow('passkey')}>Passkey</button>
+        <button type="button" role="tab" aria-selected={how === 'app'} className={how === 'app' ? 'on' : ''} onClick={() => setHow('app')}>Authenticator app</button>
+      </div>
+      {how === 'passkey' ? <PasskeyAdd onDone={onDone} /> : <AppSetup onDone={onDone} />}
+    </>
+  );
+}
+
+/** Shows the QR code and asks for the first code. */
+export function AppSetup({ onDone }: { onDone: (s: Session) => void }) {
   const { verifyTwoStep } = useAuth();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [code, setCode] = useState('');
