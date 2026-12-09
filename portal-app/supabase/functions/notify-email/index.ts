@@ -8,6 +8,15 @@ import { waitingEmail } from '../_shared/emails.ts';
 Deno.serve(handler(async (req) => {
   const secret = Deno.env.get('SYNC_SECRET');
   if (!secret || req.headers.get('x-sync-secret') !== secret) throw new UserError('Not allowed.', 401);
+  // Test: send the two versions of this email to one address, touching nothing in the database.
+  const body = await req.json().catch(() => ({}));
+  if (typeof body.test_to === 'string' && /^[^@\s]+@[^@\s]+$/.test(body.test_to)) {
+    const portalUrl = Deno.env.get('PORTAL_URL') ?? 'https://portal.entruvant.com';
+    const name = typeof body.test_name === 'string' ? body.test_name : 'Test';
+    const one = await sendEmail(body.test_to, waitingEmail({ name, count: 1, portalUrl }));
+    const three = await sendEmail(body.test_to, waitingEmail({ name, count: 3, portalUrl }));
+    return json({ test: true, one, three });
+  }
   const db = admin();
   const now = Date.now();
   const { data: rows, error } = await db.from('notifications').select('id, user_id')
