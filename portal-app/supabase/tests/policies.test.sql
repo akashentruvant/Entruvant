@@ -850,5 +850,40 @@ select t.eq('your replies and dates are in your download', jsonb_array_length(ex
 select t.as_user('margaret', 'aal1');
 select t.eq('without two-step the calendar is empty', t.n('select * from my_calendar()'), 0);
 
+-- Hours (0025): the family sees its plan, never the log; advisers only their families; Ops invoices
+select t.as_user('bob');
+select apply_standard_hours('00000000-0000-0000-0000-00000000f001', 3);
+select t.eq('the standard plan from the client journey', t.n($$select * from team_hour_lines('00000000-0000-0000-0000-00000000f001')$$), 16);
+select t.eq('children''s Discovery is 8 hours per two children', (select allocated::bigint from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Discovery for your children'), 16);
+select t.raises('a plan is applied once', $$select apply_standard_hours('00000000-0000-0000-0000-00000000f001', 0)$$);
+select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'line_id', (select id from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Full Discovery conversation'), 'hours', 3.5, 'worked_on', '2026-12-01'));
+select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'hours', 1, 'billable', false, 'note', 'Travel booking'));
+select t.eq('time is logged against the line', (select (logged * 10)::bigint from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Full Discovery conversation'), 35);
+select t.raises('nobody logs time for someone else (unless Ops)', $$select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'hours', 1, 'user_id', '00000000-0000-0000-0000-0000000000b1'))$$);
+select t.raises('hours are positive and at most a day', $$select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'hours', 30))$$);
+select t.raises('an advisor cannot invoice', $$select mark_invoiced('00000000-0000-0000-0000-00000000f001', current_date, 'INV-1')$$);
+select t.eq('an advisor does not see the billing summary', t.n('select * from hours_summary()'), 0);
+select t.as_user('heath');
+select t.eq('another advisor sees none of this family''s hours', t.n($$select * from team_hour_lines('00000000-0000-0000-0000-00000000f001')$$), 0);
+select t.eq('... nor its log', t.n($$select * from team_time_entries('00000000-0000-0000-0000-00000000f001')$$), 0);
+select t.raises('... nor logs time against it', $$select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'hours', 1))$$);
+select t.raises('... nor changes its plan', $$select apply_standard_hours('00000000-0000-0000-0000-00000000f001', 0)$$);
+select t.raises('tables are closed', 'select * from time_entries');
+select t.as_user('margaret');
+select t.eq('the family sees its plan', t.n('select * from my_hours_plan()'), 16);
+select t.raises('my_hours_plan never carries time logged', 'select logged from my_hours_plan()');
+select t.eq('the family never sees the log', t.n($$select * from team_time_entries('00000000-0000-0000-0000-00000000f001')$$), 0);
+select t.raises('the family cannot log time', $$select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'hours', 1))$$);
+select t.as_user('peter');
+select t.eq('another family sees nothing of it', t.n('select * from my_hours_plan()'), 0);
+select t.as_akash();
+select t.eq('Ops sees billable time not yet invoiced', (select (unbilled * 10)::bigint from hours_summary() where family_id = '00000000-0000-0000-0000-00000000f001'), 35);
+select t.eq('Ops marks it invoiced', (mark_invoiced('00000000-0000-0000-0000-00000000f001', current_date, 'INV-2027-001') * 10)::bigint, 35);
+select t.eq('... and nothing is left to bill', (select unbilled::bigint from hours_summary() where family_id = '00000000-0000-0000-0000-00000000f001'), 0);
+select t.as_user('bob');
+select t.raises('invoiced time cannot be removed', $$select delete_time((select id from team_time_entries('00000000-0000-0000-0000-00000000f001') where invoice_ref is not null))$$);
+select delete_time((select id from team_time_entries('00000000-0000-0000-0000-00000000f001') where note = 'Travel booking'));
+select t.eq('your own uninvoiced entry can be removed', t.n($$select * from team_time_entries('00000000-0000-0000-0000-00000000f001')$$), 1);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED
