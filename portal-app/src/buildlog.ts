@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 112,
+  commits: 113,
   migrations: 40,
   serverFunctions: 9,
   databaseChecks: 716,
@@ -45,7 +45,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Confirmed visits appear in the family calendar. A daily job reminds charities of reports due in three days and families of visits the next day, once each.',
     ],
     proof: '41 new database checks (716 in all); 2 new app checks (77); browser run of the full flow as Margaret, Lawrence and Eastside Night Shelter',
-    commits: [],
+    commits: ['01cd715'],
   },
   {
     date: '2026-12-09', time: '23:30', ref: 'D2 phase 1', area: 'Charities', status: 'built',
