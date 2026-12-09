@@ -1248,6 +1248,22 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
 .tv-pill.tv-submitted{background:var(--navy);color:var(--ivory);border-color:var(--navy)}
 .tv-pill.tv-in_hand{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
 .tv-pill.tv-booked{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg{display:inline-flex;align-self:flex-start;width:max-content;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg button{border:0;background:#fff;padding:8px 14px;font-weight:600;cursor:pointer;color:var(--mute)}
 .seg button.on{background:var(--navy);color:var(--ivory)}
+/* Trusted partners (D5) */
+.sp-areas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.sp-areas button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;color:var(--mute);cursor:pointer}
+.sp-areas button.on{background:var(--navy);border-color:var(--navy);color:var(--ivory)}
+.sp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;align-items:start}
+.sp-card{gap:10px}
+.sp-sub{margin:0 0 4px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.sp-list{margin:0;padding-left:18px}
+.sp-disc{margin:0;padding:10px 14px;background:var(--sand);border-left:3px solid var(--gold);border-radius:4px;font-size:15px}
+.sp-ask{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.sp-ask>label:not(.chk){display:flex;flex-direction:column;gap:6px;font-weight:600}
+.sp-ask label.chk{font-weight:500;align-items:flex-start}
+.sp-ask label.chk input{margin-top:5px}
+.sp-mine{margin-bottom:18px}
+.tv-pill.sp-requested{background:var(--navy);color:var(--ivory);border-color:var(--navy)}
+.tv-pill.sp-introduced{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}

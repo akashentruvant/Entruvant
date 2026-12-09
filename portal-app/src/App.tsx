@@ -45,6 +45,8 @@ import PartnerIntros from './pages/partner/Introductions';
 import CharityOverview from './pages/charity/Overview';
 import FamilyTravel from './pages/family/Travel';
 import TravelRequests from './pages/advisor/Travel';
+import FamilySpecialists from './pages/family/Specialists';
+import SpecialistsConsole from './pages/advisor/Specialists';
 
 export const HOME: Record<Role, string> = { family: '/family', advisor: '/advisor', partner: '/partner', charity: '/charity' };
 
@@ -105,6 +107,7 @@ export default function App() {
         <Route path="documents" element={<Documents />} />
         <Route path="messages" element={<Messages />} />
         <Route path="travel" element={<FamilyTravel />} />
+        <Route path="specialists" element={<FamilySpecialists />} />
       </Route>
       <Route path="/advisor" element={<Guard role="advisor" />}>
         <Route index element={<Today />} />
@@ -124,6 +127,7 @@ export default function App() {
         <Route path="hours" element={<HoursOverview />} />
         <Route path="build-log" element={<BuildLog />} />
         <Route path="travel" element={<TravelRequests />} />
+        <Route path="specialists" element={<SpecialistsConsole />} />
         <Route path="hubspot" element={<HubSpot />} />
         <Route path="hubspot/:dealId" element={<Deal />} />
       </Route>

@@ -34,6 +34,8 @@ export const CHANGELOG: Release[] = [
       { audience: 'team', text: 'A family member sees a folder only when it holds something they may read, so a folder’s name never reaches someone it is not about.' },
       { audience: 'family', text: 'Travel: tell us how you would like to fly, where you are coming from, your room, food and allergies, and any access needs, from set choices. You see when it is being arranged and when it is booked. Only you and our operations team see it.' },
       { audience: 'team', text: 'Travel requests (Operations only): every person’s preferences in one list, new first. Mark each in hand or booked with a note, and the person is told. Advisors do not see travel details. Passport and membership numbers are never collected in the portal.' },
+      { audience: 'family', text: 'Trusted partners: specialists we have met and checked, by area, with what families often ask them for. Ask for an introduction and we make it. If we have a commercial relationship with a firm, you see it before you ask, and nothing about your journey is passed on unless you tick that it may be.' },
+      { audience: 'team', text: 'Trusted partners: introduction requests go to Operations and the family’s advisor, never to the family’s shared task board. Each records the disclosure wording the member saw. Operations keeps the directory and can hide a firm from families.' },
     ],
   },
   {

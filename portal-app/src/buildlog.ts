@@ -24,17 +24,29 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 107,
-  migrations: 34,
+  migrations: 35,
   serverFunctions: 9,
-  databaseChecks: 532,
+  databaseChecks: 560,
   liveChecks: 21,
-  appChecks: 60,
+  appChecks: 63,
   linesOfCode: 17000,
-  screens: 43,
+  screens: 45,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '19:05', ref: 'D5', area: 'Families', status: 'built',
+    title: 'Trusted partners: specialists and introductions',
+    detail: [
+      'Migration 0034: a directory of checked firms by area (technology and cyber security, legal, tax, philanthropy and others), with what each is often asked for and when Entruvant checked them. Operations edits it; a firm can be hidden from families.',
+      'A member asks for an introduction. If Entruvant has a commercial relationship with the firm, the member must confirm they read it, and the database checks the wording they saw matches the current wording, then keeps it with the request.',
+      'Nothing about the journey goes to the firm unless the member ticks that it may. The request is seen by the member, their advisor and Operations, not the rest of the family, so it does not go on the shared task board.',
+      'Notifications say someone asked for an introduction, never which firm. Demonstration firm names are invented.',
+    ],
+    proof: '28 new database checks (560 in all); 3 new app checks (63); browser run as Margaret and Akash',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '18:20', ref: 'B30', area: 'Families', status: 'built',
     title: 'Travel preferences, sent to Operations',

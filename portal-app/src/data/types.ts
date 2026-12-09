@@ -179,6 +179,45 @@ export interface TravelRequest {
   userEmail?: string;
 }
 
+export type SpecialistArea = 'technology' | 'legal' | 'tax' | 'philanthropy' | 'investment' | 'family_office' | 'governance' | 'wellbeing' | 'education' | 'property' | 'other';
+
+/** A firm Entruvant has met and checked (D5, "Trusted partners"). */
+export interface Specialist {
+  id: string;
+  name: string;
+  area: SpecialistArea;
+  summary: string;
+  askedFor: string[];
+  location: string;
+  website: string;
+  /** Entruvant's commercial relationship with the firm, shown to the family before they ask. Empty when none. */
+  commercial: string;
+  checkedOn?: string;
+  active: boolean;
+}
+
+export type SpecialistRequestStatus = 'requested' | 'introduced' | 'declined' | 'closed';
+
+export interface SpecialistRequest {
+  id: string;
+  specialistId: string;
+  specialistName: string;
+  area: SpecialistArea;
+  familyId: string;
+  familyName: string;
+  userId: string;
+  userName: string;
+  need: string;
+  /** The member agreed Entruvant may tell the firm where the family is in its journey. */
+  shareJourney: boolean;
+  /** The disclosure wording the member saw when they asked. */
+  commercialSeen: string;
+  status: SpecialistRequestStatus;
+  opsNote: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Message {
   id: string;
   familyId: string;

@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
-import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
@@ -97,6 +97,9 @@ const toIntro = (r: Row): Introduction => ({
   note: r.note, cohortId: r.cohort_id ?? undefined, status: r.status, createdAt: r.created_at,
 });
 const toTravel = (r: Row): TravelRequest => ({ id: r.id, familyId: r.family_id, userId: r.user_id, trip: r.trip, details: r.details, status: r.status, opsNote: r.ops_note ?? '', createdAt: r.created_at, updatedAt: r.updated_at });
+const toSpecialist = (r: Row): Specialist => ({ id: r.id, name: r.name, area: r.area, summary: r.summary ?? '', askedFor: r.asked_for ?? [], location: r.location ?? '', website: r.website ?? '', commercial: r.commercial ?? '', checkedOn: r.checked_on ?? undefined, active: r.active });
+const toSpecialistRequest = (r: Row): SpecialistRequest => ({ id: r.id, specialistId: r.specialist_id, specialistName: r.specialist_name, area: r.area, familyId: r.family_id, familyName: r.family_name,
+  userId: r.user_id, userName: r.user_name, need: r.need, shareJourney: r.share_journey, commercialSeen: r.commercial_seen ?? '', status: r.status, opsNote: r.ops_note ?? '', createdAt: r.created_at, updatedAt: r.updated_at });
 const toFolder = (r: Row): DocFolder => ({ id: r.id, familyId: r.family_id, parentId: r.parent_id ?? undefined, name: r.name, ord: r.ord ?? 0 });
 const toInvitation = (r: Row): Invitation => ({
   code: r.code, userId: r.user_id, createdAt: r.created_at, acceptedAt: r.accepted_at ?? undefined,
@@ -458,6 +461,27 @@ export class SupabaseBackend implements PortalApi {
 
   async setTravelStatus(id: string, status: TravelStatus, note: string) {
     check(await this.sb.rpc('set_travel_status', { req: id, status_: status, note_: note }));
+  }
+
+  async specialists(): Promise<Specialist[]> {
+    return (check(await this.sb.rpc('specialist_directory')) as Row[]).map(toSpecialist);
+  }
+
+  async saveSpecialist(x: Omit<Specialist, 'id'> & { id?: string }): Promise<string> {
+    return check(await this.sb.rpc('save_specialist', { sid: x.id ?? null, name_: x.name, area_: x.area, summary_: x.summary, asked_for_: x.askedFor, location_: x.location,
+      website_: x.website, commercial_: x.commercial, checked_on_: x.checkedOn || null, active_: x.active })) as string;
+  }
+
+  async requestSpecialist(specialistId: string, need: string, shareJourney: boolean, commercialSeen: string): Promise<string> {
+    return check(await this.sb.rpc('request_specialist', { sid: specialistId, need_: need, share_journey_: shareJourney, commercial_seen_: commercialSeen })) as string;
+  }
+
+  async specialistRequests(): Promise<SpecialistRequest[]> {
+    return (check(await this.sb.rpc('specialist_requests_list')) as Row[]).map(toSpecialistRequest);
+  }
+
+  async setSpecialistRequest(id: string, status: SpecialistRequestStatus, note: string) {
+    check(await this.sb.rpc('set_specialist_request', { req: id, status_: status, note_: note }));
   }
 
   async documentFolders(familyId: string): Promise<DocFolder[]> {

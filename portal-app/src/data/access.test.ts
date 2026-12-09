@@ -603,3 +603,44 @@ describe('travel preferences', () => {
     await expect(api.submitTravel(r, 'Cornerstone', { ...trip })).rejects.toThrow();
   });
 });
+
+describe('trusted partners (specialists)', () => {
+  it('a member asks for an introduction; Ops and her advisor see it, her family does not', async () => {
+    await as('margaret@lau.family');
+    const firms = await api.specialists();
+    expect(firms.length).toBeGreaterThan(0);
+    const plain = firms.find((f) => !f.commercial)!;
+    await api.requestSpecialist(plain.id, 'A review of our home network', false, '');
+    await expect(api.requestSpecialist(plain.id, 'Again', false, '')).rejects.toThrow();
+    expect((await api.specialistRequests()).length).toBe(1);
+    await as('david@lau.family');
+    expect(await api.specialistRequests()).toEqual([]);
+    await as('bob@entruvant.com');
+    expect((await api.specialistRequests()).map((r) => r.userName)).toEqual(['Margaret Lau']);
+    await expect(api.setSpecialistRequest((await api.specialistRequests())[0].id, 'introduced', '')).rejects.toThrow();
+    await as('akash@entruvant.com');
+    const [r] = await api.specialistRequests();
+    expect(r.shareJourney).toBe(false);
+    await api.setSpecialistRequest(r.id, 'introduced', 'Email sent');
+    await as('margaret@lau.family');
+    expect((await api.specialistRequests())[0]).toMatchObject({ status: 'introduced', opsNote: 'Email sent' });
+  });
+  it('a firm with a commercial relationship needs the disclosure read, word for word', async () => {
+    await as('margaret@lau.family');
+    const paid = (await api.specialists()).find((f) => f.commercial)!;
+    await expect(api.requestSpecialist(paid.id, 'Wills', true, '')).rejects.toThrow();
+    await api.requestSpecialist(paid.id, 'Wills', true, paid.commercial);
+    expect((await api.specialistRequests())[0].commercialSeen).toBe(paid.commercial);
+  });
+  it('only Operations edits the list; hidden firms are not shown to families', async () => {
+    await as('bob@entruvant.com');
+    await expect(api.saveSpecialist({ name: 'X', area: 'tax', summary: '', askedFor: [], location: '', website: '', commercial: '', active: true })).rejects.toThrow();
+    await as('akash@entruvant.com');
+    await api.saveSpecialist({ name: 'Quiet Firm', area: 'tax', summary: '', askedFor: [], location: '', website: '', commercial: '', active: false });
+    expect((await api.specialists()).some((f) => f.name === 'Quiet Firm')).toBe(true);
+    await as('margaret@lau.family');
+    expect((await api.specialists()).some((f) => f.name === 'Quiet Firm')).toBe(false);
+    await as('cef@partners.entruvant.com');
+    expect(await api.specialists()).toEqual([]);
+  });
+});

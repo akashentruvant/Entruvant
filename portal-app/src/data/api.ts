@@ -1,4 +1,4 @@
-import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditEvent,
   CohortSummary,
@@ -116,6 +116,16 @@ export interface PortalApi {
   travelRequests(): Promise<TravelRequest[]>;
   /** Ops only: move a request on; the person is told when it is being arranged and when booked. */
   setTravelStatus(id: string, status: TravelStatus, note: string): Promise<void>;
+  /** Specialists (D5): active firms for families; every firm for staff. */
+  specialists(): Promise<Specialist[]>;
+  /** Operations only. */
+  saveSpecialist(s: Omit<Specialist, 'id'> & { id?: string }): Promise<string>;
+  /** A family member asks for an introduction. commercialSeen must repeat the firm's disclosure word for word. */
+  requestSpecialist(specialistId: string, need: string, shareJourney: boolean, commercialSeen: string): Promise<string>;
+  /** The member's own requests; a family's advisor sees its families'; Operations sees all. */
+  specialistRequests(): Promise<SpecialistRequest[]>;
+  /** Operations only. Introduced or declined tells the member. */
+  setSpecialistRequest(id: string, status: SpecialistRequestStatus, note: string): Promise<void>;
   /** Earlier versions of a document, newest first, for anyone who may read it. */
   documentHistory(docId: string): Promise<DocVersion[]>;
   /** privateTo undefined = family thread; a member's id = that member's private thread with the advisor. */

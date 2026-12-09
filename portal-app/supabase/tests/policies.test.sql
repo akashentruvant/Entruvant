@@ -1105,6 +1105,57 @@ select t.eq('without two-step, nothing', t.n('select * from my_travel()'), 0);
 select t.as_user('peter');
 select t.raises('another family cannot set a status', $$select set_travel_status((select id from t.trip), 'closed', '')$$);
 
+-- Specialists (0034): directory, introductions to Ops, commercial disclosure, the family's say
+reset role;
+create table t.spec (id uuid, kind text);
+grant select, insert on t.spec to authenticated;
+set role authenticated;
+select t.raises('the directory is closed to direct reads', 'select * from specialists');
+select t.raises('requests are closed to direct reads', 'select * from specialist_requests');
+select t.as_user('bob');
+select t.raises('only Operations edits the list', $$select save_specialist(null, 'Fieldstone Cyber', 'technology', '', '{}', '', '', '', null, true)$$);
+select t.as_akash();
+insert into t.spec select save_specialist(null, 'Fieldstone Cyber', 'technology', 'Home and family-office cyber security', '{"Device audit","Staff training"}', 'Toronto', 'https://example.com', '', '2026-11-20', true), 'plain';
+insert into t.spec select save_specialist(null, 'Harrow & Vane', 'legal', 'Trusts and estates', '{}', 'London', '', 'Entruvant receives a referral fee from this firm.', '2026-11-02', true), 'paid';
+insert into t.spec select save_specialist(null, 'Old Firm', 'tax', '', '{}', '', '', '', null, false), 'off';
+select t.raises('a website must be https', $$select save_specialist(null, 'X', 'tax', '', '{}', '', 'http://x.com', '', null, true)$$);
+select t.raises('an unknown area is refused', $$select save_specialist(null, 'X', 'astrology', '', '{}', '', '', '', null, true)$$);
+select t.eq('staff see every firm, switched off included', t.n('select * from specialist_directory()'), 3);
+select t.as_user('margaret');
+select t.eq('a member sees the active firms only', t.n('select * from specialist_directory()'), 2);
+insert into t.spec select request_specialist((select id from t.spec where kind = 'plain'), 'A review of our home network', false, ''), 'req';
+select t.eq('she asks for an introduction', t.n('select * from specialist_requests_list()'), 1);
+select t.eq('... not shared with the firm unless she says so', t.n('select * from specialist_requests_list() where not share_journey'), 1);
+select t.raises('asking twice while open is refused', $$select request_specialist((select id from t.spec where kind = 'plain'), 'Again', false, '')$$);
+select t.raises('a firm with a commercial link needs the disclosure read', $$select request_specialist((select id from t.spec where kind = 'paid'), 'A will review', true, '')$$);
+select t.raises('... the exact wording', $$select request_specialist((select id from t.spec where kind = 'paid'), 'A will review', true, 'Something else')$$);
+insert into t.spec select request_specialist((select id from t.spec where kind = 'paid'), 'A will review', true, 'Entruvant receives a referral fee from this firm.'), 'req2';
+select t.eq('... and once read, the request records what she saw', t.n($$select * from specialist_requests_list() where commercial_seen like 'Entruvant receives%'$$), 1);
+select t.raises('a switched-off firm cannot be asked for', $$select request_specialist((select id from t.spec where kind = 'off'), 'Tax', false, '')$$);
+select t.raises('members cannot make the introduction themselves', $$select set_specialist_request((select id from t.spec where kind = 'req'), 'introduced', '')$$);
+select t.as_user('david');
+select t.eq('her brother does not see her requests', t.n('select * from specialist_requests_list()'), 0);
+select t.as_user('bob');
+select t.eq('the family''s advisor sees them', t.n('select * from specialist_requests_list()'), 2);
+select t.eq('... and was told, without the firm''s name', t.n($$select * from notifications where title = 'Margaret Lau asked for an introduction'$$), 2);
+select t.raises('... but does not make the introduction', $$select set_specialist_request((select id from t.spec where kind = 'req'), 'introduced', '')$$);
+select t.as_user('heath');
+select t.eq('another advisor sees none', t.n('select * from specialist_requests_list()'), 0);
+select t.as_akash();
+select t.eq('Ops sees every request', t.n('select * from specialist_requests_list()'), 2);
+select t.eq('... and was told', t.n($$select * from notifications where title = 'Margaret Lau asked for an introduction'$$), 2);
+select set_specialist_request((select id from t.spec where kind = 'req'), 'introduced', 'Email sent to you both');
+select t.as_user('margaret');
+select t.eq('she is told the introduction is made', t.n($$select * from notifications where title = 'Your introduction has been made'$$), 1);
+select t.eq('... and sees the note', t.n($$select * from specialist_requests_list() where status = 'introduced' and ops_note = 'Email sent to you both'$$), 1);
+select t.as_user('margaret', 'aal1');
+select t.eq('without two-step, no directory', t.n('select * from specialist_directory()'), 0);
+select t.as_user('peter');
+select t.eq('another family sees none of her requests', t.n('select * from specialist_requests_list()'), 0);
+select t.as_user('cef');
+select t.eq('a partner does not see the directory', t.n('select * from specialist_directory()'), 0);
+select t.raises('... nor asks for introductions', $$select request_specialist((select id from t.spec where kind = 'plain'), 'x', false, '')$$);
+
 reset role;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',

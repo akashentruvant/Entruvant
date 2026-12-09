@@ -4,7 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -70,6 +70,8 @@ export interface DB {
   docs: Doc[];
   folders?: DocFolder[];
   travel?: TravelRequest[];
+  specialists?: Specialist[];
+  specialistRequests?: Omit<SpecialistRequest, 'specialistName' | 'area' | 'familyName' | 'userName'>[];
   docVersions?: DocVersion[];
   messages: Message[];
   tasks: StoredTask[];
@@ -542,6 +544,75 @@ export class MockBackend implements PortalApi {
     Object.assign(r, { status, opsNote: note, updatedAt: nowIso() });
     if (status === 'in_hand' || status === 'booked')
       this.notify(r.userId, u.id, 'request', `${status === 'booked' ? 'Your travel is booked: ' : 'We are arranging your travel: '}${r.trip}`, r.familyId, '/family/travel', '/advisor/travel');
+    this.persist();
+  }
+
+  /** The demonstration directory. Firm names are invented. */
+  private specialistList(): Specialist[] {
+    return (this.db.specialists ??= DEMO_SPECIALISTS.map((x) => ({ ...x })));
+  }
+
+  private isOps(u: User) { return u.role === 'advisor' && u.teamRole === 'ops' && u.status === 'active'; }
+
+  async specialists(): Promise<Specialist[]> {
+    const u = this.me();
+    if (u.role !== 'family' && u.role !== 'advisor') return [];
+    return clone(this.specialistList().filter((x) => x.active || u.role === 'advisor').sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name)));
+  }
+
+  async saveSpecialist(x: Omit<Specialist, 'id'> & { id?: string }): Promise<string> {
+    const u = this.me();
+    if (!this.isOps(u)) throw new AccessDenied('Only Operations edits the specialist list.');
+    if (!x.name.trim()) throw new Error('Give the firm a name.');
+    if (x.website && !/^https:\/\/\S+$/.test(x.website)) throw new Error('The website must start with https://');
+    const list = this.specialistList();
+    const row: Specialist = { ...x, id: x.id ?? id(), name: x.name.trim(), askedFor: x.askedFor.filter(Boolean).slice(0, 8) };
+    const i = list.findIndex((s) => s.id === x.id);
+    if (x.id && i < 0) throw new Error('No such specialist.');
+    if (i >= 0) list[i] = row; else list.push(row);
+    this.persist();
+    return row.id;
+  }
+
+  async requestSpecialist(specialistId: string, need: string, shareJourney: boolean, commercialSeen: string): Promise<string> {
+    const u = this.me();
+    if (u.role !== 'family' || u.status !== 'active' || !u.familyId) throw new AccessDenied('Only family members ask for introductions.');
+    const sp = this.specialistList().find((x) => x.id === specialistId && x.active);
+    if (!sp) throw new Error('This specialist is not available.');
+    if (sp.commercial && commercialSeen !== sp.commercial) throw new Error('Please read how Entruvant works with this firm first.');
+    if (!need.trim()) throw new Error('Say briefly what you need.');
+    const all = (this.db.specialistRequests ??= []);
+    if (all.some((r) => r.specialistId === specialistId && r.userId === u.id && r.status === 'requested')) throw new Error('You have already asked for this introduction. We will be in touch.');
+    const r = { id: id(), specialistId, familyId: u.familyId, userId: u.id, need: need.trim(), shareJourney, commercialSeen: sp.commercial, status: 'requested' as const, opsNote: '', createdAt: nowIso(), updatedAt: nowIso() };
+    all.push(r);
+    const ops = this.db.users.filter((x) => this.isOps(x));
+    for (const s of ops) this.notify(s.id, u.id, 'request', `${u.name} asked for an introduction`, u.familyId, '/family/specialists', '/advisor/specialists');
+    const adv = this.getFamily(u.familyId).advisorId;
+    if (!ops.some((o) => o.id === adv)) this.notify(adv, u.id, 'request', `${u.name} asked for an introduction`, u.familyId, '/family/specialists', '/advisor/specialists');
+    this.persist();
+    return r.id;
+  }
+
+  async specialistRequests(): Promise<SpecialistRequest[]> {
+    const u = this.me();
+    const list = this.specialistList();
+    return clone((this.db.specialistRequests ?? [])
+      .filter((r) => (u.role === 'family' && r.userId === u.id) || (u.role === 'advisor' && (this.isOps(u) || this.getFamily(r.familyId).advisorId === u.id)))
+      .map((r) => {
+        const sp = list.find((x) => x.id === r.specialistId);
+        return { ...r, specialistName: sp?.name ?? '', area: sp?.area ?? 'other', familyName: this.getFamily(r.familyId).name, userName: this.db.users.find((x) => x.id === r.userId)?.name ?? '' };
+      })
+      .sort((a, b) => Number(b.status === 'requested') - Number(a.status === 'requested') || b.updatedAt.localeCompare(a.updatedAt)));
+  }
+
+  async setSpecialistRequest(reqId: string, status: SpecialistRequestStatus, note: string) {
+    const u = this.me();
+    if (!this.isOps(u)) throw new AccessDenied('Only Operations makes introductions.');
+    const r = (this.db.specialistRequests ?? []).find((x) => x.id === reqId);
+    if (!r) throw new Error('No such request.');
+    Object.assign(r, { status, opsNote: note, updatedAt: nowIso() });
+    if (status === 'introduced' || status === 'declined')
+      this.notify(r.userId, u.id, 'request', status === 'introduced' ? 'Your introduction has been made' : 'An update on your introduction', r.familyId, '/family/specialists', '/advisor/specialists');
     this.persist();
   }
 
@@ -2356,3 +2427,12 @@ export class MockBackend implements PortalApi {
     return clone(i);
   }
 }
+
+/** Demonstration only: invented firms, to show the shape of the directory. */
+const DEMO_SPECIALISTS: Specialist[] = [
+  { id: 'sp1', name: 'Fieldstone Cyber', area: 'technology', summary: 'Cyber security for families and family offices: homes, devices, staff and travel.', askedFor: ['A review of home networks and devices', 'Training for household staff', 'Help after a suspected breach'], location: 'Toronto and remote', website: '', commercial: '', checkedOn: '2026-11-18', active: true },
+  { id: 'sp2', name: 'Harrow & Vane', area: 'legal', summary: 'Trusts, estates and family governance documents, across common-law countries.', askedFor: ['A will and trust review', 'A family constitution put into legal form', 'Succession for a family business'], location: 'London and Toronto', website: '', commercial: 'Entruvant receives a referral fee from Harrow & Vane when an introduction becomes an engagement. It does not change what you pay them.', checkedOn: '2026-11-04', active: true },
+  { id: 'sp3', name: 'Larchmont Tax Partners', area: 'tax', summary: 'Cross-border personal and family tax, including gifts and charitable giving.', askedFor: ['Tax on gifts between generations', 'Charitable giving across borders'], location: 'Vancouver', website: '', commercial: '', checkedOn: '2026-10-22', active: true },
+  { id: 'sp4', name: 'Kindred Giving Advisors', area: 'philanthropy', summary: 'Setting up and running family foundations and donor-advised funds.', askedFor: ['Choosing between a foundation and a donor-advised fund', 'Grant-making processes'], location: 'New York', website: '', commercial: '', checkedOn: '2026-11-25', active: true },
+  { id: 'sp5', name: 'Wellspring Family Counsel', area: 'wellbeing', summary: 'Family therapists who work alongside wealth and succession conversations.', askedFor: ['Facilitating a hard family conversation', 'Support for the next generation'], location: 'Remote', website: '', commercial: '', checkedOn: '2026-09-30', active: true },
+];
