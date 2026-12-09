@@ -849,3 +849,5 @@ a.fh-row:hover b{color:var(--goldtx)}
 .dk-sliders input{flex-basis:100%}
 .dk-pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media (max-width:760px){.dk-intro,.dk-sliders{grid-template-columns:1fr}.dk-areas a{grid-template-columns:32px 1fr;padding:14px 16px}.dk-meta{grid-column:2;align-items:flex-start;flex-direction:row;gap:10px}}
+.dk-meta .pill{text-transform:none}
+.qrow label.chk{flex-direction:row;align-items:center;gap:10px;white-space:nowrap}.qrow label.chk select{width:auto}
