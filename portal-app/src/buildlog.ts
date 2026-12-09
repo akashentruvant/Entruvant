@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 106,
+  commits: 107,
   migrations: 34,
   serverFunctions: 9,
   databaseChecks: 532,
@@ -45,7 +45,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'The Cornerstone travel task links straight to the form.',
     ],
     proof: '15 new database checks (532 in all); 3 new app checks (60); browser run as Margaret and Akash',
-    commits: [],
+    commits: ['6a5b0d3'],
   },
   {
     date: '2026-12-09', time: '17:10', ref: 'B4 B21', area: 'Families', status: 'built',
