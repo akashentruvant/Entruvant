@@ -13,7 +13,7 @@ import DeskNav from './DeskNav';
 import { openNewTask } from './team';
 import type { Role } from '../data/types';
 
-const NAV: Record<Role, [string, string][]> = {
+export const NAV: Record<Role, [string, string][]> = {
   family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
   advisor: [['/advisor', 'Today'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
   partner: [['/partner', 'Overview'], ['/partner/plan', 'Joint plan'], ['/partner/introductions', 'Introductions'], ['/partner/documents', 'Documents'], ['/partner/agreement', 'Agreement']],
@@ -23,14 +23,14 @@ const NAV: Record<Role, [string, string][]> = {
 const ROLE_LABEL: Record<Role, string> = { family: 'Family portal', advisor: 'Advisor console', partner: 'Partner portal', charity: 'Charity portal' };
 
 /** On phones, these sit in the bottom bar; everything else is under More. */
-const PRIMARY: Record<Role, string[]> = {
+export const PRIMARY: Record<Role, string[]> = {
   family: ['/family', '/family/tasks', '/family/giving', '/family/messages'],
   advisor: ['/advisor', '/advisor/families', '/advisor/tasks', '/advisor/inbox'],
-  partner: ['/partner', '/partner/plan', '/partner/introductions', '/partner/documents', '/partner/agreement'],
-  charity: ['/charity', '/charity/visits', '/charity/reports', '/charity/updates', '/charity/rota', '/charity/documents', '/charity/messages', '/charity/profile'],
+  partner: ['/partner', '/partner/plan', '/partner/introductions', '/partner/documents'],
+  charity: ['/charity', '/charity/visits', '/charity/documents', '/charity/messages'],
 };
 
-const ICON: Record<string, string> = {
+export const ICON: Record<string, string> = {
   Home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   Today: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
   Overview: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
@@ -56,6 +56,9 @@ const ICON: Record<string, string> = {
   Calendar: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2',
   Documents: 'M6 3h9l5 5v13H6zM14 3v6h6',
   Roadmap: 'M4 6h10M4 12h16M4 18h7M17 4v4M20 10v4M14 16v4',
+  'In person': 'M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V5a1.5 1.5 0 0 1 3 0v5M13 10V6a1.5 1.5 0 0 1 3 0v6c0 4-2.5 8-6.5 8S4 17 4 14v-3a1.5 1.5 0 0 1 3 0',
+  'Due diligence': 'M6 3h9l5 5v13H6zM14 3v6h6M9 15l2 2 4-4',
+  'Joint plan': 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
   'What’s new': 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',
 };
 

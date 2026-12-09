@@ -28,13 +28,23 @@ export const BUILD_TOTALS = {
   serverFunctions: 10,
   databaseChecks: 722,
   liveChecks: 21,
-  appChecks: 78,
+  appChecks: 79,
   linesOfCode: 17000,
   screens: 55,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '20:50', ref: 'Phone menu', area: 'Design', status: 'built',
+    title: 'Phone bottom bar: four places and More, for every portal',
+    detail: [
+      'Reported from a phone: the charity bottom bar showed all eight pages, with labels wrapping and a placeholder icon on most. It now shows Overview, In person, Due diligence and Messages; the rest sit under More. Partners drop from five to four.',
+      'New icons for In person, Due diligence and Joint plan.',
+    ],
+    proof: '1 new app check (79): every role has at most four places in the bar, each with its own icon; phone screenshots as Eastside Night Shelter and CEF',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '01:00', ref: 'Changelog email', area: 'Email', status: 'built',
     title: 'A daily What’s new email to the team',
