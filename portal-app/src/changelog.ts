@@ -24,7 +24,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'A document centre, with folders and PDFs you can read in the page',
     changes: [
       { audience: 'family', text: 'Documents now has folders down the side, a search across everything, and a list of what is coming next on your journey.' },
