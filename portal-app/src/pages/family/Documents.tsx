@@ -1,133 +1,114 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
-import type { Doc } from '../../data/types';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import type { Doc, Stage } from '../../data/types';
+import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { FileView, readFile } from '../../ui/files';
+import { readFile } from '../../ui/files';
+import { DocList, DocReader, FolderNav, comingNext, filterDocs, type Place } from '../../ui/docs/centre';
 
+/**
+ * The family's document centre: folders the advisor files into, the family's own uploads, what is
+ * coming next on their journey, and a search across all of it. Opening a document is recorded.
+ */
 export default function Documents() {
   const me = useUser();
+  const [params, setParams] = useSearchParams();
   const { data, error, reload } = useLoad(async () => {
-    const fid = (await api.myFamily()).id;
-    const [docs, members] = await Promise.all([api.documents(fid), api.familyMembers(fid).catch(() => [])]);
-    return { docs, members };
+    const fam = await api.myFamily();
+    const folders = await api.documentFolders(fam.id); // first: files the demo's seeded documents
+    const [docs, members] = await Promise.all([api.documents(fam.id), api.familyMembers(fam.id).catch(() => [])]);
+    return { fam, folders, docs, members };
   }, []);
-  const [asking, setAsking] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const place = (params.get('f') ?? 'all') as Place;
+  const openId = params.get('d');
+  const go = (next: { f?: Place; d?: string | null }) => {
+    const p = new URLSearchParams(params);
+    if (next.f !== undefined) { p.set('f', next.f); p.delete('d'); }
+    if (next.d !== undefined) { if (next.d) p.set('d', next.d); else p.delete('d'); }
+    setParams(p);
+  };
+
+  if (!data) return <Loading error={error} />;
+  const { fam, folders, docs, members } = data;
+  const nameOf = (uid?: string) => members.find((m) => m.id === uid)?.name.split(' ')[0] ?? 'A family member';
+  const open = openId ? docs.find((d) => d.id === openId) : undefined;
+
+  return (
+    <>
+      <PageHead label="Documents" title="Your family’s documents">Everything your advisor has prepared for you, and what you have sent them. Opening a document is recorded in your family’s access log.</PageHead>
+      <div className="dc">
+        <FolderNav folders={folders} docs={docs} place={place} onPlace={(f) => go({ f })} q={q} onQ={setQ}
+          extra={[
+            { id: 'uploads', label: 'Sent to your advisor', count: docs.filter((d) => d.status === 'submitted').length },
+            { id: 'next', label: 'Coming next', count: comingNext(fam.stage as Stage, docs).length },
+          ]}
+          action={<button className="btn ghost dc-send" onClick={() => go({ f: 'send' })}>Send a document</button>} />
+        <section className="dc-main" aria-live="polite">
+          {open ? (
+            <DocReader key={open.id} doc={open} me={me.id} nameOf={nameOf} onBack={() => go({ d: null })} onChanged={reload} />
+          ) : place === 'send' ? (
+            <Upload onDone={() => { reload(); go({ f: 'uploads' }); }} />
+          ) : place === 'next' ? (
+            <ComingNext stage={fam.stage as Stage} docs={docs} />
+          ) : (
+            <DocList docs={filterDocs(docs, folders, place, q)} folders={folders} place={place} q={q} me={me.id} nameOf={nameOf} onOpen={(d) => go({ d: d.id })} />
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function ComingNext({ stage, docs }: { stage: Stage; docs: Doc[] }) {
+  const next = comingNext(stage, docs);
+  return (
+    <>
+      <h2 className="dc-h">Coming next</h2>
+      <p className="muted">What your advisor will prepare for you as your journey goes on. Each appears here, in its folder, when it is ready.</p>
+      <ul className="dc-list">
+        {next.map((n) => (
+          <li key={n.kind}><div className="dc-row dc-soon"><span className="dc-icon" aria-hidden="true">·</span><span className="dc-what"><b>{n.title}</b><span className="muted small">{n.when}</span></span></div></li>
+        ))}
+      </ul>
+      {next.length === 0 && <p className="muted">Everything planned so far is already here.</p>}
+    </>
+  );
+}
+
+function Upload({ onDone }: { onDone: () => void }) {
   const [title, setTitle] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [share, setShare] = useState(false);
   const [err, setErr] = useState('');
-  const [ok, setOk] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { document.querySelector<HTMLInputElement>('.dc-upload input[type=file]')?.focus(); }, []);
 
   async function upload(e: FormEvent) {
     e.preventDefault();
     setErr('');
-    setOk('');
     if (!file) return setErr('Choose a file.');
+    setBusy(true);
     try {
       await api.uploadDocument(title || file.name, await readFile(file), share);
-      setOk(share ? 'Uploaded. Your family and advisor can see it.' : 'Uploaded. Only you and your advisor can see it.');
-      setTitle('');
-      setFile(null);
-      (e.target as HTMLFormElement).reset();
-      reload();
-    } catch (x) {
-      setErr((x as Error).message);
-    }
-  }
-
-  async function toggle(d: Doc) {
-    if (open === d.id) return setOpen(null);
-    setOpen(d.id);
-    await api.recordDocumentView(d.id);
-  }
-
-  async function setShared(d: Doc, share: boolean) {
-    setBusy(true);
-    setErr('');
-    try {
-      await api.shareMyDocument(d.id, share);
-      setAsking(null);
-      reload();
+      onDone();
     } catch (x) {
       setErr((x as Error).message);
     } finally {
       setBusy(false);
     }
   }
-
-  if (!data) return <Loading error={error} />;
-  const nameOf = (uid?: string) => data.members.find((m) => m.id === uid)?.name.split(' ')[0] ?? 'A family member';
-  const personal = (d: Doc) => {
-    if (!d.forUserId) return '';
-    if (d.forUserId !== me.id) return ` · ${nameOf(d.forUserId)} shared this with the family`;
-    return d.sharedWithFamily ? ' · written for you; you shared it with your family' : ' · written for you; only you and your advisor see it';
-  };
-  const fromAdvisor = data.docs.filter((d) => d.status === 'published');
-  const uploads = data.docs.filter((d) => d.status === 'submitted');
-  const row = (d: Doc) => (
-    <section key={d.id} className="card">
-      <div className="between">
-        <div>
-          <p className="lbl">{d.kind === 'submission' ? (d.authorId === me.id ? 'Your upload' : 'Family upload') : d.kind}</p>
-          <h3>{d.title}</h3>
-          <small className="muted">
-            {d.status === 'published' ? `Published ${fmtDate(d.publishedAt)}${personal(d)}` : `Uploaded ${fmtDate(d.createdAt)} · ${d.audience === 'family' ? 'shared with family' : 'only you and your advisor'}`}
-          </small>
-        </div>
-        <div style={{ display: 'flex', gap: 8, flex: 'none', flexWrap: 'wrap' }}>
-          {d.forUserId === me.id && d.status === 'published' && asking !== d.id && (
-            <button className="btn ghost" onClick={() => setAsking(d.id)}>{d.sharedWithFamily ? 'Stop sharing' : 'Share with my family'}</button>
-          )}
-          <button className="btn ghost" onClick={() => toggle(d)}>{open === d.id ? 'Close' : 'Open'}</button>
-        </div>
-      </div>
-      {asking === d.id && (
-        <div className="confirm-share">
-          <p>{d.sharedWithFamily
-            ? 'Your family will no longer see this document. Your advisor still will.'
-            : 'Everyone in your family on the portal will be able to read this document. They will be told you shared it. You can stop sharing at any time.'}</p>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn" disabled={busy} onClick={() => setShared(d, !d.sharedWithFamily)}>{d.sharedWithFamily ? 'Stop sharing' : 'Share with my family'}</button>
-            <button className="btn ghost" disabled={busy} onClick={() => setAsking(null)}>Cancel</button>
-          </div>
-        </div>
-      )}
-      {open === d.id && (
-        <>
-          {d.body && <div className="doc">{d.body}</div>}
-          {d.file && <FileView file={d.file} />}
-        </>
-      )}
-    </section>
-  );
-
   return (
-    <>
-      <PageHead label="Documents" title="Your family’s documents">From your advisor, and anything you send them. Opening a document is recorded.</PageHead>
-      <div className="grid2">
-        <div className="stack">
-          <p className="lbl">From your advisor</p>
-          {fromAdvisor.length === 0 && <p className="muted">Nothing published yet.</p>}
-          {fromAdvisor.map(row)}
-          <p className="lbl" style={{ marginTop: 8 }}>Uploads</p>
-          {uploads.length === 0 && <p className="muted">Nothing uploaded yet.</p>}
-          {uploads.map(row)}
-        </div>
-        <form className="card" onSubmit={upload}>
-          <p className="lbl">Send a document to your advisor</p>
-          <label>File<input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-          <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={file?.name ?? 'e.g. Shareholder agreement'} /></label>
-          <label className="chk"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Also share with my family</label>
-          <p className="err" role="alert">{err}</p>
-          {ok && <p className="ok">{ok}</p>}
-          <button className="btn">Upload</button>
-          <p className="muted small">Up to 2 MB in this preview.</p>
-        </form>
-      </div>
-    </>
+    <form className="dc-upload" onSubmit={upload}>
+      <h2 className="dc-h">Send a document to your advisor</h2>
+      <label>File<input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
+      <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={file?.name ?? 'e.g. Shareholder agreement'} /></label>
+      <label className="chk"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Also share with my family</label>
+      <p className="muted small">{share ? 'Your family and your advisor will see it.' : 'Only you and your advisor will see it.'} Your advisor files it.</p>
+      <p className="err" role="alert">{err}</p>
+      <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send'}</button>
+    </form>
   );
 }

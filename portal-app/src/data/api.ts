@@ -4,6 +4,8 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   CohortSummary,
   Course,
   Doc,
+  DocFolder,
+  DocVersion,
   Family,
   FileRef,
   Introduction,
@@ -101,6 +103,10 @@ export interface PortalApi {
   recordDocumentView(docId: string): Promise<void>;
   /** The person a published document is for shares it with their family, or takes it back. */
   shareMyDocument(docId: string, share: boolean): Promise<void>;
+  /** The family's folders as the caller may see them: all for the advisor; for a member, only folders holding something they may read. */
+  documentFolders(familyId: string): Promise<DocFolder[]>;
+  /** Earlier versions of a document, newest first, for anyone who may read it. */
+  documentHistory(docId: string): Promise<DocVersion[]>;
   /** privateTo undefined = family thread; a member's id = that member's private thread with the advisor. */
   messages(familyId: string, privateTo?: string): Promise<Message[]>;
   sendMessage(familyId: string, body: string, privateTo?: string): Promise<Message>;
@@ -219,6 +225,12 @@ export interface PortalApi {
   invitations(familyId: string): Promise<(Invitation & { user: User })[]>;
   saveDocument(doc: Partial<Doc> & { familyId: string; title: string; body: string; kind: Doc['kind'] }): Promise<Doc>;
   publishDocument(docId: string): Promise<Doc>;
+  /** Advisor: create or rename a folder (one level of subfolders). */
+  saveFolder(f: { id?: string; familyId: string; parentId?: string; name: string }): Promise<DocFolder>;
+  /** Advisor: remove an empty folder. */
+  deleteFolder(folderId: string): Promise<void>;
+  /** Advisor: file any of the family's documents, uploads included, or unfile it with null. */
+  fileDocument(docId: string, folderId: string | null): Promise<void>;
   addTask(familyId: string, title: string, assigneeId?: string, due?: string, priority?: TaskPriority): Promise<Task>;
   /** Staff: a task for a family member, a colleague, or the whole family; team-only or visible to the family. */
   createTask(t: NewTask): Promise<Task>;

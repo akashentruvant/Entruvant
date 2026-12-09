@@ -24,17 +24,30 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 104,
-  migrations: 32,
+  migrations: 33,
   serverFunctions: 9,
-  databaseChecks: 496,
-  liveChecks: 20,
-  appChecks: 55,
+  databaseChecks: 517,
+  liveChecks: 21,
+  appChecks: 57,
   linesOfCode: 17000,
   screens: 41,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '17:10', ref: 'B4 B21', area: 'Families', status: 'built',
+    title: 'Document centre: folders, versions and an inline PDF viewer',
+    detail: [
+      'Migration 0032: every family starts with four folders (Your journey, Giving, Agreements and legal, Family records), one level of subfolders, filing by the advisor only, and a new Giving document type. Existing documents are filed by type.',
+      'A member sees a folder only when it holds a document they may read. Folders are closed to direct reads; the app asks a function that applies that rule.',
+      'Revising a published document keeps the version it replaces, with its file, readable by exactly the people who can read the document. The readers are told it was updated, never what changed. A published document cannot go back to draft or change who it is for.',
+      'PDFs render inside the page with pdf.js (loaded only when a PDF opens, scripts inside PDFs switched off), every page, the same on iPhone and iPad as on a computer.',
+      'Family and team share one layout: folders and search down the side, the list or the open document beside it.',
+    ],
+    proof: '21 new database checks (517 in all); 2 new app checks (57); 1 new real-database check on TEST (21 of 21 pass); browser run as Margaret, Bob and on a phone',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '15:30', ref: 'A7', area: 'Security', status: 'live',
     title: 'A separate test database, and the drift it found',

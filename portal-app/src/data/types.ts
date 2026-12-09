@@ -99,7 +99,7 @@ export interface Doc {
   id: string;
   familyId: string;
   title: string;
-  kind: 'snapshot' | 'discovery' | 'blueprint' | 'agreement' | 'submission' | 'other';
+  kind: 'snapshot' | 'discovery' | 'blueprint' | 'agreement' | 'giving' | 'submission' | 'other';
   // Advisor documents: drafts are advisor-only until published to the family.
   // Family uploads are 'submitted': seen by the uploader and the advisor, plus
   // the rest of the family only if audience is 'family'.
@@ -109,11 +109,38 @@ export interface Doc {
   forUserId?: string;
   /** The person it is for chose to share it with the rest of their family (0029). */
   sharedWithFamily?: boolean;
+  /** The folder it is filed in (0032); none: unfiled, or a family upload not yet filed. */
+  folderId?: string;
+  /** 1 when first published; each revision of a published document adds one and keeps the last. */
+  version?: number;
+  updatedAt?: string;
   authorId: string;
   body: string;
   file?: FileRef;
   createdAt: string;
   publishedAt?: string;
+}
+
+/** A folder in a family's document centre. One level of subfolders. Only the advisor files. */
+export interface DocFolder {
+  id: string;
+  familyId: string;
+  parentId?: string;
+  name: string;
+  ord: number;
+}
+
+/** An earlier version of a published document, kept read-only. */
+export interface DocVersion {
+  id: string;
+  documentId: string;
+  version: number;
+  title: string;
+  kind: Doc['kind'];
+  body: string;
+  file?: FileRef;
+  publishedAt?: string;
+  replacedAt: string;
 }
 
 export interface Message {
@@ -465,7 +492,8 @@ export type AuditAction =
   | 'requested_due_diligence'
   | 'updated_due_diligence'
   | 'shared_document'
-  | 'unshared_document';
+  | 'unshared_document'
+  | 'updated_document';
 
 // Append-only record of who did what to a family's information.
 export interface AuditEvent {

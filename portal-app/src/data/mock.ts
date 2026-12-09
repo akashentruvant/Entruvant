@@ -4,7 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -68,6 +68,8 @@ export interface DB {
   answers: Answer[];
   ratings: Rating[];
   docs: Doc[];
+  folders?: DocFolder[];
+  docVersions?: DocVersion[];
   messages: Message[];
   tasks: StoredTask[];
   taskItems?: TaskItem[];
@@ -483,6 +485,80 @@ export class MockBackend implements PortalApi {
     const d = this.db.docs.find((x) => x.id === docId);
     if (!d || !this.canSeeDoc(u, d)) throw new AccessDenied();
     this.audit('viewed_document', d.familyId, d.title, d.id);
+    this.persist();
+  }
+
+  /** Every family starts with four folders; seeded documents are filed by type the first time. */
+  private familyFolders(familyId: string): DocFolder[] {
+    const all = (this.db.folders ??= []);
+    if (!all.some((f) => f.familyId === familyId)) {
+      const made = ['Your journey', 'Giving', 'Agreements and legal', 'Family records'].map((name, ord) => ({ id: id(), familyId, name, ord }));
+      all.push(...made);
+      const byKind: Partial<Record<Doc['kind'], string>> = { snapshot: made[0].id, discovery: made[0].id, blueprint: made[0].id, giving: made[1].id, agreement: made[2].id };
+      for (const d of this.db.docs.filter((d) => d.familyId === familyId && !d.folderId && byKind[d.kind])) d.folderId = byKind[d.kind];
+    }
+    return all.filter((f) => f.familyId === familyId);
+  }
+
+  private folderFor(familyId: string, folderId: string | null | undefined): string | undefined {
+    if (!folderId) return undefined;
+    if (!this.familyFolders(familyId).some((f) => f.id === folderId)) throw new Error('A document is filed in its own family’s folders.');
+    return folderId;
+  }
+
+  async documentFolders(familyId: string): Promise<DocFolder[]> {
+    const u = this.me();
+    if (!this.canReadFamily(u, familyId)) throw new AccessDenied();
+    const folders = this.familyFolders(familyId);
+    this.persist();
+    const sorted = [...folders].sort((a, b) => a.ord - b.ord || a.name.localeCompare(b.name));
+    if (u.role === 'advisor') return clone(sorted);
+    const seen = new Set(this.db.docs.filter((d) => d.familyId === familyId && d.folderId && this.canSeeDoc(u, d)).map((d) => d.folderId));
+    return clone(sorted.filter((f) => seen.has(f.id) || folders.some((c) => c.parentId === f.id && seen.has(c.id))));
+  }
+
+  async documentHistory(docId: string): Promise<DocVersion[]> {
+    const u = this.me();
+    const d = this.db.docs.find((x) => x.id === docId);
+    if (!d || !this.canSeeDoc(u, d)) throw new AccessDenied();
+    return clone((this.db.docVersions ?? []).filter((v) => v.documentId === docId).sort((a, b) => b.version - a.version));
+  }
+
+  async saveFolder(f: { id?: string; familyId: string; parentId?: string; name: string }): Promise<DocFolder> {
+    this.requireAdvisorOf(f.familyId);
+    const name = f.name.trim();
+    if (!name || name.length > 60) throw new Error('Give the folder a name of up to 60 characters.');
+    const folders = this.familyFolders(f.familyId);
+    if (f.parentId) {
+      const p = folders.find((x) => x.id === f.parentId);
+      if (!p) throw new Error('A folder belongs to one family.');
+      if (p.parentId) throw new Error('Folders go one level deep.');
+      if (p.id === f.id) throw new Error('A folder cannot hold itself.');
+    }
+    if (folders.some((x) => x.id !== f.id && (x.parentId ?? '') === (f.parentId ?? '') && x.name.toLowerCase() === name.toLowerCase()))
+      throw new Error('There is already a folder with that name here.');
+    let out = f.id ? folders.find((x) => x.id === f.id) : undefined;
+    if (f.id && !out) throw new Error('No such folder.');
+    if (out) Object.assign(out, { name, parentId: f.parentId });
+    else { out = { id: id(), familyId: f.familyId, parentId: f.parentId, name, ord: Math.max(-1, ...folders.map((x) => x.ord)) + 1 }; this.db.folders!.push(out); }
+    this.persist();
+    return clone(out);
+  }
+
+  async deleteFolder(folderId: string) {
+    const f = (this.db.folders ?? []).find((x) => x.id === folderId);
+    if (!f) throw new Error('No such folder.');
+    this.requireAdvisorOf(f.familyId);
+    if (this.db.docs.some((d) => d.folderId === folderId) || this.db.folders!.some((x) => x.parentId === folderId)) throw new Error('Move what is in this folder first.');
+    this.db.folders = this.db.folders!.filter((x) => x.id !== folderId);
+    this.persist();
+  }
+
+  async fileDocument(docId: string, folderId: string | null) {
+    const d = this.db.docs.find((x) => x.id === docId);
+    if (!d) throw new AccessDenied();
+    this.requireAdvisorOf(d.familyId);
+    d.folderId = this.folderFor(d.familyId, folderId);
     this.persist();
   }
 
@@ -1836,11 +1912,27 @@ export class MockBackend implements PortalApi {
     let d = doc.id ? this.db.docs.find((x) => x.id === doc.id) : undefined;
     if (d) {
       if (d.familyId !== doc.familyId || d.status === 'submitted') throw new AccessDenied();
+      if (d.status === 'published') {
+        if ((doc.forUserId ?? undefined) !== (d.forUserId ?? undefined)) throw new Error('Who a published document is for cannot change. Publish a new document instead.');
+        const file = doc.file ?? d.file;
+        if (doc.title !== d.title || doc.body !== d.body || doc.kind !== d.kind || file?.data !== d.file?.data) {
+          (this.db.docVersions ??= []).push({ id: id(), documentId: d.id, version: d.version ?? 1, title: d.title, kind: d.kind, body: d.body, file: d.file,
+            publishedAt: d.updatedAt ?? d.publishedAt, replacedAt: nowIso() });
+          d.version = (d.version ?? 1) + 1;
+          d.updatedAt = nowIso();
+          this.audit('updated_document', d.familyId, doc.title, d.id);
+          const staff = `/advisor/families/${d.familyId}?tab=documents`;
+          for (const x of this.db.users.filter((x) => x.familyId === d!.familyId && x.role === 'family' && x.status === 'active' && (!d!.forUserId || x.id === d!.forUserId || d!.sharedWithFamily)))
+            this.notify(x.id, u.id, 'document', `${u.name} updated a document: ${doc.title}`, d.familyId, '/family/documents', staff);
+        }
+      }
       Object.assign(d, { title: doc.title, body: doc.body, kind: doc.kind, forUserId: doc.forUserId, file: doc.file ?? d.file });
+      if (doc.folderId !== undefined) d.folderId = this.folderFor(d.familyId, doc.folderId);
     } else {
       d = {
         id: id(), familyId: doc.familyId, title: doc.title, body: doc.body, kind: doc.kind, status: 'draft',
-        audience: 'family', forUserId: doc.forUserId, authorId: u.id, file: doc.file, createdAt: nowIso(),
+        audience: 'family', forUserId: doc.forUserId, authorId: u.id, file: doc.file, createdAt: nowIso(), version: 1,
+        folderId: this.folderFor(doc.familyId, doc.folderId),
       };
       this.db.docs.push(d);
       if (d.file) this.audit('uploaded_document', d.familyId, d.title, d.id);

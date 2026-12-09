@@ -51,7 +51,7 @@ export function seed(): DB {
     ],
     docs: [
       { id: 'd1', familyId: 'f-lau', title: 'Legacy Snapshot: Margaret', kind: 'snapshot', status: 'published', audience: 'family', authorId: 'u-bob', body: 'What we heard: a builder who wants the next chapter to be chosen, not inherited.\n\nThree threads to pull on in Discovery: the business, the conversation about money, and what Grace and Samuel each want.', createdAt: now, publishedAt: now },
-      { id: 'd3', familyId: 'f-lau', title: 'Priority Actions: Margaret', kind: 'discovery', status: 'published', audience: 'family', forUserId: 'u-margaret', authorId: 'u-bob', body: 'Written for Margaret.\n\nThe three things to settle first, in the order we would take them, and who in the family each one touches.', createdAt: now, publishedAt: now },
+      { id: 'd3', familyId: 'f-lau', title: 'Priority Actions: Margaret', kind: 'discovery', status: 'published', audience: 'family', forUserId: 'u-margaret', authorId: 'u-bob', body: 'Written for Margaret.\n\nThe three things to settle first, in the order we would take them, and who in the family each one touches.', file: { name: 'Priority Actions - Margaret.pdf', type: 'application/pdf', size: 3900, data: `${import.meta.env.BASE_URL}demo/priority-actions-margaret.pdf` }, createdAt: now, publishedAt: now, version: 1 },
       { id: 'd2', familyId: 'f-lau', title: 'Family Blueprint (working draft)', kind: 'blueprint', status: 'draft', audience: 'family', authorId: 'u-bob', body: 'Draft. Not yet shared with the family.', createdAt: now },
     ],
     messages: [

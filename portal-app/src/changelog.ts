@@ -24,6 +24,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'A document centre, with folders and PDFs you can read in the page',
+    changes: [
+      { audience: 'family', text: 'Documents now has folders down the side, a search across everything, and a list of what is coming next on your journey.' },
+      { audience: 'family', text: 'PDFs open inside the page, every page, on any device, with zoom and download.' },
+      { audience: 'family', text: 'When your advisor updates a document, the earlier version is kept and you can still read it. You are told it was updated.' },
+      { audience: 'team', text: 'Document centre per family: create, rename and remove folders (one level of subfolders), file any document including family uploads, revise a published document (the last version is kept and the readers told), and see each document’s access log.' },
+      { audience: 'team', text: 'A family member sees a folder only when it holds something they may read, so a folder’s name never reaches someone it is not about.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'Share a document written for you',
     changes: [

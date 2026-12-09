@@ -6,12 +6,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { AREAS, QUESTIONS, STAGES } from '../../content';
-import type { Doc, Family, Invitation, Stage, User } from '../../data/types';
+import type { Family, Invitation, Stage, User } from '../../data/types';
+import DocCentre from './DocCentre';
 import { useUser } from '../../auth/AuthContext';
 import TaskBoard from '../../ui/TaskBoard';
-import { fmtDate, useLoad } from '../../ui/hooks';
+import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead, StageTrack } from '../../ui/bits';
-import { FileView, readFile } from '../../ui/files';
 import { ACTION_LABEL } from '../../ui/audit';
 import Thread from '../../ui/Thread';
 import GivingWorkspace from './Giving';
@@ -68,7 +68,7 @@ export default function FamilyDetail() {
       {tab === 'discovery' && <AdvisorDiscovery family={family} members={members} reload={reload} />}
       {tab === 'hours' && <FamilyHours familyId={id} />}
       {tab === 'answers' && <Answers familyId={id} members={members} />}
-      {tab === 'documents' && <Docs familyId={id} members={members} />}
+      {tab === 'documents' && <DocCentre familyId={id} members={members} />}
       {tab === 'tasks' && <Tasks familyId={id} members={members} stage={data.family.stage} />}
       {tab === 'giving' && <GivingWorkspace familyId={id} />}
       {tab === 'academy' && <FamilyAcademy familyId={id} members={members} />}
@@ -166,111 +166,6 @@ function Answers({ familyId, members }: { familyId: string; members: User[] }) {
         </section>
       </div>
     </>
-  );
-}
-
-function Docs({ familyId, members }: { familyId: string; members: User[] }) {
-  const blank = { title: '', body: '', kind: 'snapshot' as Doc['kind'] };
-  const [d, setD] = useState<Partial<Doc> & typeof blank>(blank);
-  const [file, setFile] = useState<File | null>(null);
-  const [err, setErr] = useState('');
-  const [hist, setHist] = useState<string | null>(null);
-  const { data, error, reload } = useLoad(async () => ({ docs: await api.documents(familyId), log: await api.activity(familyId) }), [familyId]);
-  if (!data) return <Loading error={error} />;
-  const nameOf = (uid: string) => members.find((m) => m.id === uid)?.name ?? 'Advisor';
-
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setErr('');
-    if (!d.title.trim()) return setErr('Give the document a title.');
-    try {
-      await api.saveDocument({ ...d, familyId, file: file ? await readFile(file) : d.file });
-      setD(blank);
-      setFile(null);
-      (e.target as HTMLFormElement).reset();
-      reload();
-    } catch (x) {
-      setErr((x as Error).message);
-    }
-  }
-
-  const advisorDocs = data.docs.filter((x) => x.status !== 'submitted');
-  const submissions = data.docs.filter((x) => x.status === 'submitted');
-  const history = (docId: string) => data.log.filter((e) => e.targetId === docId);
-  const histRow = (x: Doc) => hist === x.id && (
-    <div className="hist">
-      {x.file && <FileView file={x.file} />}
-      {history(x.id).map((e) => <div key={e.id} className="small">{new Date(e.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })} · <b>{e.actorName}</b> {ACTION_LABEL[e.action]}</div>)}
-      {history(x.id).length === 0 && <p className="muted small">No activity yet.</p>}
-    </div>
-  );
-
-  return (
-    <div className="grid2">
-      <div className="stack">
-        <section className="card">
-          <p className="lbl">Your documents for this family</p>
-          {advisorDocs.map((x) => (
-            <div key={x.id}>
-              <div className="row">
-                <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{x.kind} · {x.forUserId ? (x.sharedWithFamily ? `for ${nameOf(x.forUserId)}, who shared it with the family` : `for ${nameOf(x.forUserId)} only`) : 'for the whole family'} · {x.status === 'published' ? `published ${fmtDate(x.publishedAt)}` : 'draft, not visible to the family'}{x.file ? ' · file attached' : ''}</span></div>
-                <button className="link" onClick={() => setHist(hist === x.id ? null : x.id)}>History</button>
-                {x.status === 'draft' && <button className="link" onClick={() => setD(x)}>Edit</button>}
-                {x.status === 'draft' && <PublishButton to={x.forUserId ? nameOf(x.forUserId) : undefined} onPublish={async () => { await api.publishDocument(x.id); reload(); }} />}
-              </div>
-              {histRow(x)}
-            </div>
-          ))}
-        </section>
-        <section className="card">
-          <p className="lbl">Sent by the family</p>
-          {submissions.length === 0 && <p className="muted small">Nothing uploaded yet.</p>}
-          {submissions.map((x) => (
-            <div key={x.id}>
-              <div className="row">
-                <div style={{ flex: 1 }}><b>{x.title}</b> <span className="muted small">{nameOf(x.authorId)} · {fmtDate(x.createdAt)} · {x.audience === 'family' ? 'shared with family' : 'private to you'}</span></div>
-                <button className="link" onClick={async () => { if (hist === x.id) return setHist(null); setHist(x.id); await api.recordDocumentView(x.id); reload(); }}>Open</button>
-              </div>
-              {histRow(x)}
-            </div>
-          ))}
-        </section>
-      </div>
-      <form className="card" onSubmit={save}>
-        <p className="lbl">{d.id ? 'Edit draft' : 'New draft'}</p>
-        <label>Title<input value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} /></label>
-        <label>Type
-          <select value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value as Doc['kind'] })}>
-            <option value="snapshot">Snapshot</option><option value="discovery">Discovery</option><option value="blueprint">Blueprint</option>
-            <option value="agreement">Agreement</option><option value="other">Other</option>
-          </select>
-        </label>
-        <label>For
-          <select value={d.forUserId ?? ''} onChange={(e) => setD({ ...d, forUserId: e.target.value || undefined })}>
-            <option value="">The whole family</option>
-            {members.filter((m) => m.role === 'family').map((m) => <option key={m.id} value={m.id}>{m.name} only</option>)}
-          </select>
-        </label>
-        <label>Content<textarea rows={8} value={d.body} onChange={(e) => setD({ ...d, body: e.target.value })} /></label>
-        <label>Attach a file (optional)<input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-        <p className="err" role="alert">{err}</p>
-        <div className="qrow"><button className="btn">Save draft</button>{d.id && <button type="button" className="link" onClick={() => setD(blank)}>Cancel</button>}</div>
-        <p className="muted small">Drafts stay with you. Publishing shows the document to {d.forUserId ? `${nameOf(d.forUserId)} only` : 'the whole family'}. A Discovery Report is for the person it is written about.</p>
-      </form>
-    </div>
-  );
-}
-
-/** Two clicks to publish: publishing shows a document to the whole family, or to the one person it is for. */
-function PublishButton({ onPublish, to }: { onPublish: () => void; to?: string }) {
-  const [armed, setArmed] = useState(false);
-  return armed ? (
-    <span className="qrow">
-      <button className="btn" onClick={onPublish}>{to ? `Show to ${to} only` : 'Show to whole family'}</button>
-      <button className="link" onClick={() => setArmed(false)}>Cancel</button>
-    </span>
-  ) : (
-    <button className="btn ghost" onClick={() => setArmed(true)}>Publish…</button>
   );
 }
 

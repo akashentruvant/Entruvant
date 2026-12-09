@@ -201,6 +201,40 @@ describe.skipIf(!run)('live database privacy', () => {
     await expect(a.saveDocument({ familyId: ids.fx, title: 'Outsider', body: 'x', kind: 'discovery', forUserId: ids.y1 })).rejects.toThrow();
   });
 
+  it('versions and folders: a revision keeps the last version and its file; folders show only what each person may read', async () => {
+    const a = await as('advA');
+    const pdf = (text: string) => ({ name: `${text}.pdf`, type: 'application/pdf', size: 20, data: `data:application/pdf;base64,${btoa(`%PDF-1.4 ${text}`)}` });
+    const folders = await a.documentFolders(ids.fx);
+    expect(folders.map((f) => f.name)).toEqual(['Your journey', 'Giving', 'Agreements and legal', 'Family records']);
+    const priv = await a.saveFolder({ familyId: ids.fx, name: 'For m1' });
+    const d = await a.saveDocument({ familyId: ids.fx, title: 'Priority actions', body: 'first', kind: 'discovery', forUserId: ids.m1, folderId: priv.id, file: pdf('v1') });
+    await a.publishDocument(d.id);
+    const v2 = await a.saveDocument({ ...d, familyId: ids.fx, body: 'second', file: pdf('v2') });
+    expect(v2.version).toBe(2);
+    await expect(a.saveDocument({ ...v2, familyId: ids.fx, forUserId: ids.m2 })).rejects.toThrow();
+    await expect(a.deleteFolder(priv.id)).rejects.toThrow();
+
+    const m1 = await as('m1');
+    const hist = await m1.documentHistory(d.id);
+    expect(hist.map((v) => [v.version, v.body])).toEqual([[1, 'first']]);
+    expect(hist[0].file?.data).toMatch(/^https:/);
+    expect((await fetch(hist[0].file!.data)).ok).toBe(true);
+    expect((await m1.documentFolders(ids.fx)).map((f) => f.name)).toContain('For m1');
+    await expect(m1.saveFolder({ familyId: ids.fx, name: 'Mine' })).rejects.toThrow();
+    await expect(m1.fileDocument(d.id, null)).rejects.toThrow();
+
+    const m2 = await as('m2');
+    expect((await m2.documentFolders(ids.fx)).map((f) => f.name)).not.toContain('For m1');
+    await expect(m2.documentHistory(d.id)).rejects.toThrow();
+    const { data: dl } = await m2.sb.storage.from('documents').createSignedUrl(hist[0].file!.data.split('/documents/')[1]?.split('?')[0] ?? 'x', 60);
+    expect(dl).toBeNull();
+
+    const y1 = await as('y1');
+    await expect(y1.documentFolders(ids.fx)).rejects.toThrow();
+    const b = await as('advB');
+    await expect(b.saveFolder({ familyId: ids.fx, name: 'x' })).rejects.toThrow();
+  });
+
   it('private threads are private; family thread is shared', async () => {
     const m1 = await as('m1');
     await m1.sendMessage(ids.fx, 'to the family');

@@ -166,6 +166,41 @@ describe('"Each person sees only their own step"', () => {
     expect((await api.documents('f-lau')).some((x) => x.id === d.id)).toBe(false);
   });
 
+  it('folders: the advisor files; a member sees only folders holding something she may read', async () => {
+    await as('bob@entruvant.com');
+    const folders = await api.documentFolders('f-lau');
+    expect(folders.map((f) => f.name)).toEqual(['Your journey', 'Giving', 'Agreements and legal', 'Family records']);
+    const mine = await api.saveFolder({ familyId: 'f-lau', name: 'For Margaret' });
+    await expect(api.saveFolder({ familyId: 'f-lau', name: 'for margaret' })).rejects.toThrow();
+    const sub = await api.saveFolder({ familyId: 'f-lau', parentId: folders[1].id, name: 'Foundation' });
+    await expect(api.saveFolder({ familyId: 'f-lau', parentId: sub.id, name: 'Too deep' })).rejects.toThrow();
+    await api.fileDocument('d3', mine.id);
+    await expect(api.deleteFolder(mine.id)).rejects.toThrow();
+    await as('margaret@lau.family');
+    expect((await api.documentFolders('f-lau')).map((f) => f.name)).toEqual(['Your journey', 'For Margaret']);
+    await expect(api.fileDocument('d1', null)).rejects.toThrow();
+    await expect(api.saveFolder({ familyId: 'f-lau', name: 'Mine' })).rejects.toThrow();
+    await as('david@lau.family');
+    expect((await api.documentFolders('f-lau')).map((f) => f.name)).toEqual(['Your journey']);
+    await as('peter@okafor.family');
+    await expect(api.documentFolders('f-lau')).rejects.toThrow();
+  });
+
+  it('a revised published document keeps the earlier version for those who may read it', async () => {
+    await as('bob@entruvant.com');
+    const [d1] = (await api.documents('f-lau')).filter((d) => d.id === 'd1');
+    await api.saveDocument({ ...d1, body: 'Revised' });
+    expect((await api.documents('f-lau')).find((d) => d.id === 'd1')?.version).toBe(2);
+    const [d3] = (await api.documents('f-lau')).filter((d) => d.id === 'd3');
+    await expect(api.saveDocument({ ...d3, forUserId: 'u-david' })).rejects.toThrow();
+    await as('margaret@lau.family');
+    const h = await api.documentHistory('d1');
+    expect(h.map((v) => v.version)).toEqual([1]);
+    expect(h[0].body).not.toBe('Revised');
+    await as('david@lau.family');
+    await expect(api.documentHistory('d3')).rejects.toThrow();
+  });
+
   it('only the person it is for can share it with their family, and take it back', async () => {
     await as('bob@entruvant.com');
     const d = await api.saveDocument({ familyId: 'f-lau', forUserId: 'u-margaret', kind: 'discovery', title: 'Priority actions', body: 'x' });

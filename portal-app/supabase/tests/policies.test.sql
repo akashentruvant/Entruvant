@@ -1035,6 +1035,46 @@ select t.raises('nobody writes badges directly', $$insert into course_badges (us
 select t.as_user('margaret', 'aal1');
 select t.raises('without two-step, no profiles', $$select member_profile('00000000-0000-0000-0000-0000000000a1')$$);
 
+-- Versions and folders (0032)
+reset role;
+create table t.okafor_folder as select id from document_folders where family_id = '00000000-0000-0000-0000-00000000f002' limit 1;
+grant select on t.okafor_folder to authenticated;
+set role authenticated;
+select t.as_user('bob');
+select t.eq('every family starts with four folders', t.n($$select * from family_folders('00000000-0000-0000-0000-00000000f001')$$), 4);
+select file_document('00000000-0000-0000-0000-00000000d001', (select id from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'Your journey'));
+update documents set body = 'Revised after our conversation' where id = '00000000-0000-0000-0000-00000000d001';
+select t.eq('revising a published document keeps the earlier version', t.n($$select * from document_history('00000000-0000-0000-0000-00000000d001')$$), 1);
+select t.eq('... and moves it on to version 2', (select version from documents where id = '00000000-0000-0000-0000-00000000d001'), 2);
+update documents set folder_id = null where id = '00000000-0000-0000-0000-00000000d001';
+select t.eq('filing alone makes no new version', (select version from documents where id = '00000000-0000-0000-0000-00000000d001'), 2);
+select file_document('00000000-0000-0000-0000-00000000d001', (select id from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'Your journey'));
+select t.raises('a published document cannot go back to draft', $$update documents set status = 'draft' where id = '00000000-0000-0000-0000-00000000d001'$$);
+select t.raises('who a published document is for cannot change', $$update documents set for_user_id = '00000000-0000-0000-0000-0000000000a2' where title = 'Margaret''s Discovery Report'$$);
+select save_folder('00000000-0000-0000-0000-00000000f001', null, null, 'For Margaret');
+select t.raises('two folders cannot share a name', $$select save_folder('00000000-0000-0000-0000-00000000f001', null, null, 'for margaret')$$);
+select file_document((select id from t.doc), (select id from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'For Margaret'));
+select save_folder('00000000-0000-0000-0000-00000000f001', null, (select id from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'Giving'), 'Foundation');
+select t.raises('folders go one level deep', $$select save_folder('00000000-0000-0000-0000-00000000f001', null, (select id from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'Foundation'), 'Too deep')$$);
+select t.raises('a folder with something in it cannot be deleted', $$select delete_folder((select id from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'For Margaret'))$$);
+select t.as_user('margaret');
+select t.eq('the family reads the earlier version', t.n($$select * from document_history('00000000-0000-0000-0000-00000000d001')$$), 1);
+select t.eq('... and was told it was updated, never what changed', t.n($$select * from notifications where title like '%updated a document: Snapshot'$$), 1);
+select t.eq('a member sees only folders holding something she may read', (select (string_agg(name, ', ' order by name) = 'For Margaret, Your journey')::int from family_folders('00000000-0000-0000-0000-00000000f001')), 1);
+select t.raises('folders are closed to direct reads', 'select * from document_folders');
+select t.raises('members do not file', $$select save_folder('00000000-0000-0000-0000-00000000f001', null, null, 'Mine')$$);
+select t.raises('... nor move documents', $$select file_document('00000000-0000-0000-0000-00000000d001', null)$$);
+select t.as_user('david');
+select t.eq('her brother does not even see the name of her folder', t.n($$select * from family_folders('00000000-0000-0000-0000-00000000f001') where name = 'For Margaret'$$), 0);
+select t.raises('... nor the history of her document', $$select document_history((select id from t.doc))$$);
+select t.as_user('peter');
+select t.raises('another family sees no folders', $$select family_folders('00000000-0000-0000-0000-00000000f001')$$);
+select t.raises('... and no history', $$select document_history('00000000-0000-0000-0000-00000000d001')$$);
+select t.as_user('heath');
+select t.raises('another advisor cannot file here', $$select save_folder('00000000-0000-0000-0000-00000000f001', null, null, 'x')$$);
+select t.as_user('bob');
+select t.raises('a document cannot go in another family''s folder', $$select file_document('00000000-0000-0000-0000-00000000d001', (select id from t.okafor_folder))$$);
+
 reset role;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',

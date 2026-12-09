@@ -3,7 +3,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
 import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
-  Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
+  Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
   TwoStepSetup,
@@ -96,6 +96,7 @@ const toIntro = (r: Row): Introduction => ({
   id: r.id, partnerId: r.partner_id, familyName: r.family_name, contactName: r.contact_name, contactEmail: r.contact_email,
   note: r.note, cohortId: r.cohort_id ?? undefined, status: r.status, createdAt: r.created_at,
 });
+const toFolder = (r: Row): DocFolder => ({ id: r.id, familyId: r.family_id, parentId: r.parent_id ?? undefined, name: r.name, ord: r.ord ?? 0 });
 const toInvitation = (r: Row): Invitation => ({
   code: r.code, userId: r.user_id, createdAt: r.created_at, acceptedAt: r.accepted_at ?? undefined,
 });
@@ -201,7 +202,7 @@ export class SupabaseBackend implements PortalApi {
   private async toDocs(rows: Row[]): Promise<Doc[]> {
     const urls = await this.signed(rows.map((r) => r.file_path));
     return rows.map((r) => ({
-      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience, forUserId: r.for_user_id ?? undefined, sharedWithFamily: !!r.shared_with_family,
+      id: r.id, familyId: r.family_id, title: r.title, kind: r.kind, status: r.status, audience: r.audience, forUserId: r.for_user_id ?? undefined, sharedWithFamily: !!r.shared_with_family, folderId: r.folder_id ?? undefined, version: r.version ?? 1, updatedAt: r.updated_at ?? undefined,
       authorId: r.author_id, body: r.body, file: this.fileRef(r, urls), createdAt: r.created_at, publishedAt: r.published_at ?? undefined,
     }));
   }
@@ -440,6 +441,36 @@ export class SupabaseBackend implements PortalApi {
 
   async shareMyDocument(docId: string, share: boolean) {
     check(await this.sb.rpc('share_my_document', { doc: docId, share }));
+  }
+
+  async documentFolders(familyId: string): Promise<DocFolder[]> {
+    const rows = check(await this.sb.rpc('family_folders', { fid: familyId })) as Row[];
+    return rows.map(toFolder);
+  }
+
+  async documentHistory(docId: string): Promise<DocVersion[]> {
+    const rows = check(await this.sb.rpc('document_history', { doc: docId })) as Row[];
+    const urls = await this.signed(rows.map((r) => r.file_path));
+    return rows.map((r) => ({
+      id: r.id, documentId: r.document_id, version: r.version, title: r.title, kind: r.kind, body: r.body,
+      file: this.fileRef(r, urls), publishedAt: r.published_at ?? undefined, replacedAt: r.replaced_at,
+    }));
+  }
+
+  async saveFolder(f: { id?: string; familyId: string; parentId?: string; name: string }): Promise<DocFolder> {
+    this.role('advisor');
+    if (!f.name.trim()) throw new Error('Give the folder a name.');
+    return toFolder(check(await this.sb.rpc('save_folder', { fid: f.familyId, folder: f.id ?? null, parent: f.parentId ?? null, name_: f.name })) as Row);
+  }
+
+  async deleteFolder(folderId: string) {
+    this.role('advisor');
+    check(await this.sb.rpc('delete_folder', { folder: folderId }));
+  }
+
+  async fileDocument(docId: string, folderId: string | null) {
+    this.role('advisor');
+    check(await this.sb.rpc('file_document', { doc: docId, folder: folderId }));
   }
 
   async messages(familyId: string, privateTo?: string): Promise<Message[]> {
@@ -1076,7 +1107,7 @@ export class SupabaseBackend implements PortalApi {
     const fileCols = newFile
       ? { file_path: await this.upload(doc.familyId, newFile), file_name: newFile.name, file_type: newFile.type, file_size: newFile.size }
       : {};
-    const fields = { title: doc.title, body: doc.body, kind: doc.kind, for_user_id: doc.forUserId ?? null, ...fileCols };
+    const fields = { title: doc.title, body: doc.body, kind: doc.kind, for_user_id: doc.forUserId ?? null, ...fileCols, ...(doc.folderId !== undefined ? { folder_id: doc.folderId || null } : {}) };
     const res = doc.id
       ? await this.sb.from('documents').update(fields).eq('id', doc.id).eq('family_id', doc.familyId).select()
       : await this.sb.from('documents').insert({ ...fields, family_id: doc.familyId, status: 'draft', audience: 'family', author_id: u.id }).select();

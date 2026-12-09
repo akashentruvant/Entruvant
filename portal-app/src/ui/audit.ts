@@ -17,4 +17,5 @@ export const ACTION_LABEL: Record<AuditAction, string> = {
   updated_due_diligence: 'updated a due diligence request',
   shared_document: 'shared a document with the family',
   unshared_document: 'stopped sharing a document with the family',
+  updated_document: 'updated a document',
 };
