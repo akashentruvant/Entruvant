@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'Charities: profiles, impact reports and giving in person',
     changes: [
       { audience: 'family', text: 'The charities you give to now show what they do, where they work and whether Entruvant has approved them.' },
