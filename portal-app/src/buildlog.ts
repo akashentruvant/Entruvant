@@ -36,12 +36,12 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
   {
-    date: '2026-12-09', time: '15:30', ref: 'A7', area: 'Security', status: 'built',
+    date: '2026-12-09', time: '15:30', ref: 'A7', area: 'Security', status: 'live',
     title: 'A separate test database, and the drift it found',
     detail: [
       'Entruvant TEST: a second Supabase project built only from the migration files, with no people, no HubSpot sync and no email key. The live tests now run there by default; live needs --live.',
       'New scripts: apply migrations to either project (live only on purpose), deploy server functions without the CLI, and compare the two projects table by table, right by right.',
-      'The first comparison found hardening on live that was never written down, and rights on both that should not exist. Migrations 0030 and 0031 record the first and remove the second. Built and checked on TEST; not yet applied to live.',
+      'The first comparison found hardening on live that was never written down, and rights on both that should not exist. Migrations 0030 and 0031 record the first and remove the second. Applied to TEST, then to live on approval: 20 of 20 privacy checks on live afterwards, and the comparison finds no differences between the two.',
     ],
     proof: '2 new database checks (496 in all); 20 of 20 privacy checks on TEST; the comparison script',
     commits: ['c061c31'],
