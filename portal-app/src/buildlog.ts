@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 114,
+  commits: 115,
   migrations: 41,
   serverFunctions: 10,
   databaseChecks: 721,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'The two tables are closed to everyone signed in to the portal. The email holds only changelog text, never a family or anything a person wrote.',
     ],
     proof: '5 new database checks (721 in all); email previewed in a browser',
-    commits: [],
+    commits: ['c5aeb7b'],
   },
   {
     date: '2026-12-10', time: '00:15', ref: 'What’s new', area: 'Charities', status: 'built',
