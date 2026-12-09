@@ -1,5 +1,6 @@
 import { Status } from '../../ui/motion';
 import { FamilyHours } from './Hours';
+import FamilyAcademy from './FamilyAcademy';
 import { FamilyUsage } from '../../ui/usage';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
@@ -70,7 +71,7 @@ export default function FamilyDetail() {
       {tab === 'documents' && <Docs familyId={id} members={members} />}
       {tab === 'tasks' && <Tasks familyId={id} members={members} stage={data.family.stage} />}
       {tab === 'giving' && <GivingWorkspace familyId={id} />}
-      {tab === 'academy' && <AcademyProgress familyId={id} members={members} />}
+      {tab === 'academy' && <FamilyAcademy familyId={id} members={members} />}
       {tab === 'messages' && <Messages familyId={id} members={members} />}
       {tab === 'activity' && <Activity familyId={id} />}
     </>
@@ -285,48 +286,6 @@ function Tasks({ familyId, members, stage }: { familyId: string; members: User[]
         <button className="lx-btn primary" onClick={() => openNewTask({ familyId })}>New task</button>
       </div>
       <TaskBoard tasks={data} me={me} membersOf={() => members} onChange={reload} familyStage={stage} />
-    </>
-  );
-}
-
-function AcademyProgress({ familyId, members }: { familyId: string; members: User[] }) {
-  const { data, error } = useLoad(async () => {
-    const courses = await api.courses();
-    const [lessons, progress] = await Promise.all([Promise.all(courses.map((c) => api.lessons(c.id))), api.progress(familyId)]);
-    return { courses, lessons, progress };
-  }, [familyId]);
-  if (!data) return <Loading error={error} />;
-  const active = members.filter((m) => m.status === 'active');
-  return (
-    <>
-      {data.courses.map((c, i) => (
-        <section key={c.id} className="card">
-          <p className="lbl">{STAGES.find((s) => s.id === c.stage)?.name}</p>
-          <h3>{c.title}</h3>
-          <div className="scroll">
-            <table className="grid">
-              <thead><tr><th>Lesson</th>{active.map((m) => <th key={m.id}>{m.name.split(' ')[0]}</th>)}</tr></thead>
-              <tbody>
-                {data.lessons[i].map((l) => (
-                  <tr key={l.id}>
-                    <td>{l.title} <span className="muted small">{l.kind}</span></td>
-                    {active.map((m) => {
-                      const p = data.progress.find((x) => x.lessonId === l.id && x.userId === m.id);
-                      return (
-                        <td key={m.id}>
-                          {p ? <span className="pill p-done">Done</span> : <span className="muted">–</span>}
-                          {p?.response && <details><summary className="small">Response</summary><p className="small">{p.response}</p></details>}
-                          {p?.file && <FileView file={p.file} />}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ))}
     </>
   );
 }

@@ -1,8 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
+import { cleanQuiz, cleanResources } from '../academy';
 import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
-  Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson,
+  Answer, AuditEvent, CohortSummary, Course, Doc, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
   TwoStepSetup,
@@ -77,10 +78,15 @@ const TASK = '*, task_items(*), task_comments(count)';
 const toCourse = (r: Row): Course => ({
   id: r.id, stage: r.stage, title: r.title, summary: r.summary,
   track: r.track ?? undefined, program: r.program ?? undefined, position: r.position ?? 0, hours: r.hours == null ? undefined : Number(r.hours),
+  format: r.format ?? 'self', outcomes: r.outcomes ?? '',
 });
 const toLesson = (r: Row): Lesson => ({
   id: r.id, courseId: r.course_id, order: r.ord, title: r.title, kind: r.kind, body: r.body,
   videoUrl: r.video_url ?? undefined, minutes: r.minutes ?? undefined,
+  section: r.section ?? '', resources: r.resources ?? [], quiz: r.quiz ?? [], passMark: r.pass_mark ?? undefined,
+});
+const toSession = (r: Row): CourseSession => ({
+  id: r.id, courseId: r.course_id, familyId: r.family_id ?? undefined, starts: r.starts, minutes: r.minutes, place: r.place, joinUrl: r.join_url ?? undefined, note: r.note,
 });
 const toAudit = (r: Row): AuditEvent => ({
   id: String(r.id), at: r.at, actorId: r.actor_id, actorName: r.actor_name, familyId: r.family_id ?? undefined,
@@ -985,6 +991,43 @@ export class SupabaseBackend implements PortalApi {
     return { userId: u.id, familyId: u.familyId!, lessonId, completedAt: row.completed_at, response, file };
   }
 
+  async myCourse(courseId: string): Promise<MyCourse> {
+    this.role('family');
+    return check(await this.sb.rpc('my_course', { cid: courseId })) as MyCourse;
+  }
+
+  async lastLesson() {
+    if (this.me().role !== 'family') return null;
+    const r = check(await this.sb.rpc('my_last_lesson'))[0];
+    return r ? { lessonId: r.lesson_id, courseId: r.course_id, seconds: r.seconds, at: r.at } : null;
+  }
+
+  async touchLesson(lessonId: string, seconds = 0): Promise<void> {
+    if (this.me().role !== 'family') return;
+    check(await this.sb.rpc('touch_lesson', { lid: lessonId, secs: Math.max(0, Math.round(seconds)) }));
+  }
+
+  async saveLessonNote(lessonId: string, body: string): Promise<void> {
+    this.me();
+    check(await this.sb.rpc('save_lesson_note', { lid: lessonId, body }));
+  }
+
+  async addLessonComment(lessonId: string, body: string, familyId?: string): Promise<void> {
+    this.role('family', 'advisor');
+    if (!body.trim()) throw new Error('Write something first.');
+    check(await this.sb.rpc('add_lesson_comment', { lid: lessonId, body, fid: familyId ?? null }));
+  }
+
+  async deleteLessonComment(id: string): Promise<void> {
+    this.me();
+    check(await this.sb.rpc('delete_lesson_comment', { id_: id }));
+  }
+
+  async submitQuiz(lessonId: string, choices: number[]): Promise<QuizResult> {
+    this.role('family');
+    return check(await this.sb.rpc('submit_quiz', { lid: lessonId, choices })) as QuizResult;
+  }
+
   // ---------- advisor ----------
 
   async myFamilies(): Promise<Family[]> {
@@ -1074,7 +1117,10 @@ export class SupabaseBackend implements PortalApi {
   async saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course> {
     this.role('advisor');
     if (!c.title.trim()) throw new Error('Give the course a title.');
-    const row = { ...(c.id ? { id: c.id } : {}), title: c.title.trim(), summary: c.summary, stage: c.stage };
+    const row = {
+      ...(c.id ? { id: c.id } : {}), title: c.title.trim(), summary: c.summary, stage: c.stage,
+      ...(c.format ? { format: c.format } : {}), ...(c.outcomes !== undefined ? { outcomes: c.outcomes } : {}),
+    };
     return toCourse(check(await this.sb.from('courses').upsert(row).select().single()));
   }
 
@@ -1089,8 +1135,66 @@ export class SupabaseBackend implements PortalApi {
     const row: Row = {
       ...(l.id ? { id: l.id } : { ord }), course_id: l.courseId, title: l.title.trim(), kind: l.kind, body: l.body,
       video_url: l.videoUrl || null, minutes: l.minutes || null,
+      section: (l.section ?? '').trim(), resources: cleanResources(l.resources), quiz: cleanQuiz(l.quiz, l.kind), pass_mark: l.kind === 'quiz' ? l.passMark ?? null : null,
     };
     return toLesson(check(await this.sb.from('lessons').upsert(row).select().single()));
+  }
+
+  async deleteLesson(id: string): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.from('lessons').delete().eq('id', id));
+  }
+
+  async moveLesson(id: string, dir: -1 | 1): Promise<void> {
+    this.role('advisor');
+    const me = maybe(await this.sb.from('lessons').select('id, course_id, ord').eq('id', id).maybeSingle());
+    if (!me) throw new AccessDenied();
+    const all = check(await this.sb.from('lessons').select('id, ord').eq('course_id', me.course_id).order('ord'));
+    const i = all.findIndex((x) => x.id === id);
+    const j = i + dir;
+    if (j < 0 || j >= all.length) return;
+    // Renumber the whole course so equal or missing numbers never get stuck.
+    [all[i], all[j]] = [all[j], all[i]];
+    for (const [k, x] of all.entries()) if (x.ord !== k + 1) check(await this.sb.from('lessons').update({ ord: k + 1 }).eq('id', x.id));
+  }
+
+  async quizKey(lessonId: string): Promise<number[]> {
+    this.role('advisor');
+    return (check(await this.sb.rpc('quiz_key', { lid: lessonId })) as number[] | null) ?? [];
+  }
+
+  async saveQuizKey(lessonId: string, answers: number[]): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('save_quiz_key', { lid: lessonId, answers }));
+  }
+
+  async giveFeedback(userId: string, lessonId: string, body: string): Promise<void> {
+    this.role('advisor');
+    if (!body.trim()) throw new Error('Write your feedback first.');
+    check(await this.sb.rpc('give_feedback', { uid: userId, lid: lessonId, body }));
+  }
+
+  async teamAcademy(familyId: string): Promise<TeamAcademy> {
+    this.role('advisor');
+    return check(await this.sb.rpc('team_academy', { fid: familyId })) as TeamAcademy;
+  }
+
+  async courseSessions(courseId: string): Promise<CourseSession[]> {
+    this.role('advisor');
+    return check(await this.sb.rpc('course_sessions_for', { cid: courseId })).map(toSession);
+  }
+
+  async saveCourseSession(x: Partial<CourseSession> & Pick<CourseSession, 'courseId' | 'starts'>): Promise<string> {
+    this.role('advisor');
+    return check(await this.sb.rpc('save_course_session', { x: {
+      id: x.id ?? null, course_id: x.courseId, family_id: x.familyId ?? null, starts: x.starts, minutes: x.minutes ?? 60,
+      place: x.place ?? '', join_url: x.joinUrl ?? '', note: x.note ?? '',
+    } })) as string;
+  }
+
+  async deleteCourseSession(id: string): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('delete_course_session', { sid: id }));
   }
 
   async pipeline(pipelineId?: string): Promise<Pipeline> {
@@ -1182,3 +1286,4 @@ function passkeyError(e: { name?: string; message?: string; code?: string }): st
   if (/not enabled|disabled|unsupported/i.test(t)) return 'Passkeys are not switched on yet. Use your authenticator app for now.';
   return 'The passkey did not work. Please try again, or use your authenticator app.';
 }
+

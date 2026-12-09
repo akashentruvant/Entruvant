@@ -371,6 +371,10 @@ export interface Course {
   program?: string;
   position?: number;
   hours?: number;
+  /** 'live': taught in sessions, with materials and projects here. 'self': taken here, at your own pace. */
+  format?: 'self' | 'live';
+  /** What you will be able to do afterwards, one per line. */
+  outcomes?: string;
 }
 
 export interface Lesson {
@@ -378,10 +382,54 @@ export interface Lesson {
   courseId: string;
   order: number;
   title: string;
-  kind: 'video' | 'reading' | 'assignment';
+  kind: 'video' | 'reading' | 'assignment' | 'quiz';
   body: string;
   videoUrl?: string;
   minutes?: number;
+  /** The module the lesson sits in; lessons with the same section are grouped, in order. */
+  section?: string;
+  resources?: LessonResource[];
+  /** Knowledge check questions. The answers stay on the server. */
+  quiz?: QuizQuestion[];
+  /** Score needed to complete a knowledge check (0–100). */
+  passMark?: number;
+}
+
+export interface LessonResource { name: string; url: string }
+export interface QuizQuestion { q: string; options: string[] }
+export interface QuizResult { score: number; passed: boolean; correct: boolean[] }
+
+export interface CourseSession {
+  id: string;
+  courseId: string;
+  /** Set: for one family only. Unset: every family the course is open to. */
+  familyId?: string;
+  starts: string;
+  minutes: number;
+  place: string;
+  joinUrl?: string;
+  note: string;
+}
+
+export interface LessonComment { id: string; lessonId: string; userId?: string; by: string; body: string; at: string }
+export interface LessonFeedback { body: string; by: string; at: string }
+
+/** One person's own place in a course, plus their family's discussion and the course's sessions. */
+export interface MyCourse {
+  notes: Record<string, string>;
+  views: { lessonId: string; seconds: number; at: string }[];
+  quiz: Record<string, number>;
+  feedback: Record<string, LessonFeedback>;
+  comments: LessonComment[];
+  sessions: CourseSession[];
+}
+
+/** The Academy for one family, for its advisor. Never anyone's notes. */
+export interface TeamAcademy {
+  quiz: { userId: string; lessonId: string; score: number; at: string }[];
+  feedback: ({ userId: string; lessonId: string } & LessonFeedback)[];
+  views: { userId: string; lessonId: string; at: string }[];
+  comments: LessonComment[];
 }
 
 export interface LessonProgress {

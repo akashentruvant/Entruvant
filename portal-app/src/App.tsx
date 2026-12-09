@@ -18,7 +18,7 @@ import Questions from './pages/family/Questions';
 import Areas from './pages/family/Areas';
 import Documents from './pages/family/Documents';
 import FamilyTasks from './pages/family/Tasks';
-import Academy, { Course } from './pages/family/Academy';
+import Academy, { Course, Certificate } from './pages/family/Academy';
 import Messages from './pages/family/Messages';
 import Families from './pages/advisor/Families';
 import FamilyDetail from './pages/advisor/FamilyDetail';
@@ -86,6 +86,7 @@ export default function App() {
         <Route path="tasks" element={<FamilyTasks />} />
         <Route path="academy" element={<Academy />} />
         <Route path="academy/:id" element={<Course />} />
+        <Route path="academy/:id/certificate" element={<Certificate />} />
         <Route path="questions" element={<Questions />} />
         <Route path="areas" element={<Areas />} />
         <Route path="discovery" element={<Discovery />} />

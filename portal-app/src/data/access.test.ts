@@ -26,6 +26,52 @@ describe('sign in', () => {
   });
 });
 
+describe('Academy course player', () => {
+  it('knowledge checks are marked on the server and complete the lesson at the pass mark', async () => {
+    await as('margaret@lau.family');
+    await expect(api.submitQuiz('l9', [0])).rejects.toThrow();
+    const half = await api.submitQuiz('l9', [0, 0, 1]);
+    expect(half).toMatchObject({ score: 33, passed: false, correct: [true, false, false] });
+    expect((await api.progress('f-lau')).some((p) => p.lessonId === 'l9')).toBe(false);
+    expect((await api.submitQuiz('l9', [0, 1, 0])).passed).toBe(true);
+    expect((await api.progress('f-lau')).some((p) => p.lessonId === 'l9')).toBe(true);
+  });
+  it('notes, scores and feedback are personal; the discussion is the family’s', async () => {
+    await as('margaret@lau.family');
+    await api.saveLessonNote('l2', 'Only for me');
+    await api.submitQuiz('l9', [0, 1, 0]);
+    await api.addLessonComment('l2', 'Shall we read this together?');
+    await api.touchLesson('l2', 42);
+    expect((await api.lastLesson())).toMatchObject({ lessonId: 'l2', courseId: 'c-snap', seconds: 42 });
+    expect((await api.myCourse('c-snap')).notes.l2).toBe('Only for me');
+    await api.signOut();
+    await as('david@lau.family');
+    const d = await api.myCourse('c-snap');
+    expect(d.notes).toEqual({});
+    expect(d.quiz).toEqual({});
+    expect(d.feedback).toEqual({});
+    expect(d.comments.map((c) => c.body)).toContain('Shall we read this together?');
+    await expect(api.deleteLessonComment(d.comments.find((c) => c.body.startsWith('Shall'))!.id)).rejects.toThrow();
+    await api.signOut();
+    await as('bob@entruvant.com');
+    const t = await api.teamAcademy('f-lau');
+    expect(t.quiz.length).toBe(1);
+    expect(JSON.stringify(t)).not.toContain('Only for me');
+    await expect(api.giveFeedback('u-margaret', 'l1', '')).rejects.toThrow();
+    await api.giveFeedback('u-margaret', 'l9', 'Well done.');
+    await api.signOut();
+    await as('heath@entruvant.com');
+    expect((await api.teamAcademy('f-lau')).quiz).toEqual([]);
+    await expect(api.giveFeedback('u-margaret', 'l9', 'x')).rejects.toThrow();
+    await expect(api.addLessonComment('l2', 'x', 'f-lau')).rejects.toThrow();
+  });
+  it('a locked course has no player', async () => {
+    await as('margaret@lau.family');
+    await expect(api.myCourse('c-blue')).rejects.toThrow();
+    await expect(api.saveLessonNote('l7', 'x')).rejects.toThrow();
+  });
+});
+
 describe('passkeys', () => {
   it('a passkey becomes the second step, and only its owner can use or remove it', async () => {
     await as('margaret@lau.family');

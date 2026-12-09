@@ -9,6 +9,10 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   Introduction,
   Invitation,
   Lesson,
+  MyCourse,
+  TeamAcademy,
+  QuizResult,
+  CourseSession,
   LessonProgress,
   Message,
   OutboxEvent,
@@ -191,6 +195,19 @@ export interface PortalApi {
   lessons(courseId: string): Promise<Lesson[]>;
   progress(familyId: string): Promise<LessonProgress[]>;
   completeLesson(lessonId: string, response?: string, file?: FileRef): Promise<LessonProgress>;
+  /** Your notes, place, scores and feedback in a course, your family's discussion of it, and its sessions. */
+  myCourse(courseId: string): Promise<MyCourse>;
+  /** The lesson you were last in, for "Continue learning". */
+  lastLesson(): Promise<{ lessonId: string; courseId: string; seconds: number; at: string } | null>;
+  /** Remembers where you are in a lesson (seconds into a video). */
+  touchLesson(lessonId: string, seconds?: number): Promise<void>;
+  /** Private notes: only you ever read them. Empty removes the note. */
+  saveLessonNote(lessonId: string, body: string): Promise<void>;
+  /** Discussion with your family and advisor. Advisors pass the family. */
+  addLessonComment(lessonId: string, body: string, familyId?: string): Promise<void>;
+  deleteLessonComment(id: string): Promise<void>;
+  /** Marks a knowledge check on the server; completes the lesson at or above its pass mark. */
+  submitQuiz(lessonId: string, choices: number[]): Promise<QuizResult>;
 
   // Advisor
   myFamilies(): Promise<Family[]>;
@@ -236,6 +253,18 @@ export interface PortalApi {
   activity(familyId: string): Promise<AuditEvent[]>;
   saveCourse(c: Partial<Course> & Pick<Course, 'title' | 'summary' | 'stage'>): Promise<Course>;
   saveLesson(l: Partial<Lesson> & Pick<Lesson, 'courseId' | 'title' | 'kind' | 'body'>): Promise<Lesson>;
+  deleteLesson(id: string): Promise<void>;
+  /** Moves a lesson up (-1) or down (1) within its course. */
+  moveLesson(id: string, dir: -1 | 1): Promise<void>;
+  /** Knowledge check answers (option index per question), team only. */
+  quizKey(lessonId: string): Promise<number[]>;
+  saveQuizKey(lessonId: string, answers: number[]): Promise<void>;
+  /** Feedback on one member's assignment; only they and the advisor see it. */
+  giveFeedback(userId: string, lessonId: string, body: string): Promise<void>;
+  teamAcademy(familyId: string): Promise<TeamAcademy>;
+  courseSessions(courseId: string): Promise<CourseSession[]>;
+  saveCourseSession(s: Partial<CourseSession> & Pick<CourseSession, 'courseId' | 'starts'>): Promise<string>;
+  deleteCourseSession(id: string): Promise<void>;
   outbox(): Promise<OutboxEvent[]>;
   /** A HubSpot deal pipeline (Entruvant team only); with no id, the busiest one. */
   pipeline(pipelineId?: string): Promise<Pipeline>;

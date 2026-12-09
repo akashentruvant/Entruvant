@@ -25,8 +25,13 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: 'next',
-    title: 'The build log',
+    title: 'A new Academy, and the build log',
     changes: [
+      { audience: 'family', text: 'The Academy, rebuilt: each course opens with what you will take away, then its lessons in sections, with a tick as you finish each one. Pick up where you left off from the Academy page.' },
+      { audience: 'family', text: 'Videos play inside the portal. Knowledge checks show how you did straight away, and you can try again. Each lesson has its own resources, private notes only you can read, and a discussion for your family and your advisor.' },
+      { audience: 'family', text: 'Your advisor can now reply to your assignments, and only you see the reply. Live sessions for a course appear on its page with a Join link, and each course you complete gives you a certificate to print or save.' },
+      { audience: 'team', text: 'Academy course builder: sections, reorder and delete lessons, knowledge checks with a pass mark (answers stay on the server), resources, video from YouTube, Vimeo, Loom or Cloudflare Stream, outcomes and format per course, and live sessions for every family or one.' },
+      { audience: 'team', text: 'Family Academy tab: assignments waiting for your feedback, the family’s discussion with a reply box, and progress with scores and last opened, per person. Nobody’s private notes are ever shown to you.' },
       { audience: 'team', text: 'Build log (Ops): every piece of work on the portal in detail, by day and time: what it does, how we know it works (database, live and app checks), its plan reference and the commits behind it. Filter by status and area, or search. In the menu and as a tab of the admin console.' },
     ],
   },

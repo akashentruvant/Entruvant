@@ -2,6 +2,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
+import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
 import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
@@ -16,6 +17,10 @@ import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarE
   Introduction,
   Invitation,
   Lesson,
+  MyCourse,
+  TeamAcademy,
+  QuizResult,
+  CourseSession,
   LessonProgress,
   Message,
   OutboxEvent,
@@ -80,6 +85,15 @@ export interface DB {
   featureRequests?: (FeatureRequest & { authorId: string; repliedBy?: string })[];
   roadmapVotes?: { itemId: string; userId: string; familyId: string; note?: string; at: string }[];
   community?: { posts: StoredPost[]; replies: StoredReply[]; reports: { id: string; kind: 'post' | 'reply'; targetId: string; reporterId: string; reason: string; at: string; resolved?: boolean }[] };
+  academy?: {
+    quizKeys: Record<string, number[]>;
+    quiz: { userId: string; lessonId: string; familyId: string; score: number; at: string }[];
+    notes: { userId: string; lessonId: string; body: string }[];
+    views: { userId: string; lessonId: string; familyId: string; seconds: number; at: string }[];
+    feedback: { userId: string; lessonId: string; familyId: string; body: string; byId: string; at: string }[];
+    comments: { id: string; lessonId: string; familyId: string; userId: string; body: string; at: string }[];
+    sessions: CourseSession[];
+  };
   hourLines?: (Omit<HourLine, 'logged' | 'billable'> & { familyId: string })[];
   timeEntries?: (Omit<TimeEntry, 'who' | 'item'> & { familyId: string })[];
   events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
@@ -1547,6 +1561,7 @@ export class MockBackend implements PortalApi {
 
   async courses(): Promise<Course[]> {
     const u = this.requireRole('family', 'advisor');
+    this.acad();
     return clone(
       this.db.courses
         .filter((c) => this.courseUnlocked(u, c))
@@ -1556,6 +1571,7 @@ export class MockBackend implements PortalApi {
 
   async lessons(courseId: string): Promise<Lesson[]> {
     const u = this.requireRole('family', 'advisor');
+    this.acad();
     const c = this.db.courses.find((x) => x.id === courseId);
     if (!c || !this.courseUnlocked(u, c)) throw new AccessDenied('This course opens later in your journey.');
     return clone(this.db.lessons.filter((l) => l.courseId === courseId).sort((a, b) => a.order - b.order));
@@ -1584,6 +1600,150 @@ export class MockBackend implements PortalApi {
     if (l.kind === 'assignment') this.audit('submitted_assignment', u.familyId, l.title, l.id);
     this.persist();
     return clone(p);
+  }
+
+  /** Academy 2 demo state, created on first use so older saved demos pick it up. */
+  private acad() {
+    if (!this.db.academy) {
+      const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
+      const ahead = (d: number, h: number) => { const x = new Date(Date.now() + d * 864e5); x.setHours(h, 0, 0, 0); return x.toISOString(); };
+      const sec: Record<string, string> = { l1: 'Start here', l2: 'Start here', l3: 'Reflect', l4: 'Before the workshop', l5: 'After the workshop' };
+      for (const l of this.db.lessons) {
+        if (sec[l.id]) l.section = sec[l.id];
+        const c = this.db.courses.find((x) => x.id === l.courseId);
+        if (c?.program) l.section ||= l.kind === 'assignment' ? 'Your project' : 'Before the session';
+      }
+      for (const c of this.db.courses) if (c.program) c.format = 'live';
+      const disc = this.db.courses.find((c) => c.id === 'c-disc');
+      if (disc) { disc.format = 'live'; disc.outcomes = 'Start a conversation you have been putting off\nListen without fixing\nAgree a next step together'; }
+      const snap = this.db.courses.find((c) => c.id === 'c-snap');
+      if (snap) snap.outcomes = 'Know what the journey is for and what comes next\nSee the three patterns that undo family transitions\nWrite down what you hope your family is still doing in thirty years';
+      const l2 = this.db.lessons.find((l) => l.id === 'l2');
+      if (l2) l2.resources = [{ name: 'The Entruvant journey, on entruvant.com', url: 'https://entruvant.com' }];
+      if (!this.db.lessons.some((l) => l.id === 'l9')) {
+        this.db.lessons.push({
+          id: 'l9', courseId: 'c-snap', order: 4, section: 'Reflect', title: 'Check your understanding', kind: 'quiz', minutes: 3, passMark: 67,
+          body: 'Three short questions on the reading. You can try again.',
+          quiz: [
+            { q: 'What do most families plan for?', options: ['Where the wealth goes', 'Who will carry it', 'Both, equally'] },
+            { q: 'What do families who succeed prepare?', options: ['The paperwork only', 'The people who will carry the wealth', 'A larger portfolio'] },
+            { q: 'What is the Snapshot for?', options: ['A first picture of where your family is', 'A final report', 'An investment review'] },
+          ],
+        });
+      }
+      this.db.academy = {
+        quizKeys: { l9: [0, 1, 0] },
+        quiz: [],
+        notes: [],
+        views: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-lau', seconds: 0, at: ago(2) }],
+        feedback: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-lau', body: 'Sunday dinner is exactly the kind of thing the Blueprint protects. Bring this to Cornerstone; I would like the whole family to hear it.', byId: 'u-bob', at: ago(1) }],
+        comments: [{ id: id(), lessonId: 'l3', familyId: 'f-lau', userId: 'u-david', body: 'I wrote about the business, but Sunday dinner is the better answer.', at: ago(1) }],
+        sessions: [{ id: id(), courseId: 'c-disc', familyId: 'f-lau', starts: ahead(9, 18), minutes: 90, place: 'The Lau home, with Bob', note: 'Bring your answer to the second lesson.' }],
+      };
+    }
+    return this.db.academy;
+  }
+
+  private openLesson(u: User, lessonId: string) {
+    this.acad();
+    const l = this.db.lessons.find((x) => x.id === lessonId);
+    const c = l && this.db.courses.find((x) => x.id === l.courseId);
+    if (!l || !c || !this.courseUnlocked(u, c)) throw new AccessDenied('This lesson is not open to you.');
+    return { l, c };
+  }
+
+  private nameOf(uid?: string) { return this.db.users.find((x) => x.id === uid)?.name ?? 'Someone'; }
+
+  async myCourse(courseId: string): Promise<MyCourse> {
+    const u = this.requireRole('family');
+    const c = this.db.courses.find((x) => x.id === courseId);
+    if (!c || !this.courseUnlocked(u, c)) throw new AccessDenied('This course is not open to you.');
+    const a = this.acad();
+    const ids = new Set(this.db.lessons.filter((l) => l.courseId === courseId).map((l) => l.id));
+    const mine = <T extends { userId: string; lessonId: string }>(xs: T[]) => xs.filter((x) => x.userId === u.id && ids.has(x.lessonId));
+    return clone({
+      notes: Object.fromEntries(mine(a.notes).map((n) => [n.lessonId, n.body])),
+      views: mine(a.views).sort((x, y) => y.at.localeCompare(x.at)).map(({ lessonId, seconds, at }) => ({ lessonId, seconds, at })),
+      quiz: Object.fromEntries(mine(a.quiz).map((q) => [q.lessonId, q.score])),
+      feedback: Object.fromEntries(mine(a.feedback).map((f) => [f.lessonId, { body: f.body, by: this.nameOf(f.byId), at: f.at }])),
+      comments: a.comments.filter((x) => x.familyId === u.familyId && ids.has(x.lessonId)).sort((x, y) => x.at.localeCompare(y.at))
+        .map((x) => ({ id: x.id, lessonId: x.lessonId, userId: x.userId, by: this.nameOf(x.userId), body: x.body, at: x.at })),
+      sessions: a.sessions.filter((x) => x.courseId === courseId && (!x.familyId || x.familyId === u.familyId)).sort((x, y) => x.starts.localeCompare(y.starts)),
+    });
+  }
+
+  async lastLesson() {
+    const u = this.me();
+    if (u.role !== 'family') return null;
+    const v = this.acad().views.filter((x) => x.userId === u.id).sort((x, y) => y.at.localeCompare(x.at))
+      .find((x) => { const l = this.db.lessons.find((y) => y.id === x.lessonId); const c = l && this.db.courses.find((y) => y.id === l.courseId); return c && this.courseUnlocked(u, c); });
+    if (!v) return null;
+    return { lessonId: v.lessonId, courseId: this.db.lessons.find((l) => l.id === v.lessonId)!.courseId, seconds: v.seconds, at: v.at };
+  }
+
+  async touchLesson(lessonId: string, seconds = 0): Promise<void> {
+    const u = this.me();
+    if (u.role !== 'family') return;
+    this.openLesson(u, lessonId);
+    const a = this.acad();
+    const v = a.views.find((x) => x.userId === u.id && x.lessonId === lessonId);
+    if (v) Object.assign(v, { seconds: Math.max(0, Math.round(seconds)), at: nowIso() });
+    else a.views.push({ userId: u.id, lessonId, familyId: u.familyId!, seconds: Math.max(0, Math.round(seconds)), at: nowIso() });
+    this.persist();
+  }
+
+  async saveLessonNote(lessonId: string, body: string): Promise<void> {
+    const u = this.me();
+    this.openLesson(u, lessonId);
+    const a = this.acad();
+    a.notes = a.notes.filter((n) => !(n.userId === u.id && n.lessonId === lessonId));
+    if (body.trim()) a.notes.push({ userId: u.id, lessonId, body: body.slice(0, 10000) });
+    this.persist();
+  }
+
+  async addLessonComment(lessonId: string, body: string, familyId?: string): Promise<void> {
+    const u = this.requireRole('family', 'advisor');
+    if (!body.trim()) throw new Error('Write something first.');
+    const { l, c } = this.openLesson(u, lessonId);
+    const fam = u.role === 'family' ? u.familyId! : familyId;
+    if (!fam) throw new AccessDenied();
+    if (u.role === 'family' && familyId && familyId !== u.familyId) throw new AccessDenied();
+    if (u.role === 'advisor') this.requireAdvisorOf(fam);
+    this.acad().comments.push({ id: id(), lessonId, familyId: fam, userId: u.id, body: body.trim().slice(0, 2000), at: nowIso() });
+    const f = this.getFamily(fam);
+    for (const m of [...this.db.users.filter((x) => x.familyId === fam && x.role === 'family').map((x) => x.id), f.advisorId]) {
+      this.notify(m, u.id, 'comment', `${u.name} commented on “${l.title}”`, fam, `/family/academy/${c.id}?lesson=${l.id}`, `/advisor/families/${fam}?tab=academy`);
+    }
+    this.persist();
+  }
+
+  async deleteLessonComment(cid: string): Promise<void> {
+    const u = this.me();
+    const a = this.acad();
+    const x = a.comments.find((y) => y.id === cid);
+    if (!x || x.userId !== u.id) throw new AccessDenied('You can remove only your own comments.');
+    a.comments = a.comments.filter((y) => y.id !== cid);
+    this.persist();
+  }
+
+  async submitQuiz(lessonId: string, choices: number[]): Promise<QuizResult> {
+    const u = this.requireRole('family');
+    const { l } = this.openLesson(u, lessonId);
+    const a = this.acad();
+    const key = a.quizKeys[lessonId] ?? [];
+    if (!key.length) throw new Error('This knowledge check has no answers set yet.');
+    if (choices.length !== key.length || choices.some((x) => x == null || x < 0)) throw new Error('Answer every question.');
+    const correct = key.map((k, i) => choices[i] === k);
+    const score = Math.round((100 * correct.filter(Boolean).length) / key.length);
+    const prev = a.quiz.find((q) => q.userId === u.id && q.lessonId === lessonId);
+    if (prev) Object.assign(prev, { score: Math.max(prev.score, score), at: nowIso() });
+    else a.quiz.push({ userId: u.id, lessonId, familyId: u.familyId!, score, at: nowIso() });
+    const passed = score >= (l.passMark ?? 0);
+    if (passed && !this.db.progress.some((p) => p.userId === u.id && p.lessonId === lessonId)) {
+      this.db.progress.push({ userId: u.id, familyId: u.familyId!, lessonId, completedAt: nowIso() });
+    }
+    this.persist();
+    return { score, passed, correct };
   }
 
   // ---------- advisor ----------
@@ -1733,9 +1893,10 @@ export class MockBackend implements PortalApi {
     this.requireRole('advisor');
     if (!c.title.trim()) throw new Error('Give the course a title.');
     let x = c.id ? this.db.courses.find((y) => y.id === c.id) : undefined;
-    if (x) Object.assign(x, { title: c.title.trim(), summary: c.summary, stage: c.stage });
+    const extra = { ...(c.format ? { format: c.format } : {}), ...(c.outcomes !== undefined ? { outcomes: c.outcomes } : {}) };
+    if (x) Object.assign(x, { title: c.title.trim(), summary: c.summary, stage: c.stage }, extra);
     else {
-      x = { id: id(), title: c.title.trim(), summary: c.summary, stage: c.stage };
+      x = { id: id(), title: c.title.trim(), summary: c.summary, stage: c.stage, ...extra };
       this.db.courses.push(x);
     }
     this.persist();
@@ -1747,7 +1908,10 @@ export class MockBackend implements PortalApi {
     if (!this.db.courses.some((c) => c.id === l.courseId)) throw new AccessDenied();
     if (!l.title.trim()) throw new Error('Give the lesson a title.');
     let x = l.id ? this.db.lessons.find((y) => y.id === l.id) : undefined;
-    const fields = { title: l.title.trim(), kind: l.kind, body: l.body, videoUrl: l.videoUrl || undefined, minutes: l.minutes || undefined };
+    const fields = {
+      title: l.title.trim(), kind: l.kind, body: l.body, videoUrl: l.videoUrl || undefined, minutes: l.minutes || undefined,
+      section: (l.section ?? '').trim(), resources: cleanResources(l.resources), quiz: cleanQuiz(l.quiz, l.kind), passMark: l.kind === 'quiz' ? l.passMark : undefined,
+    };
     if (x) Object.assign(x, fields);
     else {
       const order = Math.max(0, ...this.db.lessons.filter((y) => y.courseId === l.courseId).map((y) => y.order)) + 1;
@@ -1756,6 +1920,94 @@ export class MockBackend implements PortalApi {
     }
     this.persist();
     return clone(x);
+  }
+
+  async deleteLesson(lid: string): Promise<void> {
+    this.requireRole('advisor');
+    this.db.lessons = this.db.lessons.filter((l) => l.id !== lid);
+    this.db.progress = this.db.progress.filter((p) => p.lessonId !== lid);
+    this.persist();
+  }
+
+  async moveLesson(lid: string, dir: -1 | 1): Promise<void> {
+    this.requireRole('advisor');
+    const l = this.db.lessons.find((x) => x.id === lid);
+    if (!l) throw new AccessDenied();
+    const all = this.db.lessons.filter((x) => x.courseId === l.courseId).sort((a, b) => a.order - b.order);
+    const i = all.indexOf(l);
+    const j = i + dir;
+    if (j < 0 || j >= all.length) return;
+    [all[i], all[j]] = [all[j], all[i]];
+    all.forEach((x, k) => (x.order = k + 1));
+    this.persist();
+  }
+
+  async quizKey(lessonId: string): Promise<number[]> {
+    this.requireRole('advisor');
+    return [...(this.acad().quizKeys[lessonId] ?? [])];
+  }
+
+  async saveQuizKey(lessonId: string, answers: number[]): Promise<void> {
+    this.requireRole('advisor');
+    const l = this.db.lessons.find((x) => x.id === lessonId);
+    if (!l) throw new AccessDenied();
+    const q = l.quiz ?? [];
+    if (answers.length !== q.length) throw new Error('Give one answer for each question.');
+    answers.forEach((a, i) => { if (a == null || a < 0 || a >= q[i].options.length) throw new Error(`Choose the right answer for question ${i + 1}.`); });
+    this.acad().quizKeys[lessonId] = [...answers];
+    this.persist();
+  }
+
+  async giveFeedback(userId: string, lessonId: string, body: string): Promise<void> {
+    const me = this.requireRole('advisor');
+    const m = this.db.users.find((x) => x.id === userId && x.role === 'family');
+    if (!m?.familyId) throw new AccessDenied();
+    this.requireAdvisorOf(m.familyId);
+    if (!body.trim()) throw new Error('Write your feedback first.');
+    if (!this.db.progress.some((p) => p.userId === userId && p.lessonId === lessonId)) throw new Error('Nothing has been submitted yet.');
+    const a = this.acad();
+    a.feedback = a.feedback.filter((f) => !(f.userId === userId && f.lessonId === lessonId));
+    a.feedback.push({ userId, lessonId, familyId: m.familyId, body: body.trim(), byId: me.id, at: nowIso() });
+    const l = this.db.lessons.find((x) => x.id === lessonId)!;
+    this.notify(userId, me.id, 'comment', `${me.name} left feedback on “${l.title}”`, m.familyId, `/family/academy/${l.courseId}?lesson=${l.id}`, `/advisor/families/${m.familyId}?tab=academy`);
+    this.persist();
+  }
+
+  async teamAcademy(familyId: string): Promise<TeamAcademy> {
+    const me = this.me();
+    const a = this.acad();
+    if (me.role !== 'advisor' || this.getFamily(familyId).advisorId !== me.id) return { quiz: [], feedback: [], views: [], comments: [] };
+    const f = <T extends { familyId: string }>(xs: T[]) => xs.filter((x) => x.familyId === familyId);
+    return clone({
+      quiz: f(a.quiz).map(({ userId, lessonId, score, at }) => ({ userId, lessonId, score, at })),
+      feedback: f(a.feedback).map((x) => ({ userId: x.userId, lessonId: x.lessonId, body: x.body, by: this.nameOf(x.byId), at: x.at })),
+      views: f(a.views).map(({ userId, lessonId, at }) => ({ userId, lessonId, at })),
+      comments: f(a.comments).sort((x, y) => x.at.localeCompare(y.at)).map((x) => ({ id: x.id, lessonId: x.lessonId, userId: x.userId, by: this.nameOf(x.userId), body: x.body, at: x.at })),
+    });
+  }
+
+  async courseSessions(courseId: string): Promise<CourseSession[]> {
+    this.requireRole('advisor');
+    return clone(this.acad().sessions.filter((x) => x.courseId === courseId).sort((x, y) => x.starts.localeCompare(y.starts)));
+  }
+
+  async saveCourseSession(x: Partial<CourseSession> & Pick<CourseSession, 'courseId' | 'starts'>): Promise<string> {
+    const me = this.requireRole('advisor');
+    if (x.familyId && this.getFamily(x.familyId).advisorId !== me.id && me.teamRole !== 'ops') throw new AccessDenied('You can schedule a session only for a family you advise.');
+    if (x.joinUrl && !/^https:\/\//.test(x.joinUrl)) throw new Error('The joining link must start with https://');
+    if (!x.starts) throw new Error('Choose a date and time.');
+    const a = this.acad();
+    const row: CourseSession = { id: x.id ?? id(), courseId: x.courseId, familyId: x.familyId || undefined, starts: new Date(x.starts).toISOString(), minutes: x.minutes ?? 60, place: x.place ?? '', joinUrl: x.joinUrl || undefined, note: x.note ?? '' };
+    a.sessions = a.sessions.filter((y) => y.id !== row.id).concat(row);
+    this.persist();
+    return row.id;
+  }
+
+  async deleteCourseSession(sid: string): Promise<void> {
+    this.requireRole('advisor');
+    const a = this.acad();
+    a.sessions = a.sessions.filter((y) => y.id !== sid);
+    this.persist();
   }
 
   async pipeline(pipelineId?: string): Promise<Pipeline> {

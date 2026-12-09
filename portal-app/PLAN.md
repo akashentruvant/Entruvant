@@ -100,7 +100,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 
 | # | Module | Missing today / target |
 |---|---|---|
-| B3 | Academy | Private video hosting, notes, knowledge checks, live session booking, certificates. Platform 5–16 Jan; content depends on Bob |
+| B3 | Academy | **Academy 2 built 9 Dec** (migration 0027, 42 database checks): sections, video player (YouTube, Vimeo, Loom, Cloudflare Stream, .mp4 with resume), knowledge checks marked on the server, resources, private notes, family-only discussion, advisor feedback on assignments, live sessions per course, certificates, continue learning; course builder and family Academy tab. Still to do: private video hosting (needs a provider decision: Cloudflare Stream recommended), file uploads for resources, drip by date, Academy in the family calendar. Content depends on Bob | Built, not live |
 | B4 | Documents | Versions, folders, PDF download. 15–17 Dec |
 | B5 | Ten areas | Today vs in a year shown over time; answers save as you type. 18 Dec |
 | B6 | Notifications | **Built 9 Dec** (migration 0016, 24 new database checks, 267 in all): a bell with what is waiting (tasks given to you, messages in threads you can read, comments on your tasks, published documents), written by the database, never the browser. One email per person at most hourly, after ten minutes unseen, saying only how many things are waiting (server function notify-email, run every 10 minutes); each person can switch emails off on Security. Read notifications deleted after 90 days. **Live 9 Dec** (migration applied, notify-email deployed, 19 live checks pass, released; test emails sent to Akash) |

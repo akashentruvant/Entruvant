@@ -24,17 +24,32 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 83,
-  migrations: 27,
+  migrations: 28,
   serverFunctions: 9,
-  databaseChecks: 423,
+  databaseChecks: 465,
   liveChecks: 20,
-  appChecks: 47,
+  appChecks: 51,
   linesOfCode: 14020,
   screens: 38,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '10:33', ref: 'B3', area: 'Academy', status: 'built',
+    title: 'Academy 2: a proper course player',
+    detail: [
+      'Course page: overview with outcomes, format and time, then lessons grouped into sections with a tick for each one finished; a progress bar; “Continue learning” on the Academy page picks up where you left off.',
+      'Lessons: video played inside the portal (YouTube, Vimeo, Loom, Cloudflare Stream; an .mp4 file also resumes where you stopped), reading, assignments, and knowledge checks marked on the server with a pass mark and retries.',
+      'Each lesson: resources, private notes only the writer can read (not even the advisor), and a discussion for the family and its advisor, never other families.',
+      'Advisors reply to assignments; only that person sees the reply, and they are notified.',
+      'Live sessions per course, for every family or one, shown with a Join link until they end. The Leadership Pathway is marked as taught live.',
+      'A printable certificate for each course completed.',
+      'Course builder: sections, reorder, delete, knowledge-check builder, resources, outcomes, format and sessions. Family Academy tab: work to review, the discussion with replies, progress with scores.',
+    ],
+    proof: 'Migration 0027; 42 database checks (465 in all); 3 app checks; browser run of both sides',
+    commits: ['pending'],
+  },
   {
     date: '2026-12-09', time: '10:16', ref: 'B24 B25', area: 'Process', status: 'live',
     title: 'Release: “Your plan, and hours for the team”',

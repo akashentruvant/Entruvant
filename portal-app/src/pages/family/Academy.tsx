@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../../data';
 import { STAGES, stageName } from '../../content';
-import type { Course as CourseT, Lesson, LessonProgress } from '../../data/types';
+import type { Course as CourseT, Lesson } from '../../data/types';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { FileView, readFile } from '../../ui/files';
 import { PATHWAY_COURSES } from '../../data/pathway';
 import { LEADERSHIP_QUOTES } from '../../testimonials';
 
@@ -13,8 +12,8 @@ export default function Academy() {
   const { data, error } = useLoad(async () => {
     const f = await api.myFamily();
     const courses = await api.courses();
-    const [progress, lessons] = await Promise.all([api.progress(f.id), Promise.all(courses.map((c) => api.lessons(c.id)))]);
-    return { f, courses, progress, lessons };
+    const [progress, lessons, last] = await Promise.all([api.progress(f.id), Promise.all(courses.map((c) => api.lessons(c.id))), api.lastLesson().catch(() => null)]);
+    return { f, courses, progress, lessons, last };
   }, []);
   if (!data) return <Loading error={error} />;
   const done = new Set(data.progress.map((p) => p.lessonId));
@@ -24,6 +23,7 @@ export default function Academy() {
       <PageHead label="Academy" title="Learning for each of you">
         Courses open as your family reaches each stage. Your progress and answers are seen only by you and your advisor.
       </PageHead>
+      <ContinueLearning data={data} done={done} />
       {groups(data.courses).map((g) => (
         <section key={g.name} className="ac-group">
           <div className="ac-head">
@@ -56,6 +56,32 @@ export default function Academy() {
       ))}
       <PathwayPreview walksBusiness={(data.f.tracks ?? ['family']).includes('business')} open={data.courses.some((c) => c.program)} />
     </>
+  );
+}
+
+/** The lesson you were last in, or the first unfinished lesson of the first course you started. */
+function ContinueLearning({ data, done }: { data: { courses: CourseT[]; lessons: Lesson[][]; last: { lessonId: string; courseId: string } | null }; done: Set<string> }) {
+  let ci = data.last ? data.courses.findIndex((c) => c.id === data.last!.courseId) : -1;
+  if (ci < 0) ci = data.lessons.findIndex((ls) => ls.some((l) => done.has(l.id)) && ls.some((l) => !done.has(l.id)));
+  if (ci < 0) ci = data.lessons.findIndex((ls) => ls.length > 0 && ls.some((l) => !done.has(l.id)));
+  if (ci < 0) return null;
+  const c = data.courses[ci];
+  const ls = [...data.lessons[ci]].sort((a, b) => a.order - b.order);
+  const here = ls.find((l) => l.id === data.last?.lessonId && !done.has(l.id)) ?? ls.find((l) => !done.has(l.id));
+  if (!here) return null;
+  const n = ls.filter((l) => done.has(l.id)).length;
+  return (
+    <Link to={`/family/academy/${c.id}?lesson=${here.id}`} className="ac-next">
+      <div>
+        <p className="lbl">{n ? 'Continue learning' : 'Start here'}</p>
+        <h2>{here.title}</h2>
+        <p className="muted small">{c.title} · lesson {ls.indexOf(here) + 1} of {ls.length}</p>
+      </div>
+      <div className="ac-next-r">
+        <div className="bar"><i style={{ width: `${Math.round((n / ls.length) * 100)}%` }} /></div>
+        <span className="btn">{n ? 'Continue' : 'Begin'}</span>
+      </div>
+    </Link>
   );
 }
 
@@ -113,75 +139,4 @@ function groups(cs: CourseT[]) {
   return out;
 }
 
-export function Course() {
-  const { id = '' } = useParams();
-  const { data, error, reload } = useLoad(async () => {
-    const f = await api.myFamily();
-    const course = (await api.courses()).find((c) => c.id === id);
-    const [lessons, progress] = await Promise.all([api.lessons(id), api.progress(f.id)]);
-    return { course, lessons, progress };
-  }, [id]);
-  if (!data) return <Loading error={error} />;
-  if (!data.course) return <Loading error="This course is not open to you yet." />;
-  return (
-    <>
-      <p className="small"><Link to="/family/academy">← Academy</Link></p>
-      <PageHead label={stageName(data.course.stage)} title={data.course.title}>{data.course.summary}</PageHead>
-      {data.lessons.map((l, i) => (
-        <LessonCard key={l.id} n={i + 1} l={l} p={data.progress.find((p) => p.lessonId === l.id)} onDone={reload} />
-      ))}
-    </>
-  );
-}
-
-function LessonCard({ n, l, p, onDone }: { n: number; l: Lesson; p?: LessonProgress; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [resp, setResp] = useState(p?.response ?? '');
-  const [file, setFile] = useState<File | null>(null);
-  const [err, setErr] = useState('');
-
-  async function complete() {
-    setErr('');
-    try {
-      await api.completeLesson(l.id, resp, file ? await readFile(file) : undefined);
-      onDone();
-    } catch (x) {
-      setErr((x as Error).message);
-    }
-  }
-
-  const kind = { video: 'Video', reading: 'Reading', assignment: 'Assignment' }[l.kind];
-  return (
-    <section className="card">
-      <div className="between">
-        <div>
-          <p className="lbl">{n} · {kind}{l.minutes ? ` · ${l.minutes} min` : ''}</p>
-          <h3>{l.title}</h3>
-        </div>
-        <div className="qrow">
-          {p && <span className="pill p-done">Done</span>}
-          <button className="btn ghost" onClick={() => setOpen(!open)}>{open ? 'Close' : p ? 'Review' : 'Open'}</button>
-        </div>
-      </div>
-      {open && (
-        <>
-          {l.kind === 'video' && (l.videoUrl
-            ? <p><a href={l.videoUrl} target="_blank" rel="noopener noreferrer">Watch the video</a></p>
-            : <div className="video">Video coming soon</div>)}
-          <p className="doc">{l.body}</p>
-          {l.kind === 'assignment' ? (
-            <>
-              <label>Your response<textarea rows={4} value={resp} onChange={(e) => setResp(e.target.value)} /></label>
-              <label>Or attach a file<input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></label>
-              {p?.file && <FileView file={p.file} />}
-              <p className="err" role="alert">{err}</p>
-              <button className="btn" onClick={complete}>{p ? 'Update my response' : 'Submit'}</button>
-            </>
-          ) : (
-            !p && <button className="btn" onClick={complete}>Mark as done</button>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
+export { default as Course, Certificate } from './CoursePlayer';
