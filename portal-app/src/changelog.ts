@@ -27,8 +27,6 @@ export const CHANGELOG: Release[] = [
     date: 'next',
     title: 'Your plan, and hours for the team',
     changes: [
-      { audience: 'family', text: 'Passkeys: confirm it’s you with Face ID, Touch ID or Windows Hello instead of typing a code. Set one up in Security.' },
-      { audience: 'team', text: 'Passkeys for the second sign-in step, alongside the authenticator app. Add or remove them in Security; a team account always keeps at least one.' },
       { audience: 'family', text: 'Your plan: the time Entruvant sets aside for your family at each stage, from the first conversation to the Mantle. Open it from Home, under “You are here”.' },
       { audience: 'family', text: 'A document written for one of you, such as your own Discovery Report, is now seen only by you and your advisor, not the rest of your family.' },
       { audience: 'family', text: 'Dates now show correctly wherever you are: due dates and event dates were a day early west of London.' },

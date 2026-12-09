@@ -8,7 +8,7 @@ import { useLoad } from '../ui/hooks';
 import { Loading, PageHead } from '../ui/bits';
 import { AREA_LABEL } from '../ui/usage';
 import TwoStepChoice, { AppSetup } from './TwoStepSetup';
-import PasskeyAdd from './PasskeyAdd';
+import PasskeyAdd, { passkeysSupported } from './PasskeyAdd';
 
 export default function Security() {
   const [n, setN] = useState(0);
@@ -88,13 +88,13 @@ export default function Security() {
               ))}
             </ul>
             <p className="small">
-              <button type="button" className="link" onClick={() => setSetting('passkey')}>Add a passkey on this device</button>
-              {!data.app && <> · <button type="button" className="link" onClick={() => setSetting('app')}>Add an authenticator app</button></>}
+              {passkeysSupported() && <button type="button" className="link" onClick={() => setSetting('passkey')}>Add a passkey on this device</button>}
+              {!data.app && <>{passkeysSupported() && ' · '}<button type="button" className="link" onClick={() => setSetting('app')}>Add an authenticator app</button></>}
             </p>
           </>
         ) : (
           <>
-            <p><b>Off.</b> Add a second step after your password: a passkey (Face ID, Touch ID or Windows Hello) or a code from an app on your phone. Someone who learns your password still cannot get in.</p>
+            <p><b>Off.</b> Add a second step after your password: {passkeysSupported() ? 'a passkey (Face ID, Touch ID or Windows Hello) or a code from an app on your phone' : 'a 6-digit code from an app on your phone'}. Someone who learns your password still cannot get in.</p>
             <button className="btn" onClick={() => setSetting('any')}>Set up two-step verification</button>
           </>
         )}

@@ -7,6 +7,7 @@ import PasskeyAdd, { passkeysSupported } from './PasskeyAdd';
 /** Choose a passkey (default where the browser supports it) or an authenticator app. */
 export default function TwoStepChoice({ onDone }: { onDone: (s: Session) => void }) {
   const [how, setHow] = useState<'passkey' | 'app'>(passkeysSupported() ? 'passkey' : 'app');
+  if (!passkeysSupported()) return <AppSetup onDone={onDone} />;
   return (
     <>
       <div className="tabs" style={{ marginBottom: 16 }} role="tablist" aria-label="How to confirm it’s you">

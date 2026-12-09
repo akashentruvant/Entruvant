@@ -14,7 +14,9 @@ function deviceName() {
   return 'This device';
 }
 
-export const passkeysSupported = () => typeof window !== 'undefined' && !!window.PublicKeyCredential;
+/** Supabase refused to switch on WebAuthn for the live project (9 Dec: "not currently supported"). Shown in the demo only until it is. */
+export const PASSKEYS_LIVE = false;
+export const passkeysSupported = () => (mock || PASSKEYS_LIVE) && typeof window !== 'undefined' && !!window.PublicKeyCredential;
 
 /** Creates a passkey on this device. The browser asks for Face ID, Touch ID, Windows Hello or a security key. */
 export default function PasskeyAdd({ onDone, cta = 'Create a passkey' }: { onDone: (s: Session) => void; cta?: string }) {
