@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 109,
+  commits: 110,
   migrations: 37,
   serverFunctions: 9,
   databaseChecks: 605,
@@ -45,7 +45,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Documents are written in the portal and shown under both names, ready to print or save as PDF. Drafts are hidden from the partner.',
     ],
     proof: '32 new database checks (605 in all); 3 new app checks (68); browser run as the CEF partner and Heath',
-    commits: [],
+    commits: ['bd3edfb'],
   },
   {
     date: '2026-12-09', time: '19:50', ref: 'D4', area: 'Families', status: 'built',
