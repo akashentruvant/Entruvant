@@ -119,7 +119,7 @@ function Votes() {
         <label className="small"><input type="checkbox" checked={tests} onChange={(e) => setTests(e.target.checked)} /> Include test families</label>
       </div>
       {items.length === 0 ? (
-        <section className="card"><p className="muted">No votes yet. Families vote from any roadmap item that is not built; open one to see the button.</p></section>
+        <section className="card"><p className="muted">{data.length ? <>{data.length} vote{data.length === 1 ? '' : 's'} from test families, hidden. <button className="link" onClick={() => setTests(true)}>Show them</button></> : 'No votes yet. Families vote from any roadmap item that is not built; open one to see the button.'}</p></section>
       ) : (
         <ol className="fr">
           {items.map(({ i, vs, families }, n) => {
