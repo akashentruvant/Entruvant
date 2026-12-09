@@ -567,3 +567,39 @@ describe('Community', () => {
     await expect(api.communityPost({ title: 'x', body: 'y', topic: 'general', audience: 'community', anonymous: false })).rejects.toThrow();
   });
 });
+
+describe('travel preferences', () => {
+  const trip: import('./types').TravelDetails = { from_city: 'Toronto', arrive: '2027-03-04', depart: '2027-03-07', cabin: 'business', seat: 'aisle', transfer: 'car', room: 'king', dietary: ['halal'], allergy: 'none', access: 'none' };
+  it('go to Operations only: not the advisor, not the rest of the family', async () => {
+    await as('margaret@lau.family');
+    const r = await api.submitTravel(null, 'Cornerstone', { ...trip });
+    expect((await api.myTravel()).map((x) => x.id)).toEqual([r]);
+    await as('david@lau.family');
+    expect(await api.myTravel()).toEqual([]);
+    await as('bob@entruvant.com');
+    await expect(api.travelRequests()).rejects.toThrow();
+    await expect(api.setTravelStatus(r, 'booked', '')).rejects.toThrow();
+    await as('akash@entruvant.com');
+    const all = await api.travelRequests();
+    expect(all.map((x) => [x.userName, x.status])).toEqual([['Margaret Lau', 'submitted']]);
+  });
+  it('rejects values outside the lists, and staff cannot send them', async () => {
+    await as('margaret@lau.family');
+    await expect(api.submitTravel(null, 'Cornerstone', { ...trip, cabin: 'jet' as never })).rejects.toThrow();
+    await expect(api.submitTravel(null, 'Cornerstone', { ...trip, passport: 'X1' } as never)).rejects.toThrow();
+    await expect(api.submitTravel(null, 'Cornerstone', { ...trip, depart: '2027-03-01' })).rejects.toThrow();
+    await as('akash@entruvant.com');
+    await expect(api.submitTravel(null, 'Cornerstone', { ...trip })).rejects.toThrow();
+  });
+  it('can be changed until booked, and the member sees the status and note', async () => {
+    await as('margaret@lau.family');
+    const r = await api.submitTravel(null, 'Cornerstone', { ...trip });
+    await api.submitTravel(r, 'Cornerstone', { ...trip, seat: 'window' });
+    await as('akash@entruvant.com');
+    await api.setTravelStatus(r, 'booked', 'Itinerary sent by email.');
+    await as('margaret@lau.family');
+    const [mine] = await api.myTravel();
+    expect([mine.status, mine.opsNote, mine.details.seat]).toEqual(['booked', 'Itinerary sent by email.', 'window']);
+    await expect(api.submitTravel(r, 'Cornerstone', { ...trip })).rejects.toThrow();
+  });
+});

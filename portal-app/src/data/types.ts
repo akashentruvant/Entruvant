@@ -143,6 +143,42 @@ export interface DocVersion {
   replacedAt: string;
 }
 
+/** One person's travel and dietary preferences for a gathering. Seen by them and by Ops only. */
+export interface TravelDetails {
+  from_city: string;
+  airport?: string;
+  arrive: string; // YYYY-MM-DD
+  depart: string;
+  cabin: 'economy' | 'premium' | 'business' | 'first' | 'own';
+  seat?: 'aisle' | 'window' | 'none';
+  loyalty?: string;
+  transfer: 'car' | 'own' | 'unsure';
+  room: 'king' | 'twin' | 'suite' | 'accessible';
+  sharing?: string;
+  dietary?: ('vegetarian' | 'vegan' | 'pescatarian' | 'halal' | 'kosher' | 'gluten_free' | 'dairy_free' | 'nut_allergy' | 'shellfish_allergy' | 'other')[];
+  allergy?: 'none' | 'mild' | 'severe' | 'anaphylactic';
+  dietary_note?: string;
+  access?: 'none' | 'step_free' | 'wheelchair' | 'other';
+  access_note?: string;
+  note?: string;
+}
+export type TravelStatus = 'submitted' | 'in_hand' | 'booked' | 'closed';
+export interface TravelRequest {
+  id: string;
+  familyId: string;
+  userId: string;
+  trip: string;
+  details: TravelDetails;
+  status: TravelStatus;
+  opsNote: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Ops view only. */
+  familyName?: string;
+  userName?: string;
+  userEmail?: string;
+}
+
 export interface Message {
   id: string;
   familyId: string;

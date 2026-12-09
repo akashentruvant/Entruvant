@@ -5,6 +5,9 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   Course,
   Doc,
   DocFolder,
+  TravelDetails,
+  TravelRequest,
+  TravelStatus,
   DocVersion,
   Family,
   FileRef,
@@ -105,6 +108,14 @@ export interface PortalApi {
   shareMyDocument(docId: string, share: boolean): Promise<void>;
   /** The family's folders as the caller may see them: all for the advisor; for a member, only folders holding something they may read. */
   documentFolders(familyId: string): Promise<DocFolder[]>;
+  /** Family member: your own travel requests. */
+  myTravel(): Promise<TravelRequest[]>;
+  /** Family member: send travel preferences, or change them until Ops has booked. Goes to Ops. */
+  submitTravel(id: string | null, trip: string, details: TravelDetails): Promise<string>;
+  /** Ops only: every travel request, with who sent it. */
+  travelRequests(): Promise<TravelRequest[]>;
+  /** Ops only: move a request on; the person is told when it is being arranged and when booked. */
+  setTravelStatus(id: string, status: TravelStatus, note: string): Promise<void>;
   /** Earlier versions of a document, newest first, for anyone who may read it. */
   documentHistory(docId: string): Promise<DocVersion[]>;
   /** privateTo undefined = family thread; a member's id = that member's private thread with the advisor. */

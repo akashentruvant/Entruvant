@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../data';
 import { useTeam } from './team';
 import { STAGES, stageIndex } from '../content';
@@ -267,6 +268,7 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
             <h2 style={{ margin: '0 0 4px' }}>{t.title}</h2>
             <p className="small muted">{owner}{t.due ? ` · due ${fmtDate(t.due)}` : ''} · {PRIORITY[t.priority]} priority</p>
             {t.notes && <p style={{ whiteSpace: 'pre-wrap' }}>{t.notes}</p>}
+            {t.templateKey === 'corn-travel' && me.role === 'family' && <p><Link className="btn" to="/family/travel">Fill in your travel preferences</Link></p>}
           </div>
         )}
         {err && <p className="err" role="alert">{err}</p>}

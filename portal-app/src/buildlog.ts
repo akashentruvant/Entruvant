@@ -24,17 +24,29 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 106,
-  migrations: 33,
+  migrations: 34,
   serverFunctions: 9,
-  databaseChecks: 517,
+  databaseChecks: 532,
   liveChecks: 21,
-  appChecks: 57,
+  appChecks: 60,
   linesOfCode: 17000,
-  screens: 41,
+  screens: 43,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '18:20', ref: 'B30', area: 'Families', status: 'built',
+    title: 'Travel preferences, sent to Operations',
+    detail: [
+      'Migration 0033: one request per person per trip, with set choices for cabin, seat, transfer, room, food, allergy severity and access needs. The database rejects any other value or field, so passport and membership numbers cannot be stored.',
+      'Seen by the person who sent it and by Operations only: not their advisor, not the rest of the family. Editable until booked.',
+      'Every request notifies Operations. Marking one in hand or booked notifies the person, with a note.',
+      'The Cornerstone travel task links straight to the form.',
+    ],
+    proof: '15 new database checks (532 in all); 3 new app checks (60); browser run as Margaret and Akash',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '17:10', ref: 'B4 B21', area: 'Families', status: 'built',
     title: 'Document centre: folders, versions and an inline PDF viewer',

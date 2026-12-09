@@ -32,6 +32,8 @@ export const CHANGELOG: Release[] = [
       { audience: 'family', text: 'When your advisor updates a document, the earlier version is kept and you can still read it. You are told it was updated.' },
       { audience: 'team', text: 'Document centre per family: create, rename and remove folders (one level of subfolders), file any document including family uploads, revise a published document (the last version is kept and the readers told), and see each document’s access log.' },
       { audience: 'team', text: 'A family member sees a folder only when it holds something they may read, so a folder’s name never reaches someone it is not about.' },
+      { audience: 'family', text: 'Travel: tell us how you would like to fly, where you are coming from, your room, food and allergies, and any access needs, from set choices. You see when it is being arranged and when it is booked. Only you and our operations team see it.' },
+      { audience: 'team', text: 'Travel requests (Operations only): every person’s preferences in one list, new first. Mark each in hand or booked with a note, and the person is told. Advisors do not see travel details. Passport and membership numbers are never collected in the portal.' },
     ],
   },
   {

@@ -43,6 +43,8 @@ import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
 import CharityOverview from './pages/charity/Overview';
+import FamilyTravel from './pages/family/Travel';
+import TravelRequests from './pages/advisor/Travel';
 
 export const HOME: Record<Role, string> = { family: '/family', advisor: '/advisor', partner: '/partner', charity: '/charity' };
 
@@ -102,6 +104,7 @@ export default function App() {
         <Route path="giving" element={<FamilyGiving />} />
         <Route path="documents" element={<Documents />} />
         <Route path="messages" element={<Messages />} />
+        <Route path="travel" element={<FamilyTravel />} />
       </Route>
       <Route path="/advisor" element={<Guard role="advisor" />}>
         <Route index element={<Today />} />
@@ -120,6 +123,7 @@ export default function App() {
         <Route path="calendar" element={<AdvisorCalendar />} />
         <Route path="hours" element={<HoursOverview />} />
         <Route path="build-log" element={<BuildLog />} />
+        <Route path="travel" element={<TravelRequests />} />
         <Route path="hubspot" element={<HubSpot />} />
         <Route path="hubspot/:dealId" element={<Deal />} />
       </Route>

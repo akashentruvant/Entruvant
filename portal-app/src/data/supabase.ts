@@ -3,7 +3,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
 import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
-  Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
+  Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
   ShareLevel,
   TwoStepSetup,
@@ -96,6 +96,7 @@ const toIntro = (r: Row): Introduction => ({
   id: r.id, partnerId: r.partner_id, familyName: r.family_name, contactName: r.contact_name, contactEmail: r.contact_email,
   note: r.note, cohortId: r.cohort_id ?? undefined, status: r.status, createdAt: r.created_at,
 });
+const toTravel = (r: Row): TravelRequest => ({ id: r.id, familyId: r.family_id, userId: r.user_id, trip: r.trip, details: r.details, status: r.status, opsNote: r.ops_note ?? '', createdAt: r.created_at, updatedAt: r.updated_at });
 const toFolder = (r: Row): DocFolder => ({ id: r.id, familyId: r.family_id, parentId: r.parent_id ?? undefined, name: r.name, ord: r.ord ?? 0 });
 const toInvitation = (r: Row): Invitation => ({
   code: r.code, userId: r.user_id, createdAt: r.created_at, acceptedAt: r.accepted_at ?? undefined,
@@ -441,6 +442,22 @@ export class SupabaseBackend implements PortalApi {
 
   async shareMyDocument(docId: string, share: boolean) {
     check(await this.sb.rpc('share_my_document', { doc: docId, share }));
+  }
+
+  async myTravel(): Promise<TravelRequest[]> {
+    return (check(await this.sb.rpc('my_travel')) as Row[]).map(toTravel);
+  }
+
+  async submitTravel(id: string | null, trip: string, details: TravelDetails): Promise<string> {
+    return check(await this.sb.rpc('submit_travel', { req: id, trip_: trip, details_: details })) as string;
+  }
+
+  async travelRequests(): Promise<TravelRequest[]> {
+    return (check(await this.sb.rpc('travel_requests_ops')) as Row[]).map((r) => ({ ...toTravel(r), familyName: r.family_name, userName: r.user_name, userEmail: r.user_email }));
+  }
+
+  async setTravelStatus(id: string, status: TravelStatus, note: string) {
+    check(await this.sb.rpc('set_travel_status', { req: id, status_: status, note_: note }));
   }
 
   async documentFolders(familyId: string): Promise<DocFolder[]> {

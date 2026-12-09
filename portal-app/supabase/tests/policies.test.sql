@@ -1075,6 +1075,36 @@ select t.raises('another advisor cannot file here', $$select save_folder('000000
 select t.as_user('bob');
 select t.raises('a document cannot go in another family''s folder', $$select file_document('00000000-0000-0000-0000-00000000d001', (select id from t.okafor_folder))$$);
 
+-- Travel preferences (0033): to Ops only
+reset role;
+create table t.trip (id uuid);
+grant select, insert on t.trip to authenticated;
+set role authenticated;
+select t.as_user('margaret');
+insert into t.trip select submit_travel(null, 'Cornerstone', '{"from_city": "Toronto", "airport": "YYZ", "arrive": "2027-05-14", "depart": "2027-05-17", "cabin": "business", "seat": "aisle", "transfer": "car", "room": "king", "dietary": ["gluten_free"], "allergy": "severe", "dietary_note": "Coeliac"}');
+select t.eq('a member sends her travel preferences', t.n('select * from my_travel()'), 1);
+select t.raises('an unexpected field is refused', $$select submit_travel(null, 'Cornerstone', '{"from_city": "Toronto", "arrive": "2027-05-14", "depart": "2027-05-17", "cabin": "business", "transfer": "car", "room": "king", "passport": "X1"}')$$);
+select t.raises('departure before arrival is refused', $$select submit_travel(null, 'Cornerstone', '{"from_city": "Toronto", "arrive": "2027-05-14", "depart": "2027-05-10", "cabin": "business", "transfer": "car", "room": "king"}')$$);
+select t.raises('an unknown dietary choice is refused', $$select submit_travel(null, 'Cornerstone', '{"from_city": "Toronto", "arrive": "2027-05-14", "depart": "2027-05-17", "cabin": "business", "transfer": "car", "room": "king", "dietary": ["anything"]}')$$);
+select t.raises('travel requests are closed to direct reads', 'select * from travel_requests');
+select t.as_user('david');
+select t.eq('her brother never sees them', t.n('select * from my_travel()'), 0);
+select t.raises('... nor can change them', $$select submit_travel((select id from t.trip), 'Cornerstone', '{"from_city": "Paris", "arrive": "2027-05-14", "depart": "2027-05-17", "cabin": "economy", "transfer": "own", "room": "twin"}')$$);
+select t.as_user('bob');
+select t.raises('the family''s advisor does not see them', 'select * from travel_requests_ops()');
+select t.raises('... nor sends them', $$select submit_travel(null, 'Cornerstone', '{"from_city": "Toronto", "arrive": "2027-05-14", "depart": "2027-05-17", "cabin": "business", "transfer": "car", "room": "king"}')$$);
+select t.as_akash();
+select t.eq('Ops sees the request', t.n('select * from travel_requests_ops()'), 1);
+select t.eq('... and was told', t.n($$select * from notifications where title like 'Margaret Lau sent travel preferences%'$$), 1);
+select set_travel_status((select id from t.trip), 'booked', 'Flights and car confirmed');
+select t.as_user('margaret');
+select t.eq('she is told it is booked', t.n($$select * from notifications where title like 'Your travel is booked%'$$), 1);
+select t.raises('a booked request cannot be changed from the portal', $$select submit_travel((select id from t.trip), 'Cornerstone', '{"from_city": "Toronto", "arrive": "2027-05-14", "depart": "2027-05-18", "cabin": "business", "transfer": "car", "room": "king"}')$$);
+select t.as_user('margaret', 'aal1');
+select t.eq('without two-step, nothing', t.n('select * from my_travel()'), 0);
+select t.as_user('peter');
+select t.raises('another family cannot set a status', $$select set_travel_status((select id from t.trip), 'closed', '')$$);
+
 reset role;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',

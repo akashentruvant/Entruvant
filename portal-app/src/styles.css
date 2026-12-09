@@ -1229,3 +1229,25 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
 .dc-newfolder input{flex:1;min-width:200px}
 .dc-newfolder select{width:auto}
 @media (max-width:640px){.dc-two{grid-template-columns:1fr}}
+/* Travel preferences (family form, Ops list) */
+.tv-form{gap:18px}
+.tv-form fieldset{margin:0;padding:0 0 18px;border:0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.tv-form legend{padding:0 0 10px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--goldtx)}
+.tv-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+.tv-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 18px}
+.tv-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 18px}
+.tv-checks label.chk{flex-direction:row;font-weight:500}
+.tv-sum{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 24px}
+.tv-sum dt{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.tv-sum dd{margin:2px 0 0}
+.tv-note{margin:0;padding:10px 14px;background:var(--sand);border-radius:4px}
+.tv-ops{display:grid;grid-template-columns:180px 1fr auto;gap:12px;align-items:end;border-top:1px solid var(--line);padding-top:14px}
+.tv-ops label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+@media (max-width:640px){.tv-ops{grid-template-columns:1fr}}
+.tv-pill{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.tv-pill.tv-submitted{background:var(--navy);color:var(--ivory);border-color:var(--navy)}
+.tv-pill.tv-in_hand{background:#F0CF86;color:var(--deep);border-color:#F0CF86}
+.tv-pill.tv-booked{background:var(--greenbg);color:var(--green);border-color:var(--greenbg)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 14px;font-weight:600;cursor:pointer;color:var(--mute)}
+.seg button.on{background:var(--navy);color:var(--ivory)}

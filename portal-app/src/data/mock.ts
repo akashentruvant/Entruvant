@@ -4,7 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -69,6 +69,7 @@ export interface DB {
   ratings: Rating[];
   docs: Doc[];
   folders?: DocFolder[];
+  travel?: TravelRequest[];
   docVersions?: DocVersion[];
   messages: Message[];
   tasks: StoredTask[];
@@ -485,6 +486,62 @@ export class MockBackend implements PortalApi {
     const d = this.db.docs.find((x) => x.id === docId);
     if (!d || !this.canSeeDoc(u, d)) throw new AccessDenied();
     this.audit('viewed_document', d.familyId, d.title, d.id);
+    this.persist();
+  }
+
+  private checkTravel(d: TravelDetails) {
+    const allowed = ['from_city', 'airport', 'arrive', 'depart', 'cabin', 'seat', 'loyalty', 'transfer', 'room', 'sharing', 'dietary', 'allergy', 'dietary_note', 'access', 'access_note', 'note'];
+    const k = Object.keys(d).find((x) => !allowed.includes(x));
+    if (k) throw new Error(`Unexpected travel detail: ${k}`);
+    if (!d.from_city?.trim()) throw new Error('Say where you are travelling from.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.arrive ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(d.depart ?? '')) throw new Error('Give your arrival and departure dates.');
+    if (d.depart < d.arrive) throw new Error('Departure comes after arrival.');
+    if (!['economy', 'premium', 'business', 'first', 'own'].includes(d.cabin)) throw new Error('Choose how you would like to fly.');
+    if (!['car', 'own', 'unsure'].includes(d.transfer)) throw new Error('Choose how you will get from the airport.');
+    if (!['king', 'twin', 'suite', 'accessible'].includes(d.room)) throw new Error('Choose a room.');
+  }
+
+  async myTravel(): Promise<TravelRequest[]> {
+    const u = this.me();
+    return clone((this.db.travel ?? []).filter((t) => t.userId === u.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  }
+
+  async submitTravel(reqId: string | null, trip: string, details: TravelDetails): Promise<string> {
+    const u = this.me();
+    if (u.role !== 'family' || u.status !== 'active' || !u.familyId) throw new AccessDenied('Only family members send travel preferences.');
+    this.checkTravel(details);
+    const all = (this.db.travel ??= []);
+    let r = reqId ? all.find((t) => t.id === reqId && t.userId === u.id) : undefined;
+    if (reqId) {
+      if (!r || !['submitted', 'in_hand'].includes(r.status)) throw new Error('This request has been booked. Message us to change it.');
+      Object.assign(r, { details, trip: trip.trim() || r.trip, status: 'submitted', updatedAt: nowIso() });
+    } else {
+      r = { id: id(), familyId: u.familyId, userId: u.id, trip: trip.trim() || 'Cornerstone', details, status: 'submitted', opsNote: '', createdAt: nowIso(), updatedAt: nowIso() };
+      all.push(r);
+    }
+    for (const s of this.db.users.filter((x) => x.role === 'advisor' && x.teamRole === 'ops' && x.status === 'active'))
+      this.notify(s.id, u.id, 'request', `${u.name} ${reqId ? 'changed' : 'sent'} travel preferences: ${r.trip}`, u.familyId, '/family/travel', '/advisor/travel');
+    this.persist();
+    return r.id;
+  }
+
+  async travelRequests(): Promise<TravelRequest[]> {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.teamRole !== 'ops') throw new AccessDenied('Travel requests go to Ops.');
+    return clone((this.db.travel ?? []).map((t) => {
+      const p = this.db.users.find((x) => x.id === t.userId);
+      return { ...t, userName: p?.name, userEmail: p?.email, familyName: this.db.families.find((f) => f.id === t.familyId)?.name };
+    }).sort((a, b) => Number(b.status === 'submitted') - Number(a.status === 'submitted') || b.updatedAt.localeCompare(a.updatedAt)));
+  }
+
+  async setTravelStatus(reqId: string, status: TravelStatus, note: string) {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.teamRole !== 'ops') throw new AccessDenied('Travel requests go to Ops.');
+    const r = (this.db.travel ?? []).find((t) => t.id === reqId);
+    if (!r) throw new Error('No such request.');
+    Object.assign(r, { status, opsNote: note, updatedAt: nowIso() });
+    if (status === 'in_hand' || status === 'booked')
+      this.notify(r.userId, u.id, 'request', `${status === 'booked' ? 'Your travel is booked: ' : 'We are arranging your travel: '}${r.trip}`, r.familyId, '/family/travel', '/advisor/travel');
     this.persist();
   }
 
