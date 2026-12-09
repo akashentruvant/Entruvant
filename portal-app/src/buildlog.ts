@@ -23,20 +23,59 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 83,
-  migrations: 28,
+  commits: 90,
+  migrations: 29,
   serverFunctions: 9,
-  databaseChecks: 465,
+  databaseChecks: 483,
   liveChecks: 20,
-  appChecks: 51,
-  linesOfCode: 14020,
-  screens: 38,
+  appChecks: 52,
+  linesOfCode: 17000,
+  screens: 39,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
   {
-    date: '2026-12-09', time: '10:33', ref: 'B3', area: 'Academy', status: 'built',
+    date: '2026-12-09', time: '10:49', ref: 'B28', area: 'Calendar', status: 'built',
+    title: 'Month calendar',
+    detail: [
+      'The family and team calendars open on the whole month: Monday-first weeks, today marked in gold, previous and next month, and a Today button.',
+      'Each day shows its events (gatherings in navy, Entruvant events in gold, family dates in sand); events over several days run across each day. Choosing a day lists its events in full below, with replies and Add to my calendar.',
+      'Events with only an estimated date are listed under the month rather than placed on a day. Unpublished events and past dates are shown faintly. On a phone, each event is a dot.',
+      'The list view is kept, one click away.',
+    ],
+    proof: 'Browser run of the family and team calendars on desktop and phone',
+    commits: ['74bae91'],
+  },
+  {
+    date: '2026-12-09', time: '10:49', ref: 'B29', area: 'Academy', status: 'built',
+    title: 'Academy badges and member profiles',
+    detail: [
+      'A member earns a course’s badge when every lesson in it is complete, checked by the database itself when the last lesson is finished. A badge is kept if a lesson is added later. Courses already completed were awarded on the day.',
+      'New profile page for each family member: name, how they are related, a line in their own words (up to 280 characters), the badges earned, and the courses still to earn. Linked from the menu and from a completed course.',
+      'Who sees a profile: the member, their family and their advisor. Other Entruvant families only if the member switches it on, and then only the name, the line and the badges, never how they are related.',
+      'The advisor’s Academy tab for a family lists the badges each person has earned.',
+    ],
+    proof: 'Migration 0028; 18 database checks (483 in all); 1 app check (52 in all); browser run',
+    commits: ['74bae91'],
+  },
+  {
+    date: '2026-12-09', time: '10:39', ref: 'B3 B27', area: 'Process', status: 'live',
+    title: 'Release: “A new Academy, and the build log”',
+    detail: [
+      'Migration 0027 (Academy 2) applied to the live database; all seven new Academy tables confirmed closed to direct reads by families and the public.',
+      '20 live privacy checks passed before release. Released to portal.entruvant.com; Cloudflare build passed.',
+    ],
+    commits: ['cd292d1'],
+  },
+  {
+    date: '2026-12-09', time: '10:38', ref: 'B27', area: 'Design', status: 'live',
+    title: 'Build log: status filter as separate buttons',
+    detail: ['All, Live, Built not live and Blocked as separate buttons with a count on each, in line with the area and search fields.'],
+    commits: ['f21fb83'],
+  },
+  {
+    date: '2026-12-09', time: '10:33', ref: 'B3', area: 'Academy', status: 'live',
     title: 'Academy 2: a proper course player',
     detail: [
       'Course page: overview with outcomes, format and time, then lessons grouped into sections with a tick for each one finished; a progress bar; “Continue learning” on the Academy page picks up where you left off.',
