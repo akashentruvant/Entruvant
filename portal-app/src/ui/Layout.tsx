@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
-import { mock } from '../data';
+import { api, mock } from '../data';
 import { hasNewChanges } from '../pages/Updates';
 import { ShareBar } from './motion';
 import Menu from './Menu';
@@ -44,6 +44,8 @@ const ICON: Record<string, string> = {
   Academy: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
   Team: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   Security: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  Community: 'M4 5h16v11H9l-5 4z',
+  Admin: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   'Your profile': 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   'My answers': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
   'Ten areas': 'M12 3a9 9 0 1 0 9 9h-9z',
@@ -96,10 +98,18 @@ export default function Layout() {
     if (main) m.observe(main, { childList: true, subtree: true });
     return () => m.disconnect();
   }, []);
+  // Families see Community in the menu only once the team has opened it.
+  const [communityOn, setCommunityOn] = useState(false);
+  useEffect(() => {
+    if (user.role !== 'family') return;
+    let live = true;
+    api.communityOpen().then((v) => { if (live) setCommunityOn(v); }, () => {});
+    return () => { live = false; };
+  }, [user.role, user.id]);
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
-  const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)), ...(user.role === 'family' ? [['/family/profile', 'Your profile'] as [string, string]] : []),
-    ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
+  const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)), ...(user.role === 'family' ? [...(communityOn ? [['/family/community', 'Community'] as [string, string]] : []), ['/family/profile', 'Your profile'] as [string, string]] : []),
+    ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ['/advisor/community', 'Community'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/admin', 'Admin'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
   const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));

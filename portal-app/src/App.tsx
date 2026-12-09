@@ -12,6 +12,8 @@ import AcceptInvite from './pages/AcceptInvite';
 import TwoStep from './pages/TwoStep';
 import ResetPassword from './pages/ResetPassword';
 import Security from './pages/Security';
+import Community from './pages/Community';
+import Admin from './pages/advisor/Admin';
 import type { Session } from './data/types';
 import FamilyHome from './pages/family/Home';
 import Discovery, { DiscoveryArea } from './pages/family/Discovery';
@@ -93,6 +95,7 @@ export default function App() {
         <Route path="discovery" element={<Discovery />} />
         <Route path="calendar" element={<Calendar />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="community" element={<Community />} />
         <Route path="profile/:id" element={<Profile />} />
         <Route path="plan" element={<Plan />} />
         <Route path="discovery/:area" element={<DiscoveryArea />} />
@@ -111,6 +114,8 @@ export default function App() {
         <Route path="giving" element={<GivingConsole />} />
         <Route path="giving/:id" element={<GivingFamily />} />
         <Route path="introductions" element={<AdvisorIntros />} />
+        <Route path="community" element={<Community />} />
+        <Route path="admin" element={<Admin />} />
         <Route path="academy" element={<AdvisorAcademy />} />
         <Route path="calendar" element={<AdvisorCalendar />} />
         <Route path="hours" element={<HoursOverview />} />

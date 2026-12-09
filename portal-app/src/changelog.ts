@@ -24,6 +24,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'The community and the admin console',
+    changes: [
+      { audience: 'family', text: 'The Entruvant community: a private place to share what you are learning with other Entruvant families, or with your own family only. Posts for all families are read by the team first, and you can post without your name. It appears in your menu once it opens.' },
+      { audience: 'team', text: 'Community (menu): the families’ conversations and a queue of posts and replies waiting for the team, with Publish or Do not publish and an optional note to the writer. Anything a family reports is hidden again until one of you looks.' },
+      { audience: 'team', text: 'Admin console (Ops, in the menu): families, people, partners and charities, the access log, the switch that opens the community to families, and the build log.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'A month calendar, badges and your profile',
     changes: [

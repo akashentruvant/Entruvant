@@ -1125,3 +1125,29 @@ ul.plain{list-style:none;padding:0;margin:8px 0 12px}ul.plain li{padding:8px 0;b
 ul.plain.pf-people li{display:flex;flex-direction:column;padding:10px 16px;border:1px solid var(--line);border-radius:4px;background:#fff;min-width:140px}
 .pf-people a{font-weight:700;color:var(--navy)}
 .fa-badges{display:flex;flex-direction:column;gap:10px}.fa-badges li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fa-badges b{min-width:150px}
+
+/* Community */
+.cm-bar{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.cm-act{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-left:auto}
+.cm-topic{margin:0;min-width:200px}
+.cm-form{gap:14px}
+.cm-feed{display:flex;flex-direction:column;gap:12px}
+.cm-post{background:#fff;border:1px solid var(--line);border-radius:4px;padding:20px 24px;display:flex;flex-direction:column;gap:8px}
+.cm-post.held{background:var(--ivory);border-style:dashed}
+.cm-meta{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cm-topic-l{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--goldtx)}
+.cm-post h3{margin:0}
+.cm-title{background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:'Lora',Georgia,serif;font-weight:500;font-size:21px;color:var(--navy)}
+.cm-title:hover{text-decoration:underline;text-underline-offset:4px}
+.cm-post p{margin:0}
+.cm-body{max-width:760px;white-space:pre-line}
+.cm-body.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cm-note{padding:8px 12px;background:var(--sand);border-left:3px solid var(--gold)}
+.cm-links{display:flex;gap:16px;align-items:center}
+.cm-replies{display:flex;flex-direction:column;gap:12px;margin:8px 0 4px;padding-left:20px;border-left:2px solid var(--line)}
+.cm-reply{display:flex;flex-direction:column;gap:4px}.cm-reply.held{opacity:.8}
+.cm-rbody{white-space:pre-line;max-width:720px}
+.cm-rform{display:flex;flex-direction:column;gap:8px;max-width:720px}
+.cm-queue{gap:14px}
+.cm-qi{display:flex;flex-direction:column;gap:6px;padding-top:14px;border-top:1px solid var(--line)}
+.cm-qi p{margin:0}.cm-qt{font-family:'Lora',Georgia,serif;font-size:19px;color:var(--navy)}

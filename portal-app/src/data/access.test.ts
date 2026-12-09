@@ -469,3 +469,45 @@ describe('feature requests', () => {
     expect((await api.myFeatureRequests()).find((x) => x.id === r.id)).toMatchObject({ status: 'planned', reply: 'Coming in B7', roadmapItem: 'B7' });
   });
 });
+
+describe('Community', () => {
+  it('a family post to everyone waits for the team; anonymity holds for other families; a report hides it again', async () => {
+    await as('margaret@lau.family');
+    await api.communityPost({ title: 'Sunday dinners', body: 'How do you keep them going?', topic: 'family', audience: 'community', anonymous: true });
+    expect((await api.communityFeed()).find((p) => p.title === 'Sunday dinners')?.status).toBe('held');
+    await api.signOut();
+    await as('peter@okafor.family');
+    expect((await api.communityFeed()).some((p) => p.title === 'Sunday dinners')).toBe(false);
+    await api.signOut();
+    await as('bob@entruvant.com');
+    const q = (await api.communityQueue()).find((x) => x.title === 'Sunday dinners')!;
+    expect(q.author).toContain('Margaret');
+    await api.communityModerate('post', q.id, 'approved');
+    await api.signOut();
+    await as('peter@okafor.family');
+    const seen = (await api.communityFeed()).find((p) => p.title === 'Sunday dinners')!;
+    expect(seen.author).toBe('A member of the community');
+    expect(JSON.stringify(seen)).not.toContain('Margaret');
+    await api.communityReport('post', seen.id, 'Off topic');
+    await api.signOut();
+    await as('david@lau.family');
+    expect((await api.communityFeed()).some((p) => p.title === 'Sunday dinners')).toBe(false);
+  });
+  it('a family-only post never reaches another family, and a closed community refuses families', async () => {
+    await as('margaret@lau.family');
+    await api.communityPost({ title: 'Just us', body: 'For the Laus', topic: 'family', audience: 'family', anonymous: false });
+    await api.signOut();
+    await as('david@lau.family');
+    expect((await api.communityFeed()).some((p) => p.title === 'Just us')).toBe(true);
+    await api.signOut();
+    await as('peter@okafor.family');
+    expect((await api.communityFeed()).some((p) => p.title === 'Just us')).toBe(false);
+    await api.signOut();
+    await as('akash@entruvant.com');
+    await api.setCommunityOpen(false);
+    await api.signOut();
+    await as('margaret@lau.family');
+    expect(await api.communityOpen()).toBe(false);
+    await expect(api.communityPost({ title: 'x', body: 'y', topic: 'general', audience: 'community', anonymous: false })).rejects.toThrow();
+  });
+});
