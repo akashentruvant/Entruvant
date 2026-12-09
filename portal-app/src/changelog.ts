@@ -24,7 +24,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'A new Academy, and the build log',
     changes: [
       { audience: 'family', text: 'The Academy, rebuilt: each course opens with what you will take away, then its lessons in sections, with a tick as you finish each one. Pick up where you left off from the Academy page.' },
