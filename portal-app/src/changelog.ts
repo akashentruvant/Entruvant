@@ -24,7 +24,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'Share a document written for you',
     changes: [
       { audience: 'family', text: 'A document your advisor wrote for you alone can now be shared with your family, with one button, and taken back at any time. Your family is told you shared it.' },
