@@ -24,9 +24,9 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 115,
-  migrations: 41,
+  migrations: 42,
   serverFunctions: 10,
-  databaseChecks: 721,
+  databaseChecks: 722,
   liveChecks: 21,
   appChecks: 78,
   linesOfCode: 17000,
@@ -41,8 +41,9 @@ export const BUILD_LOG: BuildEntry[] = [
     detail: [
       'Migration 0040: release.sh records each release on live as it goes out. At 23:55 UTC a scheduled job asks the new changelog-email function to send everything not yet emailed, as one email, to the addresses on the list. No release that day, no email.',
       'The two tables are closed to everyone signed in to the portal. The email holds only changelog text, never a family or anything a person wrote.',
+      'Migration 0041: the first live send failed because new tables give the server role no rights (since 0031). It now reads both tables and may set emailed_at, nothing more.',
     ],
-    proof: '5 new database checks (721 in all); email previewed in a browser',
+    proof: '6 new database checks (722 in all); email previewed in a browser; first email sent to Heath on live (13 releases)',
     commits: ['c5aeb7b'],
   },
   {

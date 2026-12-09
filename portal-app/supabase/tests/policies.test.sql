@@ -1446,6 +1446,14 @@ select t.raises('a family cannot read the queue', 'select * from changelog_relea
 reset role;
 select t.eq('visitors and signed-in users hold no rights on either table', (select count(*)::int from information_schema.role_table_grants
   where table_schema = 'public' and table_name in ('changelog_releases', 'changelog_recipients') and grantee in ('anon', 'authenticated')), 0);
+select t.eq('the server function may read both tables and mark a release sent (emailed_at only), and nothing more',
+  case when (select string_agg(table_name || ':' || privilege_type, ',' order by table_name, privilege_type) from information_schema.role_table_grants
+   where table_schema = 'public' and table_name in ('changelog_releases', 'changelog_recipients') and grantee = 'service_role'
+   and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE')) = 'changelog_recipients:SELECT,changelog_releases:SELECT' and
+   (select string_agg(column_name, ',') from information_schema.column_privileges
+   where table_name = 'changelog_releases' and grantee = 'service_role' and privilege_type = 'UPDATE') = 'emailed_at' and
+   has_table_privilege('service_role', 'changelog_releases', 'SELECT')
+  then 1 else 0 end, 1);
 delete from changelog_releases; delete from changelog_recipients;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
