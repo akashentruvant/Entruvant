@@ -21,9 +21,9 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: '2026-12-10',
+    date: '2026-12-09',
     title: 'Notifications',
-    shot: { src: 'img/changes/2026-12-10-menu.webp', alt: 'The new menu: the portal’s sections in large serif type on deep navy, your account and your advisor on the right, and a photograph of a seedling held in two hands.', caption: 'The new menu, as a family sees it.' },
+    shot: { src: 'img/changes/2026-12-09-menu.webp', alt: 'The new menu: the portal’s sections in large serif type on deep navy, your account and your advisor on the right, and a photograph of a seedling held in two hands.', caption: 'The new menu, as a family sees it.' },
     changes: [
       { audience: 'family', text: 'A bell at the top of the portal shows when your advisor gives you a task, writes to you, comments, or publishes a document. Tap one to go straight there.' },
       { audience: 'family', text: 'If you have not seen something within ten minutes, we send one short email. It never says what it is or who it is from, and you can switch it off under Security.' },
