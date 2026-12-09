@@ -6,7 +6,7 @@ import { Loading, PageHead } from '../../ui/bits';
 import { TEAM_ROLE } from '../../data/types';
 
 export default function Team() {
-  const { data, error } = useLoad(() => api.team(), []);
+  const { data, error } = useLoad(async () => (await api.team()).filter((m) => !m.email.endsWith('@example.com')), []); // the live privacy test's throwaway advisors exist for a minute; never show them
   if (!data) return <Loading error={error} />;
   return (
     <>
