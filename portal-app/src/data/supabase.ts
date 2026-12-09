@@ -246,8 +246,9 @@ export class SupabaseBackend implements PortalApi {
     this.me();
     const data = check(await this.sb.rpc('export_my_data'));
     const notes = check(await this.sb.rpc('export_my_notifications'));
-    const community = check(await this.sb.rpc('export_my_community'));
-    return { ...data, my_notifications: notes, my_community: community };
+    // Community data is added once the community exists on this database; an export never fails for want of it.
+    const c = await this.sb.rpc('export_my_community');
+    return c.error ? { ...data, my_notifications: notes } : { ...data, my_notifications: notes, my_community: c.data };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {

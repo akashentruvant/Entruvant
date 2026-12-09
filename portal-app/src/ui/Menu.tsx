@@ -70,10 +70,12 @@ export default function Menu({ role, name, roleLabel, main, account, onClose, on
             )}
           </div>
         </nav>
+        <footer className="mn-foot">
+          <span>God at the Centre</span><i aria-hidden="true" /><span>Family at the Heart</span><i aria-hidden="true" /><span>Stewardship in Everything</span>
+        </footer>
       </div>
       <aside className="mn-pic" aria-hidden="true">
         <img src={`${import.meta.env.BASE_URL}img/menu-seedling.webp`} alt="" onLoad={(e) => e.currentTarget.classList.add("on")} />
-        <p className="mn-words">God at the Centre<br />Family at the Heart<br />Stewardship in Everything</p>
       </aside>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useUser } from '../auth/AuthContext';
 import { CHANGELOG, type Audience } from '../changelog';
 import { PageHead } from '../ui/bits';
@@ -30,6 +30,26 @@ export default function Updates() {
     window.dispatchEvent(new Event('entruvant-seen'));
   }, [me.role]);
 
+  const line = useRef<HTMLDivElement>(null);
+  // The gold line follows the reader down the page; each release's dot fills once it is reached.
+  useEffect(() => {
+    const el = line.current;
+    if (!el) return;
+    let raf = 0;
+    const draw = () => {
+      raf = 0;
+      const mid = window.innerHeight * 0.45;
+      const box = el.getBoundingClientRect();
+      el.style.setProperty('--fill', `${Math.max(0, Math.min(box.height, mid - box.top))}px`);
+      el.querySelectorAll<HTMLElement>('.clog-r').forEach((a) => a.classList.toggle('on', a.querySelector('.clog-dot')!.getBoundingClientRect().top <= mid));
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    draw();
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    return () => { window.removeEventListener('scroll', ask); window.removeEventListener('resize', ask); cancelAnimationFrame(raf); };
+  }, [releases.length]);
+
   return (
     <>
       <PageHead label="What’s new" title="What’s new in the portal">
@@ -37,15 +57,23 @@ export default function Updates() {
           : 'Changes to the portal that affect you, newest first.'}
       </PageHead>
       {releases.length === 0 && <p className="muted">Nothing new yet.</p>}
-      <div className="clog">
+      <div className="clog" ref={line}>
+        <i className="clog-line" aria-hidden="true" />
         {releases.map((r, i) => (
           <article key={r.date + r.title} className="clog-r">
             <header className="clog-when">
               <time dateTime={r.date}>{fmtDate(r.date)}</time>
               <span>Release {String(releases.length - i).padStart(2, '0')}</span>
+              <i className="clog-dot" aria-hidden="true" />
             </header>
             <div className="clog-body">
               <h2>{r.title}</h2>
+              {r.shot && (
+                <figure className="clog-shot">
+                  <div className="clog-mat"><img src={`${import.meta.env.BASE_URL}${r.shot.src}`} alt={r.shot.alt} loading="lazy" width={1600} height={1000} /></div>
+                  {r.shot.caption && <figcaption>{r.shot.caption}</figcaption>}
+                </figure>
+              )}
               <ul>
                 {[...r.changes].sort((a, b) => MINE.advisor.indexOf(a.audience) - MINE.advisor.indexOf(b.audience)).map((c, k) => (
                   <li key={k}>{staff && <span className={`clog-tag t-${c.audience}`}>{TAG[c.audience]}</span>}{c.text}</li>
