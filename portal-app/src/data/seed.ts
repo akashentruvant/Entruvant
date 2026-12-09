@@ -32,7 +32,7 @@ export function seed(): DB {
       'u-eastside': DEMO_PASSWORD,
     },
     families: [
-      { id: 'f-lau', name: 'The Lau family', advisorId: 'u-bob', stage: 'discovery', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-10-02T00:00:00Z', givingAdvisorId: 'u-lawrence', tracks: ['family', 'giving'] },
+      { id: 'f-lau', name: 'The Lau family', advisorId: 'u-bob', stage: 'discovery', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-10-02T00:00:00Z', givingAdvisorId: 'u-lawrence', tracks: ['family', 'business', 'giving'] },
       { id: 'f-okafor', name: 'The Okafor family', advisorId: 'u-heath', stage: 'snapshot', partnerId: 'p-cef', cohortId: 'co-spring27', createdAt: '2026-11-12T00:00:00Z', givingAdvisorId: 'u-lawrence' },
     ],
     partners: [{ id: 'p-cef', name: 'CEF' }],

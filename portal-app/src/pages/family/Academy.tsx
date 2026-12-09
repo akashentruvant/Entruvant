@@ -6,6 +6,8 @@ import type { Course as CourseT, Lesson, LessonProgress } from '../../data/types
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { FileView, readFile } from '../../ui/files';
+import { PATHWAY_COURSES } from '../../data/pathway';
+import { LEADERSHIP_QUOTES } from '../../testimonials';
 
 export default function Academy() {
   const { data, error } = useLoad(async () => {
@@ -52,7 +54,47 @@ export default function Academy() {
           </div>
         </section>
       ))}
+      <PathwayPreview walksBusiness={(data.f.tracks ?? ['family']).includes('business')} open={data.courses.some((c) => c.program)} />
     </>
+  );
+}
+
+/** Before the pathway opens (or for families not on the Business track): what it is, and what people say. */
+function PathwayPreview({ walksBusiness, open }: { walksBusiness: boolean; open: boolean }) {
+  const [quote, setQuote] = useState(0);
+  const progs = groups(PATHWAY_COURSES);
+  return (
+    <section className="ac-group ac-path">
+      {!open && (
+        <>
+          <div className="ac-head">
+            <div><p className="lbl">Leadership Pathway, with Eclipse College</p><h2>{walksBusiness ? 'Opens at the Academy stage' : 'For leaders of a family business'}</h2></div>
+            <p className="muted small">
+              {walksBusiness
+                ? 'Three programs of seven courses, four hours each, for you and the leaders around you.'
+                : 'Part of Business Discovery. Ask your advisor if you would like your family to walk it.'}
+            </p>
+          </div>
+          <div className="ac-progs">
+            {progs.map((g) => (
+              <div key={g.name} className="card course locked">
+                <p className="lbl">{g.courses.length} courses · {g.hours} hours</p>
+                <h3>{g.name}</h3>
+                {PROGRAM_NOTE[g.name] && <p className="muted small" style={{ margin: 0 }}>{PROGRAM_NOTE[g.name][0].toUpperCase() + PROGRAM_NOTE[g.name].slice(1)}.</p>}
+                <ol className="ac-list">{g.courses.map((c) => <li key={c.id}>{c.title.replace(/^Course \d+:\s*/, '')}</li>)}</ol>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <figure className="ac-quote">
+        <p className="lbl">What participants say about Leadership Advantage</p>
+        <blockquote>{LEADERSHIP_QUOTES[quote]}</blockquote>
+        <div className="ac-dots" role="group" aria-label="More comments">
+          {LEADERSHIP_QUOTES.map((_, i) => <button key={i} aria-label={`Comment ${i + 1}`} aria-pressed={i === quote} className={i === quote ? 'on' : ''} onClick={() => setQuote(i)} />)}
+        </div>
+      </figure>
+    </section>
   );
 }
 
