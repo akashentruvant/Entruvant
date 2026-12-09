@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 117,
+  commits: 119,
   migrations: 43,
   serverFunctions: 10,
   databaseChecks: 753,
@@ -45,7 +45,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Family Academy opens with the next connection, its agenda and the preparation form, then the year’s record. Connections join the family calendar. Team: a family’s Academy tab per participant; the Academy page lists the next five weeks.',
     ],
     proof: '31 new database checks (753 in all); 3 new app checks (82); walked through in a browser as Margaret, on a phone, and as Bob',
-    commits: [],
+    commits: ['045dc75'],
   },
   {
     date: '2026-12-10', time: '20:50', ref: 'Phone menu', area: 'Design', status: 'built',
