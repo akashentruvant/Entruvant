@@ -4,7 +4,7 @@ import { api } from '../../data';
 import { QUESTIONS, STAGES, STAGE_PAGE, stageIndex, stageName } from '../../content';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading } from '../../ui/bits';
-import { Greeting } from '../../ui/motion';
+import { Greeting, Highlights, type Highlight } from '../../ui/motion';
 import { ACTION_LABEL } from '../../ui/audit';
 import { PLATFORM_CONTACT, TEAM, initials, photoOf } from '../../team';
 
@@ -74,7 +74,7 @@ export default function FamilyHome() {
         <section className="card dark">
           <p className="lbl">You are here</p>
           <h2>{stageName(family.stage)}</h2>
-          <p>{STAGE_PAGE[family.stage].about}</p>
+          <p>{STAGES[at].blurb}</p>
           {next && <p className="fh-next"><span>Next</span>{next.name}</p>}
           <div className="fh-acts">
             <a className="btn" href="#journey">See the journey</a>
@@ -94,19 +94,8 @@ export default function FamilyHome() {
       </div>
 
       <section className="card" id="journey">
-        <div className="between"><h2 className="fh-h2">Your journey</h2><a className="small" href={STAGE_PAGE[family.stage].url} target="_blank" rel="noreferrer">About each stage</a></div>
-        <ol className="fh-stages">
-          {STAGES.map((s, i) => {
-            const st = i < at ? 'done' : i === at ? 'now' : i === at + 1 ? 'next' : 'later';
-            return (
-              <li key={s.id} className={st}>
-                <small>{s.step}</small>
-                <b>{s.name}</b>
-                <span className={`pill p-${st}`}>{st}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <p className="lbl">Your journey</p>
+        <Highlights label="Your journey" items={journey(family.stage)} start={at} />
       </section>
 
       <div className="fh-three">
@@ -189,6 +178,25 @@ function Mini({ label, title, body, to, cta, children }: { label: string; title:
       <Link to={to} className="fh-cta">{cta}</Link>
     </section>
   );
+}
+
+/** The whole journey as photo cards: done, where you are, what is next and what comes later. */
+function journey(stage: Parameters<typeof stageIndex>[0]): Highlight[] {
+  const at = stageIndex(stage);
+  return STAGES.map((s, i) => {
+    const page = STAGE_PAGE[s.id];
+    const later = i > at + 1;
+    return {
+      id: s.id, short: s.name, title: s.name,
+      kicker: i < at ? `${s.step} · Done` : i === at ? `${s.step} · You are here` : i === at + 1 ? `${s.step} · Next` : `${s.step} · Later`,
+      body: later ? `${page.about} Opens when you reach it; you only ever pay for the stage you are in.` : page.about,
+      mark: String(i + 1).padStart(2, '0'),
+      tone: i < at ? 'green' : i === at ? 'gold' : later ? 'later' : 'navy',
+      img: page.img, pos: page.pos,
+      link: i === at ? { to: '/family/tasks', label: 'What is next for you' } : undefined,
+      href: { url: page.url, label: 'Read more on entruvant.com' },
+    };
+  });
 }
 
 const words = (n: number) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] ?? String(n);
