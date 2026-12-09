@@ -25,6 +25,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'A management dashboard on the roadmap',
+    changes: [
+      { audience: 'team', text: 'Roadmap: a management dashboard (F8) for the team each Monday, with the numbers chosen from Heath, Bob and Lawrence’s answers. Exploring, for the second quarter.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'A tidier menu on phones',
     changes: [
