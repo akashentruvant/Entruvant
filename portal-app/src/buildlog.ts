@@ -23,18 +23,31 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 94,
+  commits: 96,
   migrations: 29,
   serverFunctions: 9,
   databaseChecks: 483,
   liveChecks: 20,
-  appChecks: 52,
+  appChecks: 54,
   linesOfCode: 17000,
-  screens: 39,
+  screens: 41,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '11:47', ref: 'B8 D3', area: 'Families', status: 'built',
+    title: 'Community pages and the admin console in the app',
+    detail: [
+      'Community for families: conversations for all Entruvant families or for your own family only, six topics, posting without your name (the team still sees who), replies, report and take down. A post or reply for all families waits for the team; a report hides it again at once.',
+      'Community for the team: the same conversations with each writer and family named, and a queue to publish or not publish, with an optional note to the writer.',
+      'Families see Community in the menu only once it is opened from the admin console; until then the page says it opens soon.',
+      'Admin console reachable for the Ops lead from the menu: families, people, partners and charities, access log, the Community switch and the build log.',
+      'Checked that 0017 and 0018 can be applied after the migrations already live: every database check passes in that order.',
+    ],
+    proof: '2 new app checks (54 in all); all 483 database checks in live order; browser run of the family and team community and the admin console',
+    commits: ['3b816d5'],
+  },
   {
     date: '2026-12-09', time: '11:41', ref: 'B27 B28 B29', area: 'Process', status: 'live',
     title: 'Release: “A month calendar, badges and your profile”',
@@ -250,7 +263,7 @@ export const BUILD_LOG: BuildEntry[] = [
     detail: [
       'Admin console for the Ops lead: create families and members, manage partners and charities, one access log across the portal. Every admin change is recorded.',
       'Community: moderated posts and groups, family-only posts.',
-      'Pages in progress; not applied to the live database.',
+      'Not yet applied to the live database.',
     ],
     proof: 'Migrations 0017 and 0018 with database checks',
     commits: ['f65ce01', 'bce7307', 'da996f3'],
