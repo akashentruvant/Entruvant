@@ -974,5 +974,42 @@ select t.raises('... nor a course its stage has not reached', $$select my_course
 select t.as_user('margaret', 'aal1');
 select t.raises('without two-step, no Academy extras', $$select my_course('00000000-0000-0000-0000-00000000e001')$$);
 
+-- Badges and profiles (0028)
+select t.as_user('margaret');
+select t.raises('badges are closed to direct reads', 'select * from course_badges');
+select t.raises('... and profiles too', 'select * from member_profiles');
+select t.eq('finishing every lesson of a course earns its badge', jsonb_array_length(member_profile('00000000-0000-0000-0000-0000000000a1') -> 'badges'), 1);
+select t.raises('a profile line is kept short', $$select save_my_profile(repeat('x', 281), false)$$);
+select save_my_profile('Grandmother of five. Learning to listen.', false);
+select t.eq('my line comes back to me', (select (member_profile('00000000-0000-0000-0000-0000000000a1') ->> 'about' = 'Grandmother of five. Learning to listen.')::int), 1);
+reset role;
+insert into courses (id, stage, title) values ('00000000-0000-0000-0000-00000000e009', 'snapshot', 'Two-part course');
+insert into lessons (id, course_id, ord, title, kind) values
+  ('00000000-0000-0000-0000-0000000e0901', '00000000-0000-0000-0000-00000000e009', 1, 'Part one', 'reading'),
+  ('00000000-0000-0000-0000-0000000e0902', '00000000-0000-0000-0000-00000000e009', 2, 'Part two', 'reading');
+insert into lesson_progress (user_id, family_id, lesson_id) values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000e0901');
+set role authenticated;
+select t.as_user('david');
+select t.eq('part of a course earns nothing', (select count(*) from jsonb_array_elements(member_profile('00000000-0000-0000-0000-0000000000a2') -> 'badges') b where b ->> 'title' = 'Two-part course'), 0);
+select t.eq('a badge earned is kept when a lesson is added later', jsonb_array_length(member_profile('00000000-0000-0000-0000-0000000000a2') -> 'badges'), 1);
+select t.eq('my family sees my badges', jsonb_array_length(member_profile('00000000-0000-0000-0000-0000000000a1') -> 'badges'), 1);
+select t.eq('... and the family''s badge list', t.n($$select * from family_badges('00000000-0000-0000-0000-00000000f001')$$), 2);
+select t.as_user('peter');
+select t.raises('another family cannot see a profile that is not public', $$select member_profile('00000000-0000-0000-0000-0000000000a1')$$);
+select t.eq('... nor the family''s badges', t.n($$select * from family_badges('00000000-0000-0000-0000-00000000f001')$$), 0);
+select t.as_user('margaret');
+select save_my_profile('Grandmother of five. Learning to listen.', true);
+select t.as_user('peter');
+select t.eq('once public, another family sees the badges', jsonb_array_length(member_profile('00000000-0000-0000-0000-0000000000a1') -> 'badges'), 1);
+select t.eq('... but not how she is related', (member_profile('00000000-0000-0000-0000-0000000000a1') ? 'relation' and member_profile('00000000-0000-0000-0000-0000000000a1') ->> 'relation' is not null)::int, 0);
+select t.as_user('heath');
+select t.raises('another advisor cannot see a family''s profiles that are not public', $$select member_profile('00000000-0000-0000-0000-0000000000a2')$$);
+select t.as_user('bob');
+select t.raises('advisors have no member profile to save', $$select save_my_profile('x', true)$$);
+select t.eq('the family''s advisor sees every badge', t.n($$select * from family_badges('00000000-0000-0000-0000-00000000f001')$$), 2);
+select t.raises('nobody writes badges directly', $$insert into course_badges (user_id, course_id, family_id) values ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-00000000f001')$$);
+select t.as_user('margaret', 'aal1');
+select t.raises('without two-step, no profiles', $$select member_profile('00000000-0000-0000-0000-0000000000a1')$$);
+
 reset role;
 \echo ALL DATABASE PRIVACY TESTS PASSED

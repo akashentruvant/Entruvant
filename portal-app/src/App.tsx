@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Plan from './pages/family/Plan';
 import HoursOverview from './pages/advisor/Hours';
 import Calendar from './pages/family/Calendar';
+import Profile from './pages/family/Profile';
 import AdvisorCalendar from './pages/advisor/Calendar';
 import { useAuth } from './auth/AuthContext';
 import type { Role } from './data/types';
@@ -91,6 +92,8 @@ export default function App() {
         <Route path="areas" element={<Areas />} />
         <Route path="discovery" element={<Discovery />} />
         <Route path="calendar" element={<Calendar />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="profile/:id" element={<Profile />} />
         <Route path="plan" element={<Plan />} />
         <Route path="discovery/:area" element={<DiscoveryArea />} />
         <Route path="giving" element={<FamilyGiving />} />

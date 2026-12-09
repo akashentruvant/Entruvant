@@ -24,6 +24,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'A month calendar, badges and your profile',
+    changes: [
+      { audience: 'family', text: 'The calendar now opens on the whole month. Move between months, choose a day to see what is on it, or switch back to the list.' },
+      { audience: 'family', text: 'Badges: complete every lesson of an Academy course and its badge is yours to keep. They appear on your new profile, with a line about yourself in your own words.' },
+      { audience: 'family', text: 'Your profile is seen by your family and your advisers only. You can choose to let other Entruvant families see your name, your line and your badges; never anything else.' },
+      { audience: 'team', text: 'Calendar: a month view with families’ dates and unpublished events shown faintly, alongside the list.' },
+      { audience: 'team', text: 'Family Academy tab: the badges each person has earned.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'A new Academy, and the build log',
     changes: [

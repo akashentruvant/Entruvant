@@ -5,6 +5,8 @@ import type { EventDraft, EventKind, EventReplyRow, Family, TeamEvent } from '..
 import { dateRange, dayNum, monShort, monthKey, monthLabel } from '../../calendar';
 import { useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
+import { MonthGrid, inMonth, onDay, type GridEvent } from '../../ui/MonthGrid';
+import { localDay } from '../../ui/hooks';
 
 type Filter = 'all' | 'live' | 'draft' | 'family';
 const FILTERS: [Filter, string][] = [['all', 'Everything'], ['live', 'On families’ calendars'], ['draft', 'Not published'], ['family', 'Family dates']];
@@ -21,11 +23,17 @@ export default function AdvisorCalendar() {
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useState<'month' | 'list'>('month');
+  const [month, setMonth] = useState(() => localDay().slice(0, 7));
+  const [day, setDay] = useState<string | null>(null);
   if (!data) return <Loading error={error} />;
 
   const shown = data.events.filter((e) =>
     filter === 'all' ? true : filter === 'family' ? e.kind === 'family' : e.kind !== 'family' && e.published === (filter === 'live'));
   const months = [...new Set(shown.map((e) => monthKey(e.starts)))];
+  const grid: GridEvent[] = shown.map((e) => ({ id: e.id, title: e.kind === 'family' && e.familyName ? `${e.familyName}: ${e.title}` : e.title, starts: e.starts, ends: e.ends, kind: e.kind, estimate: e.dateStatus === 'estimate', muted: e.kind !== 'family' && !e.published }));
+  const picked = shown.filter((e) => { const g = grid.find((x) => x.id === e.id)!; return day ? onDay(g, day) : inMonth(g, month); });
+  const row = (e: TeamEvent) => <TeamRow key={e.id} e={e} families={data.families} open={open === e.id} toggle={() => setOpen(open === e.id ? null : e.id)} reload={reload} />;
   const live = data.events.filter((e) => e.kind !== 'family' && e.published).length;
 
   return (
@@ -40,19 +48,31 @@ export default function AdvisorCalendar() {
         </div>
         <div className="cal-act">
           <span className="small muted">{live} published</span>
+          <div className="choice" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Month</button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+          </div>
           <button className="btn" onClick={() => { setCreating(!creating); setOpen(null); }} aria-expanded={creating}>New event</button>
         </div>
       </div>
 
       {creating && <EventForm families={data.families} onDone={() => { setCreating(false); reload(); }} />}
-      {shown.length === 0 && <p className="muted">Nothing here.</p>}
+      {view === 'month' && (
+        <>
+          <MonthGrid month={month} events={grid} selected={day} onSelect={setDay} onMonth={setMonth} />
+          <section className="cal-month">
+            <h2>{day ? fmtDate(day) : `All of ${monthLabel(`${month}-01`)}`}</h2>
+            {picked.length === 0 && <p className="muted">{day ? 'Nothing on this day.' : 'Nothing this month.'}</p>}
+            {picked.map(row)}
+          </section>
+        </>
+      )}
 
-      {months.map((m) => (
+      {view === 'list' && shown.length === 0 && <p className="muted">Nothing here.</p>}
+      {view === 'list' && months.map((m) => (
         <section key={m} className="cal-month">
           <h2>{monthLabel(`${m}-01`)}</h2>
-          {shown.filter((e) => monthKey(e.starts) === m).map((e) => (
-            <TeamRow key={e.id} e={e} families={data.families} open={open === e.id} toggle={() => setOpen(open === e.id ? null : e.id)} reload={reload} />
-          ))}
+          {shown.filter((e) => monthKey(e.starts) === m).map(row)}
         </section>
       ))}
     </>

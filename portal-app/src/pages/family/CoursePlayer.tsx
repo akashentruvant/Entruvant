@@ -112,8 +112,11 @@ function Overview({ course, lessons, n, resume, go }: { course: Course; lessons:
       )}
       {complete ? (
         <div className="cp-done">
-          <p><b>You have completed this course.</b> Your certificate is ready.</p>
-          <Link className="btn" to={`/family/academy/${course.id}/certificate`}>View your certificate</Link>
+          <p><b>You have completed this course.</b> Your certificate is ready, and the course’s badge is on your profile.</p>
+          <div className="cal-btns">
+            <Link className="btn" to={`/family/academy/${course.id}/certificate`}>View your certificate</Link>
+            <Link className="btn ghost" to="/family/profile">See your badges</Link>
+          </div>
         </div>
       ) : (
         resume && <button className="btn" onClick={() => go(resume)}>{n ? `Continue: ${resume.title}` : 'Start the course'}</button>

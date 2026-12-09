@@ -39,8 +39,7 @@ import type { FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, Roa
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
-  CallDay,
-} from './types';
+  CallDay, MemberProfile, FamilyBadge } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
 // Today it is backed by MockBackend (browser storage). Later a SupabaseBackend
@@ -262,6 +261,12 @@ export interface PortalApi {
   /** Feedback on one member's assignment; only they and the advisor see it. */
   giveFeedback(userId: string, lessonId: string, body: string): Promise<void>;
   teamAcademy(familyId: string): Promise<TeamAcademy>;
+  /** A member's profile and badges: themselves, their family, their advisor; other families only if the member made it public. */
+  memberProfile(userId: string): Promise<MemberProfile>;
+  /** Family members only: a short line about yourself, and whether other Entruvant families may see your profile. */
+  saveMyProfile(about: string, isPublic: boolean): Promise<void>;
+  /** Every badge in a family, for the family and its advisor. */
+  familyBadges(familyId: string): Promise<FamilyBadge[]>;
   courseSessions(courseId: string): Promise<CourseSession[]>;
   saveCourseSession(s: Partial<CourseSession> & Pick<CourseSession, 'courseId' | 'starts'>): Promise<string>;
   deleteCourseSession(id: string): Promise<void>;

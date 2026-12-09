@@ -28,13 +28,42 @@ describe('sign in', () => {
 
 describe('Academy course player', () => {
   it('knowledge checks are marked on the server and complete the lesson at the pass mark', async () => {
-    await as('margaret@lau.family');
+    await as('david@lau.family');
     await expect(api.submitQuiz('l9', [0])).rejects.toThrow();
     const half = await api.submitQuiz('l9', [0, 0, 1]);
     expect(half).toMatchObject({ score: 33, passed: false, correct: [true, false, false] });
     expect((await api.progress('f-lau')).some((p) => p.lessonId === 'l9')).toBe(false);
     expect((await api.submitQuiz('l9', [0, 1, 0])).passed).toBe(true);
     expect((await api.progress('f-lau')).some((p) => p.lessonId === 'l9')).toBe(true);
+  });
+  it('finishing every lesson of a course earns its badge, which the family and advisor see; other families only if public', async () => {
+    await as('david@lau.family');
+    expect((await api.memberProfile('u-david')).badges).toEqual([]);
+    for (const l of ['l1', 'l2']) await api.completeLesson(l);
+    await api.completeLesson('l3', 'Sunday dinner');
+    expect((await api.memberProfile('u-david')).badges).toEqual([]);
+    await api.submitQuiz('l9', [0, 1, 0]);
+    expect((await api.memberProfile('u-david')).badges.map((b) => b.title)).toEqual(['Beginning well']);
+    expect((await api.memberProfile('u-margaret')).badges.length).toBe(1);
+    await expect(api.saveMyProfile('x'.repeat(281), false)).rejects.toThrow();
+    await api.saveMyProfile('Learning the family business.', false);
+    await api.signOut();
+    await as('bob@entruvant.com');
+    expect((await api.familyBadges('f-lau')).length).toBe(2);
+    expect((await api.memberProfile('u-david')).about).toBe('Learning the family business.');
+    await expect(api.saveMyProfile('x', true)).rejects.toThrow();
+    await api.signOut();
+    await as('peter@okafor.family');
+    await expect(api.memberProfile('u-david')).rejects.toThrow();
+    expect(await api.familyBadges('f-lau')).toEqual([]);
+    await api.signOut();
+    await as('david@lau.family');
+    await api.saveMyProfile('Learning the family business.', true);
+    await api.signOut();
+    await as('peter@okafor.family');
+    const pub = await api.memberProfile('u-david');
+    expect(pub.badges.length).toBe(1);
+    expect(pub.relation).toBeUndefined();
   });
   it('notes, scores and feedback are personal; the discussion is the family’s', async () => {
     await as('margaret@lau.family');

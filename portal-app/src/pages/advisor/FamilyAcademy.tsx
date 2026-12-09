@@ -10,10 +10,10 @@ import { KIND_LABEL } from '../../academy';
 /** The family's Academy for its advisor: work to review, the family's discussion, and progress by person. Never anyone's notes. */
 export default function FamilyAcademy({ familyId, members }: { familyId: string; members: User[] }) {
   const { data, error, reload } = useLoad(async () => {
-    const [family, all, progress, team] = await Promise.all([api.family(familyId), api.courses(), api.progress(familyId), api.teamAcademy(familyId)]);
+    const [family, all, progress, team, badges] = await Promise.all([api.family(familyId), api.courses(), api.progress(familyId), api.teamAcademy(familyId), api.familyBadges(familyId)]);
     const courses = all.filter((c) => stageIndex(c.stage) <= stageIndex(family.stage) && (!c.track || (family.tracks ?? ['family']).includes(c.track)));
     const lessons = (await Promise.all(courses.map((c) => api.lessons(c.id)))).map((ls) => [...ls].sort((a, b) => a.order - b.order));
-    return { courses, lessons, progress, team };
+    return { courses, lessons, progress, team, badges };
   }, [familyId]);
   if (!data) return <Loading error={error} />;
   const active = members.filter((m) => m.status === 'active' && m.role === 'family');
@@ -31,6 +31,17 @@ export default function FamilyAcademy({ familyId, members }: { familyId: string;
 
   return (
     <>
+      <section className="card">
+        <div className="between"><p className="lbl">Badges</p><span className="small muted">Earned by completing every lesson of a course</span></div>
+        {data.badges.length === 0 ? <p className="muted">No badges yet.</p> : (
+          <ul className="plain fa-badges">
+            {active.map((m) => {
+              const mine = data.badges.filter((b) => b.userId === m.id);
+              return <li key={m.id}><b>{m.name}</b>{mine.length ? mine.map((b) => <span key={b.courseId} className="pill p-done" title={`Earned ${fmtDate(b.earnedAt.slice(0, 10))}`}>{b.title}</span>) : <span className="small muted">None yet</span>}</li>;
+            })}
+          </ul>
+        )}
+      </section>
       <section className="card">
         <div className="between"><p className="lbl">Assignments</p><span className="small muted">{waiting ? `${waiting} waiting for your feedback` : 'All answered'}</span></div>
         {submissions.length === 0 && <p className="muted">Nothing submitted yet.</p>}

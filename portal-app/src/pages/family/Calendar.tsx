@@ -5,6 +5,7 @@ import type { CalendarEvent, EventKind, User } from '../../data/types';
 import { KIND_LABEL, dateRange, dayNum, downloadIcs, monShort, monthKey, monthLabel } from '../../calendar';
 import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
+import { MonthGrid, inMonth, onDay, type GridEvent } from '../../ui/MonthGrid';
 
 type Filter = 'all' | EventKind;
 const FILTERS: [Filter, string][] = [['all', 'Everything'], ['gathering', 'Gatherings'], ['entruvant', 'Entruvant'], ['family', 'Your family']];
@@ -21,11 +22,16 @@ export default function Calendar() {
   const [filter, setFilter] = useState<Filter>('all');
   const [past, setPast] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<'month' | 'list'>('month');
+  const [month, setMonth] = useState(() => today().slice(0, 7));
+  const [day, setDay] = useState<string | null>(null);
   if (!data) return <Loading error={error} />;
 
   const now = today();
-  const shown = data.events
-    .filter((e) => filter === 'all' || e.kind === filter)
+  const filtered = data.events.filter((e) => filter === 'all' || e.kind === filter);
+  const grid: GridEvent[] = filtered.map((e) => ({ id: e.id, title: e.title, starts: e.starts, ends: e.ends, kind: e.kind, estimate: e.dateStatus === 'estimate', muted: (e.ends ?? e.starts) < now }));
+  const picked = filtered.filter((e) => { const g = grid.find((x) => x.id === e.id)!; return day ? onDay(g, day) : inMonth(g, month); });
+  const shown = filtered
     .filter((e) => (past ? (e.ends ?? e.starts) < now : (e.ends ?? e.starts) >= now));
   if (past) shown.reverse();
   const months = [...new Set(shown.map((e) => monthKey(e.starts)))];
@@ -46,16 +52,31 @@ export default function Calendar() {
           {FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{l}</button>)}
         </div>
         <div className="cal-act">
-          <button className="btn ghost" onClick={() => setPast(!past)}>{past ? 'Upcoming' : 'Past'}</button>
+          <div className="choice" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Month</button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+          </div>
+          {view === 'list' && <button className="btn ghost" onClick={() => setPast(!past)}>{past ? 'Upcoming' : 'Past'}</button>}
           <button className="btn" onClick={() => setAdding(!adding)} aria-expanded={adding}>Add a date</button>
         </div>
       </div>
 
       {adding && <AddDate onDone={() => { setAdding(false); reload(); }} />}
 
-      {shown.length === 0 && <p className="muted">{past ? 'Nothing here yet.' : 'Nothing coming up here yet. When the team invites families to a gathering, it appears here.'}</p>}
+      {view === 'month' && (
+        <>
+          <MonthGrid month={month} events={grid} selected={day} onSelect={setDay} onMonth={setMonth} />
+          <section className="cal-month">
+            <h2>{day ? fmtDate(day) : `All of ${monthLabel(`${month}-01`)}`}</h2>
+            {picked.length === 0 && <p className="muted">{day ? 'Nothing on this day.' : 'Nothing this month.'}</p>}
+            {picked.map((e) => <EventCard key={e.id} e={e} me={me} members={data.members} past={(e.ends ?? e.starts) < now} reload={reload} />)}
+          </section>
+        </>
+      )}
 
-      {months.map((m) => (
+      {view === 'list' && shown.length === 0 && <p className="muted">{past ? 'Nothing here yet.' : 'Nothing coming up here yet. When the team invites families to a gathering, it appears here.'}</p>}
+
+      {view === 'list' && months.map((m) => (
         <section key={m} className="cal-month">
           <h2>{monthLabel(`${m}-01`)}</h2>
           {shown.filter((e) => monthKey(e.starts) === m).map((e) => (

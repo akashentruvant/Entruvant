@@ -44,6 +44,7 @@ const ICON: Record<string, string> = {
   Academy: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5',
   Team: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   Security: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+  'Your profile': 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   'My answers': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
   'Ten areas': 'M12 3a9 9 0 1 0 9 9h-9z',
   Discovery: 'M12 3a9 9 0 1 0 9 9h-9z',
@@ -97,7 +98,7 @@ export default function Layout() {
   }, []);
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
-  const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)),
+  const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)), ...(user.role === 'family' ? [['/family/profile', 'Your profile'] as [string, string]] : []),
     ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;

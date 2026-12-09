@@ -425,6 +425,12 @@ export interface MyCourse {
 }
 
 /** The Academy for one family, for its advisor. Never anyone's notes. */
+/** A course badge: earned by completing every lesson of a course (0028). Kept if lessons are added later. */
+export interface Badge { courseId: string; title: string; stage: Stage; earnedAt: string }
+/** A member's profile. relation and public come back only to their own family and advisor. */
+export interface MemberProfile { id: string; name: string; relation?: string; about: string; public?: boolean; badges: Badge[] }
+export interface FamilyBadge { userId: string; name: string; courseId: string; title: string; earnedAt: string }
+
 export interface TeamAcademy {
   quiz: { userId: string; lessonId: string; score: number; at: string }[];
   feedback: ({ userId: string; lessonId: string } & LessonFeedback)[];

@@ -16,8 +16,7 @@ import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarE
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   CallDay,
-  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch,
-} from './types';
+  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch, MemberProfile, FamilyBadge } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
 // database (row-level security, supabase/migrations). This class only translates.
@@ -1177,6 +1176,24 @@ export class SupabaseBackend implements PortalApi {
   async teamAcademy(familyId: string): Promise<TeamAcademy> {
     this.role('advisor');
     return check(await this.sb.rpc('team_academy', { fid: familyId })) as TeamAcademy;
+  }
+
+  async memberProfile(userId: string): Promise<MemberProfile> {
+    this.me();
+    const r = check(await this.sb.rpc('member_profile', { uid: userId })) as MemberProfile & { relation: string | null; public: boolean | null };
+    return { ...r, relation: r.relation ?? undefined, public: r.public ?? undefined };
+  }
+
+  async saveMyProfile(about: string, isPublic: boolean): Promise<void> {
+    this.role('family');
+    if (about.trim().length > 280) throw new Error('Keep it to 280 characters.');
+    check(await this.sb.rpc('save_my_profile', { about_: about.trim(), public_: isPublic }));
+  }
+
+  async familyBadges(familyId: string): Promise<FamilyBadge[]> {
+    this.me();
+    const rows = check(await this.sb.rpc('family_badges', { fid: familyId })) as { user_id: string; name: string; course_id: string; title: string; earned_at: string }[];
+    return rows.map((r) => ({ userId: r.user_id, name: r.name, courseId: r.course_id, title: r.title, earnedAt: r.earned_at }));
   }
 
   async courseSessions(courseId: string): Promise<CourseSession[]> {

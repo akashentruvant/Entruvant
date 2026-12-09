@@ -4,7 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
-import type { PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -94,6 +94,8 @@ export interface DB {
     comments: { id: string; lessonId: string; familyId: string; userId: string; body: string; at: string }[];
     sessions: CourseSession[];
   };
+  badges?: { userId: string; courseId: string; familyId: string; earnedAt: string }[];
+  memberProfiles?: Record<string, { about: string; public: boolean }>;
   hourLines?: (Omit<HourLine, 'logged' | 'billable'> & { familyId: string })[];
   timeEntries?: (Omit<TimeEntry, 'who' | 'item'> & { familyId: string })[];
   events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
@@ -1631,9 +1633,11 @@ export class MockBackend implements PortalApi {
           ],
         });
       }
+      // Margaret passed the check, so she has finished "Beginning well" and holds its badge.
+      if (!this.db.progress.some((p) => p.userId === 'u-margaret' && p.lessonId === 'l9')) this.db.progress.push({ userId: 'u-margaret', familyId: 'f-lau', lessonId: 'l9', completedAt: ago(1) });
       this.db.academy = {
         quizKeys: { l9: [0, 1, 0] },
-        quiz: [],
+        quiz: [{ userId: 'u-margaret', lessonId: 'l9', familyId: 'f-lau', score: 100, at: ago(1) }],
         notes: [],
         views: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-lau', seconds: 0, at: ago(2) }],
         feedback: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-lau', body: 'Sunday dinner is exactly the kind of thing the Blueprint protects. Bring this to Cornerstone; I would like the whole family to hear it.', byId: 'u-bob', at: ago(1) }],
@@ -1984,6 +1988,64 @@ export class MockBackend implements PortalApi {
       views: f(a.views).map(({ userId, lessonId, at }) => ({ userId, lessonId, at })),
       comments: f(a.comments).sort((x, y) => x.at.localeCompare(y.at)).map((x) => ({ id: x.id, lessonId: x.lessonId, userId: x.userId, by: this.nameOf(x.userId), body: x.body, at: x.at })),
     });
+  }
+
+  /** Award any badge now due: every lesson of a course completed. Badges are kept once earned. */
+  private earn() {
+    this.acad();
+    const b = (this.db.badges ??= []);
+    const byUser = new Map<string, LessonProgress[]>();
+    for (const p of this.db.progress) byUser.set(p.userId, [...(byUser.get(p.userId) ?? []), p]);
+    for (const c of this.db.courses) {
+      const ls = this.db.lessons.filter((l) => l.courseId === c.id);
+      if (!ls.length) continue;
+      for (const [uid, ps] of byUser) {
+        if (b.some((x) => x.userId === uid && x.courseId === c.id)) continue;
+        const done = ls.map((l) => ps.find((p) => p.lessonId === l.id));
+        if (done.every(Boolean)) b.push({ userId: uid, courseId: c.id, familyId: done[0]!.familyId, earnedAt: done.map((p) => p!.completedAt).sort().reverse()[0] });
+      }
+    }
+    return b;
+  }
+
+  private canSeeProfile(t: User) {
+    const me = this.me();
+    if (t.role !== 'family' || t.status !== 'active') return false;
+    if (me.id === t.id || (me.role === 'family' && me.familyId === t.familyId)) return true;
+    if (me.role === 'advisor' && t.familyId && this.getFamily(t.familyId).advisorId === me.id) return true;
+    return me.role === 'family' && !!this.db.memberProfiles?.[t.id]?.public;
+  }
+
+  async memberProfile(userId: string): Promise<MemberProfile> {
+    const me = this.me();
+    const t = this.db.users.find((u) => u.id === userId);
+    if (!t || !this.canSeeProfile(t)) throw new AccessDenied('Not allowed');
+    const close = (me.role === 'family' && me.familyId === t.familyId) || (me.role === 'advisor' && this.getFamily(t.familyId!).advisorId === me.id);
+    const prof = this.db.memberProfiles?.[t.id];
+    const badges = this.earn().filter((b) => b.userId === t.id).sort((x, y) => x.earnedAt.localeCompare(y.earnedAt)).map((b) => {
+      const c = this.db.courses.find((x) => x.id === b.courseId)!;
+      return { courseId: c.id, title: c.title, stage: c.stage, earnedAt: b.earnedAt };
+    });
+    this.persist();
+    return clone({ id: t.id, name: t.name, relation: close ? t.relation : undefined, about: prof?.about ?? '', public: close ? !!prof?.public : undefined, badges });
+  }
+
+  async saveMyProfile(about: string, isPublic: boolean): Promise<void> {
+    const me = this.me();
+    if (me.role !== 'family') throw new AccessDenied('Only family members have a profile');
+    if (about.trim().length > 280) throw new Error('Keep it to 280 characters.');
+    (this.db.memberProfiles ??= {})[me.id] = { about: about.trim(), public: isPublic };
+    this.persist();
+  }
+
+  async familyBadges(familyId: string): Promise<FamilyBadge[]> {
+    const me = this.me();
+    const ok = (me.role === 'family' && me.familyId === familyId) || (me.role === 'advisor' && this.getFamily(familyId).advisorId === me.id);
+    if (!ok) return [];
+    const out = this.earn().filter((b) => b.familyId === familyId).sort((x, y) => x.earnedAt.localeCompare(y.earnedAt))
+      .map((b) => ({ userId: b.userId, name: this.nameOf(b.userId), courseId: b.courseId, title: this.db.courses.find((c) => c.id === b.courseId)!.title, earnedAt: b.earnedAt }));
+    this.persist();
+    return clone(out);
   }
 
   async courseSessions(courseId: string): Promise<CourseSession[]> {
