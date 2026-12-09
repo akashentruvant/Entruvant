@@ -2,7 +2,9 @@
 // the Entruvant team sees every entry; families see only 'family' changes;
 // partner organisations see only 'partner' changes. Write family and partner
 // lines for them: what they can now do, never how it was built.
-// Add an entry with every release to portal.entruvant.com.
+//
+// Automatic: put what you build under a release dated 'next' (top of the list). scripts/release.sh
+// refuses to release code changes without one, stamps it with the release date and pushes it.
 
 export type Audience = 'team' | 'family' | 'partner';
 
@@ -12,7 +14,8 @@ export interface Change {
 }
 
 export interface Release {
-  date: string; // YYYY-MM-DD
+  /** YYYY-MM-DD, or 'next' for work not yet released (release.sh stamps the date). */
+  date: string;
   title: string;
   /** A picture of the release, from demo data only (never a real family): file in public/img/changes/. */
   shot?: { src: string; alt: string; caption?: string };
@@ -20,6 +23,28 @@ export interface Release {
 }
 
 export const CHANGELOG: Release[] = [
+  {
+    date: 'next',
+    title: 'Discovery, your calendar and the Leadership Pathway',
+    changes: [
+      { audience: 'family', text: 'Discovery: a hundred questions in ten areas, answered in your own words and at your own pace, before or instead of some of your conversations. Rate each area as it is today and where you would like it to be in a year. You choose who reads each answer.' },
+      { audience: 'family', text: 'If your family is walking Business or Giving Discovery as well, each has its own ten areas, on its own tab.' },
+      { audience: 'family', text: 'A calendar: gatherings we would be glad to see you at, evenings Entruvant hosts, and your own calls and dates. Each of you answers for yourself; you see your family’s answers, and only how many other Entruvant families are going, never which. Add any date to your own calendar, or add a family date for us to plan around.' },
+      { audience: 'family', text: 'For families on the Business track, the Leadership Pathway now opens in the Academy at the Academy stage: Leadership Advantage, Executive Leadership Advantage and Leadership Mastery, seven courses each.' },
+      { audience: 'team', text: 'Discovery tab on each family: choose its tracks (Family, Business, Giving), see each member’s ratings side by side and the answers they shared with you in report order, and start the report draft in the sample report’s structure.' },
+      { audience: 'team', text: 'Calendar (menu, under More): Lawrence’s 2027–28 gatherings with tier, room, access, cost, who goes and notes. Nothing reaches families until you publish it, and families never see the notes. See who replied, by name; add a family’s call or meeting to their calendar.' },
+      { audience: 'team', text: 'The Leadership Pathway in the Academy: 21 courses in three programs, shown only to Business-track families from the Academy stage.' },
+      { audience: 'team', text: 'The staff menu fits on one line. Feature requests says when votes are hidden because they came from test families, instead of showing nothing.' },
+    ],
+  },
+  {
+    date: '2026-12-09',
+    title: 'A new Home',
+    changes: [
+      { audience: 'family', text: 'A new Home: what is waiting for you, where you are on the journey, your advisers with their photographs and how to reach them, and the whole journey in pictures.' },
+      { audience: 'team', text: 'Family Home rebuilt on the entruvant.com demonstration layout: to-dos with Done buttons, a “You are here” card, advisers with photos (Akash for platform and logistics), the photo journey, Academy, Giving and questions at a glance.' },
+    ],
+  },
   {
     date: '2026-12-09',
     title: 'Your say on the roadmap',

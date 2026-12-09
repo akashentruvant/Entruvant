@@ -124,7 +124,17 @@ Branches in this repository:
 | `portal` | The portal, as released | entruvant-portal.pages.dev (Cloudflare builds every push) |
 | `claude/portal-mvp` | Work in progress | claude-portal-mvp.entruvant-portal.pages.dev, **on the live database** |
 
-Work happens on a working branch and reaches `portal` through a pull request. Cloudflare settings:
+Work happens on a working branch and reaches `portal` only through `scripts/release.sh --push` (after
+approval). What's new is kept automatically:
+
+- Whatever you build goes under a release dated `'next'` at the top of `src/changelog.ts`, with lines
+  written for families, partners and the team. A hook (`.claude/hooks/changelog-guard.sh`) stops a commit
+  that changes the portal while there is no `'next'` release; `[no-changelog]` in the message skips it.
+- `scripts/release.sh` refuses to release code changes without a `'next'` release, runs the type check and
+  tests, stamps the release with today's date and commits it; `--push` then publishes to `portal`.
+- `src/changelog.test.ts` checks there is at most one `'next'` release, first, and dates are newest first.
+
+Cloudflare settings:
 root directory `portal-app`, build `npm run build`, output `dist`, `NODE_VERSION=20`.
 Keep `portal-app/` off `main`: GitHub Pages would publish its source on entruvant.com.
 

@@ -62,7 +62,7 @@ export default function Updates() {
         {releases.map((r, i) => (
           <article key={r.date + r.title} className="clog-r">
             <header className="clog-when">
-              <time dateTime={r.date}>{fmtDate(r.date)}</time>
+              {r.date === 'next' ? <time>In preview</time> : <time dateTime={r.date}>{fmtDate(r.date)}</time>}
               <span>Release {String(releases.length - i).padStart(2, '0')}</span>
               <i className="clog-dot" aria-hidden="true" />
             </header>
