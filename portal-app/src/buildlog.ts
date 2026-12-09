@@ -36,7 +36,7 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
   {
-    date: '2026-12-10', time: '00:15', ref: 'What’s new', area: 'Portal', status: 'built',
+    date: '2026-12-10', time: '00:15', ref: 'What’s new', area: 'Charities', status: 'built',
     title: 'What’s new for charities',
     detail: [
       'Charity users had an empty What’s new page: the changelog had no lines written for them. Charities are now an audience of their own, with lines for the portal opening, phase 1 and phase 2.',
