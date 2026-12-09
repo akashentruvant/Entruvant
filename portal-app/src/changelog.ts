@@ -25,6 +25,8 @@ export const CHANGELOG: Release[] = [
       { audience: 'family', text: 'A bell at the top of the portal shows when your advisor gives you a task, writes to you, comments, or publishes a document. Tap one to go straight there.' },
       { audience: 'family', text: 'If you have not seen something within ten minutes, we send one short email. It never says what it is or who it is from, and you can switch it off under Security.' },
       { audience: 'family', text: 'Your journey now shows every stage, with a photo and a short description, and a link to read more on our website.' },
+      { audience: 'family', text: 'A new menu: every part of the portal on one quiet page, with your advisor’s name and a way to write to them.' },
+      { audience: 'team', text: 'New menu (replaces the wheel): all sections on one full-screen page, account pages set apart. The scrolling “Together, we…” text on the family Home is gone.' },
       { audience: 'team', text: 'The bell: tasks given to you, messages in your families’ threads, comments on your tasks, and documents published, each linking to the right place. Emails say only how many things are waiting, at most one an hour, after ten minutes unseen.' },
     ],
   },

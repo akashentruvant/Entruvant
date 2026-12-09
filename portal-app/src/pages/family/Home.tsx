@@ -4,7 +4,7 @@ import { api } from '../../data';
 import { QUESTIONS, stageName } from '../../content';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { Greeting, Highlights, ScrollWords, type Highlight } from '../../ui/motion';
+import { Greeting, Highlights, type Highlight } from '../../ui/motion';
 import { STAGES, STAGE_PAGE, stageIndex } from '../../content';
 import { ACTION_LABEL } from '../../ui/audit';
 
@@ -56,7 +56,6 @@ export default function FamilyHome() {
           {docs.length === 0 && <p className="muted small">Your advisor will publish your Snapshot here.</p>}
         </section>
       </div>
-      <ScrollWords prefix="Together, we" words={['listen to your family', 'write down what matters', 'prepare the people you love', 'give with purpose', 'carry your legacy forward']} />
       <section className="card">
         <p className="lbl">Who has seen your family’s information</p>
         <p className="muted small" style={{ margin: 0 }}>Every time someone at Entruvant opens your family’s answers or documents, it is recorded here.</p>

@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth, useUser } from '../auth/AuthContext';
 import { mock } from '../data';
 import { hasNewChanges } from '../pages/Updates';
-import { ShareBar, WheelNav } from './motion';
+import { ShareBar } from './motion';
+import Menu from './Menu';
 import { useUsageLog } from './usage';
 import CommandMenu, { openCommandMenu } from './CommandMenu';
 import NewTask from './NewTask';
@@ -96,6 +97,7 @@ export default function Layout() {
     ...(user.role === 'advisor' ? [['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
+  const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));
 
   return (
     <>
@@ -148,19 +150,10 @@ export default function Layout() {
       </nav>
 
       {menu && (
-        <div className="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => e.target === e.currentTarget && setMenu(false)}>
-          <div className="sheet-in">
-            <div className="sheet-who">
-              <b>{user.name}</b>
-              <span>{ROLE_LABEL[user.role]}</span>
-            </div>
-            <WheelNav onGo={() => setMenu(false)} items={[...items, ...extra.filter(([to]) => !items.some(([t]) => t === to))].map(([to, label]) => ({
-              to, label: to === '/updates' && fresh ? `${label} •` : label, icon: <Icon name={label} />,
-              current: end(to) ? loc.pathname === to : loc.pathname.startsWith(to),
-            }))} />
-            <button className="btn ghost sheet-out" onClick={out}>Sign out</button>
-          </div>
-        </div>
+        <Menu role={user.role} name={user.name} roleLabel={ROLE_LABEL[user.role]} onClose={() => setMenu(false)} onSignOut={out}
+          main={[...items, ...extra.filter(([to]) => to === '/advisor/team')].map(([to, label]) => ({ to, label, current: here(to) }))}
+          account={extra.filter(([to]) => !items.some(([t]) => t === to) && to !== '/advisor/team')
+            .map(([to, label]) => ({ to, label, current: here(to), badge: to === '/updates' && fresh }))} />
       )}
     </>
   );
