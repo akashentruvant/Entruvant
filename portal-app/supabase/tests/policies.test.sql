@@ -1455,6 +1455,69 @@ select t.eq('the server function may read both tables and mark a release sent (e
    has_table_privilege('service_role', 'changelog_releases', 'SELECT')
   then 1 else 0 end, 1);
 delete from changelog_releases; delete from changelog_recipients;
+-- Academy monthly connections (0042): the participant, their family's advisor and whoever runs it; nobody else
+set role authenticated;
+select t.as_user('heath');
+select t.raises('another family''s advisor cannot schedule connections', $$select schedule_connections('00000000-0000-0000-0000-0000000000a1', now() + interval '2 days')$$);
+select t.as_user('bob');
+select t.raises('a connection is run by the Entruvant team', $$select schedule_connections('00000000-0000-0000-0000-0000000000a1', now() + interval '2 days', 60, '', '', '00000000-0000-0000-0000-0000000000d1')$$);
+select t.raises('no more than a year at a time', $$select schedule_connections('00000000-0000-0000-0000-0000000000a1', now() + interval '2 days', 60, '', '', null, 13)$$);
+select t.eq('the family''s advisor schedules a year for one participant, run by a colleague',
+  schedule_connections('00000000-0000-0000-0000-0000000000a1', now() + interval '2 days', 60, 'The library', '', '00000000-0000-0000-0000-0000000000b2', 3)::bigint, 3);
+select t.raises('nobody signed in reads the table directly', 'select * from academy_connections');
+select t.as_user('margaret');
+select t.eq('the participant sees their connections', jsonb_array_length(my_connections())::bigint, 3);
+select t.eq('and hears they are scheduled', t.n($$select * from notifications where kind = 'academy' and title = 'Your monthly connections are scheduled for the year'$$), 1);
+select t.raises('the participant cannot read the table directly', 'select * from academy_connections');
+select t.eq('a participant sees no staff list', jsonb_array_length(staff_connections())::bigint, 0);
+select t.as_user('david');
+select t.eq('others in the family see none of them', jsonb_array_length(my_connections())::bigint, 0);
+create temp table t_conn as select null::uuid id;
+reset role;
+truncate t_conn; insert into t_conn select id from academy_connections order by starts_at limit 1;
+grant select on t_conn to authenticated;
+set role authenticated;
+select t.as_user('david');
+select t.raises('another family member cannot prepare for it', $$select save_connection_prep((select id from t_conn), 'x', 'y', 'z')$$);
+select t.as_user('heath');
+select t.eq('another advisor sees none', jsonb_array_length(staff_connections())::bigint, 0);
+select t.raises('or changes one', $$select update_connection((select id from t_conn), '{"place":"x"}')$$);
+select t.as_user('cef');
+select t.eq('a partner sees none', jsonb_array_length(staff_connections())::bigint, 0);
+select t.as_user('eastside');
+select t.eq('a charity sees none', jsonb_array_length(staff_connections())::bigint, 0);
+select t.as_user('lawrence');
+select t.eq('whoever runs it sees them', jsonb_array_length(staff_connections())::bigint, 3);
+select t.as_user('margaret');
+select save_connection_prep((select id from t_conn), 'Wrote the letter', 'The trust deed', 'Talking to my brother');
+select t.as_user('lawrence');
+select t.eq('whoever runs it hears the participant has prepared', t.n($$select * from notifications where kind = 'academy' and title like '%has prepared%'$$), 1);
+select t.eq('and reads the preparation', (select count(*) from jsonb_array_elements(staff_connections()) e where e ->> 'prep_stalled' = 'The trust deed'), 1);
+select t.raises('a connection in the future cannot be recorded', $$select record_connection((select id from t_conn), '{"status":"held"}')$$);
+select t.raises('held or missed only goes through recording', $$select update_connection((select id from t_conn), '{"status":"held"}')$$);
+select update_connection((select id from t_conn), jsonb_build_object('starts_at', now() - interval '1 hour', 'agenda', '["Actions", "  ", "The Mantle"]'::jsonb));
+select t.eq('the agenda keeps its real lines', (select count(*) from jsonb_array_elements(staff_connections()) e where jsonb_array_length(e -> 'agenda') = 2), 1);
+select record_connection((select id from t_conn), '{"status":"held","progress":"some_progress","shared_notes":"Good month","private_notes":"Watch the brother","next_steps":"Call the lawyer","development":"Coaching"}');
+select t.as_user('bob');
+select t.eq('the family''s advisor reads the private notes', (select count(*) from jsonb_array_elements(staff_connections('00000000-0000-0000-0000-00000000f001')) e where e ->> 'private_notes' = 'Watch the brother'), 1);
+select t.as_user('margaret');
+select t.eq('the participant hears notes are ready and that it moved', t.n($$select * from notifications where kind = 'academy' and title in ('Notes from your monthly connection are ready', 'Your monthly connection has moved')$$), 2);
+select t.eq('the participant reads the notes written for them', (select count(*) from jsonb_array_elements(my_connections()) e where e ->> 'shared_notes' = 'Good month' and e ->> 'progress' = 'some_progress'), 1);
+select t.eq('but never the private notes', (select count(*) from jsonb_array_elements(my_connections()) e where e ? 'private_notes' or e::text like '%Watch the brother%'), 0);
+select t.raises('nor prepares for one already held', $$select save_connection_prep((select id from t_conn), 'a', 'b', 'c')$$);
+select t.as_user('bob');
+select update_connection((select (e ->> 'id')::uuid from jsonb_array_elements(staff_connections()) e order by e ->> 'starts_at' desc limit 1), '{"status":"cancelled"}');
+select t.as_user('margaret');
+select t.eq('a cancelled connection leaves the participant''s list', jsonb_array_length(my_connections())::bigint, 2);
+reset role;
+select t.eq('the day before, participant and runner are reminded once', run_connection_reminders((select (starts_at at time zone 'utc')::date - 1 from academy_connections where status = 'scheduled' order by starts_at limit 1))::bigint, 1);
+select t.eq('and only once', run_connection_reminders((select (starts_at at time zone 'utc')::date - 1 from academy_connections where status = 'scheduled' order by starts_at limit 1))::bigint, 0);
+select t.eq('visitors and signed-in users hold no rights on the table', (select count(*)::int from information_schema.role_table_grants
+  where table_schema = 'public' and table_name = 'academy_connections' and grantee in ('anon', 'authenticated')), 0);
+select t.eq('visitors cannot call any of it', (case when has_function_privilege('anon', 'my_connections()', 'execute') or has_function_privilege('anon', 'staff_connections(uuid)', 'execute')
+  or has_function_privilege('authenticated', 'run_connection_reminders(date)', 'execute') then 1 else 0 end)::bigint, 0);
+delete from academy_connections; drop table t_conn;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

@@ -46,6 +46,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   DealDetail,
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
+  Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
   CallDay, MemberProfile, FamilyBadge } from './types';
 
@@ -306,6 +307,10 @@ export interface PortalApi {
   deleteLessonComment(id: string): Promise<void>;
   /** Marks a knowledge check on the server; completes the lesson at or above its pass mark. */
   submitQuiz(lessonId: string, choices: number[]): Promise<QuizResult>;
+  /** Your own monthly connections, oldest first. Cancelled ones and private notes never come back. */
+  myConnections(): Promise<Connection[]>;
+  /** Before a connection: what has moved, what has stalled, where you would like help. */
+  saveConnectionPrep(id: string, moved: string, stalled: string, help: string): Promise<void>;
 
   // Advisor
   myFamilies(): Promise<Family[]>;
@@ -375,6 +380,14 @@ export interface PortalApi {
   courseSessions(courseId: string): Promise<CourseSession[]>;
   saveCourseSession(s: Partial<CourseSession> & Pick<CourseSession, 'courseId' | 'starts'>): Promise<string>;
   deleteCourseSession(id: string): Promise<void>;
+  /** Connections the caller runs or advises on, for one family or all. Private notes included. */
+  staffConnections(familyId?: string): Promise<StaffConnection[]>;
+  /** The family's advisor schedules a participant's year (up to 12 monthly connections). */
+  scheduleConnections(s: ConnectionSeries): Promise<number>;
+  /** Move, cancel, reassign or set the agenda. */
+  updateConnection(id: string, patch: ConnectionPatch): Promise<void>;
+  /** Afterwards: held or missed, progress, notes for the participant and private notes. */
+  recordConnection(id: string, r: ConnectionRecord): Promise<void>;
   outbox(): Promise<OutboxEvent[]>;
   /** A HubSpot deal pipeline (Entruvant team only); with no id, the busiest one. */
   pipeline(pipelineId?: string): Promise<Pipeline>;

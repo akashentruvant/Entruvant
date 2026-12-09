@@ -16,12 +16,16 @@ export default function Calendar() {
   const me = useUser();
   const { data, error, reload } = useLoad(async () => {
     const f = await api.myFamily();
-    const [events, members, visits] = await Promise.all([api.myCalendar(), api.familyMembers(f.id), api.visits().catch(() => [])]);
+    const [events, members, visits, conns] = await Promise.all([api.myCalendar(), api.familyMembers(f.id), api.visits().catch(() => []), api.myConnections().catch(() => [])]);
+    // Your own monthly connections (the Academy), seen only by you.
+    const connEvents: CalendarEvent[] = conns.filter((c) => c.status === 'scheduled').map((c) => ({
+      id: `conn-${c.id}`, kind: 'family', title: 'Your monthly connection', starts: c.startsAt, ends: new Date(new Date(c.startsAt).getTime() + c.minutes * 6e4).toISOString(),
+      place: c.place, dateStatus: 'confirmed', summary: `With ${c.runnerName}. Prepare in the Academy.`, mine: false, familiesGoing: 0, replies: [] }));
     // Confirmed visits to a charity appear as family dates (they are not stored in the calendar itself).
     const visitEvents: CalendarEvent[] = visits.filter((v) => v.status === 'confirmed' && v.startsAt).map((v) => ({
       id: `visit-${v.id}`, kind: 'family', title: `Giving in person: ${v.charityName}`, starts: v.startsAt!, place: v.place, dateStatus: 'confirmed',
       summary: [v.attendees.join(', '), v.arrival && `On arrival: ${v.arrival}`].filter(Boolean).join(' · '), mine: false, familiesGoing: 0, replies: [] }));
-    return { events: [...events, ...visitEvents].sort((a, b) => a.starts.localeCompare(b.starts)), members: members.filter((m) => m.status === 'active') };
+    return { events: [...events, ...visitEvents, ...connEvents].sort((a, b) => a.starts.localeCompare(b.starts)), members: members.filter((m) => m.status === 'active') };
   }, [me.id]);
   const [filter, setFilter] = useState<Filter>('all');
   const [past, setPast] = useState(false);

@@ -7,6 +7,7 @@ import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { PATHWAY_COURSES } from '../../data/pathway';
 import { LEADERSHIP_QUOTES } from '../../testimonials';
+import { MyConnections } from '../../ui/connections';
 
 export default function Academy() {
   const { data, error } = useLoad(async () => {
@@ -21,8 +22,9 @@ export default function Academy() {
   return (
     <>
       <PageHead label="Academy" title="Learning for each of you">
-        Courses open as your family reaches each stage. Your progress and answers are seen only by you and your advisor.
+        A monthly connection in your name, built around the actions you own, with courses and development chosen for the role you are growing into. What you write is seen only by you and your advisor.
       </PageHead>
+      <MyConnections />
       <ContinueLearning data={data} done={done} />
       {groups(data.courses).map((g) => (
         <section key={g.name} className="ac-group">

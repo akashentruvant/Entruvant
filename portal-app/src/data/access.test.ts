@@ -865,3 +865,37 @@ describe('charity portal, phase 2', () => {
     expect((await api.notifications()).some((n) => n.title === 'An in-person visit has been cancelled')).toBe(true);
   });
 });
+
+describe('Academy monthly connections', () => {
+  it('the participant sees their own, never the private notes; others in the family see none', async () => {
+    await as('margaret@lau.family');
+    const mine = await api.myConnections();
+    expect(mine.length).toBeGreaterThan(0);
+    expect(mine.some((c) => 'privateNotes' in c)).toBe(false);
+    expect(JSON.stringify(mine)).not.toContain('Hesitant');
+    await as('david@lau.family');
+    expect(await api.myConnections()).toEqual([]);
+    await expect(api.saveConnectionPrep(mine.find((c) => c.status === 'scheduled')!.id, 'a', 'b', 'c')).rejects.toThrow();
+  });
+  it('the family advisor sees everything; another advisor sees nothing and cannot schedule', async () => {
+    await as('bob@entruvant.com');
+    const all = await api.staffConnections('f-lau');
+    expect(all.some((c) => c.privateNotes.includes('Hesitant'))).toBe(true);
+    await as('heath@entruvant.com');
+    expect(await api.staffConnections()).toEqual([]);
+    await expect(api.scheduleConnections({ memberId: 'u-david', firstAt: new Date().toISOString(), minutes: 60, place: '', joinUrl: '', count: 12 })).rejects.toThrow();
+  });
+  it('a colleague who runs a connection sees it, records it, and the participant hears', async () => {
+    await as('bob@entruvant.com');
+    expect(await api.scheduleConnections({ memberId: 'u-david', firstAt: new Date(Date.now() - 3600e3).toISOString(), minutes: 60, place: '', joinUrl: '', runnerId: 'u-lawrence', count: 2 })).toBe(2);
+    await as('lawrence@entruvant.com');
+    const [first] = await api.staffConnections();
+    await expect(api.recordConnection((await api.staffConnections())[1].id, { status: 'held', progress: 'on_track', sharedNotes: '', privateNotes: '', nextSteps: '', development: '' })).rejects.toThrow();
+    await api.recordConnection(first.id, { status: 'held', progress: 'stalled', sharedNotes: 'Honest month', privateNotes: 'Team note', nextSteps: '', development: '' });
+    await as('david@lau.family');
+    const d = await api.myConnections();
+    expect(d.find((c) => c.id === first.id)).toMatchObject({ progress: 'stalled', sharedNotes: 'Honest month' });
+    expect(JSON.stringify(d)).not.toContain('Team note');
+    expect((await api.notifications()).some((n) => n.kind === 'academy' && n.title.includes('Notes'))).toBe(true);
+  });
+});

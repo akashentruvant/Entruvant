@@ -5,6 +5,7 @@ import { cleanQuiz, cleanResources } from '../academy';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
+import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
@@ -306,7 +307,8 @@ export class SupabaseBackend implements PortalApi {
     const v = await this.sb.rpc('export_my_roadmap_votes');
     const f = await this.sb.rpc('export_my_feature_requests');
     const cal = await this.sb.rpc('export_my_calendar');
-    return { ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const ac = await this.sb.rpc('export_my_connections');
+    return { ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1498,6 +1500,50 @@ export class SupabaseBackend implements PortalApi {
     check(await this.sb.rpc('delete_course_session', { sid: id }));
   }
 
+  async myConnections(): Promise<Connection[]> {
+    this.role('family');
+    return (check(await this.sb.rpc('my_connections')) as Row[]).map(toConnection);
+  }
+
+  async saveConnectionPrep(id: string, moved: string, stalled: string, help: string): Promise<void> {
+    this.role('family');
+    check(await this.sb.rpc('save_connection_prep', { cid: id, moved_: moved, stalled_: stalled, help_: help }));
+  }
+
+  async staffConnections(familyId?: string): Promise<StaffConnection[]> {
+    this.role('advisor');
+    return (check(await this.sb.rpc('staff_connections', { fid: familyId ?? null })) as Row[]).map((r) => ({
+      ...toConnection(r), familyName: r.family_name, memberName: r.member_name, runnerId: r.runner_id ?? undefined, privateNotes: r.private_notes ?? '',
+    }));
+  }
+
+  async scheduleConnections(x: ConnectionSeries): Promise<number> {
+    this.role('advisor');
+    return check(await this.sb.rpc('schedule_connections', {
+      member: x.memberId, first_at: x.firstAt, minutes_: x.minutes, place_: x.place, join_url_: x.joinUrl, runner: x.runnerId ?? null, n: x.count,
+    })) as number;
+  }
+
+  async updateConnection(id: string, p: ConnectionPatch): Promise<void> {
+    this.role('advisor');
+    const x: Record<string, unknown> = {};
+    if (p.startsAt !== undefined) x.starts_at = p.startsAt;
+    if (p.minutes !== undefined) x.minutes = p.minutes;
+    if (p.place !== undefined) x.place = p.place;
+    if (p.joinUrl !== undefined) x.join_url = p.joinUrl;
+    if (p.runnerId !== undefined) x.runner_id = p.runnerId ?? '';
+    if (p.status !== undefined) x.status = p.status;
+    if (p.agenda !== undefined) x.agenda = p.agenda;
+    check(await this.sb.rpc('update_connection', { cid: id, x }));
+  }
+
+  async recordConnection(id: string, r: ConnectionRecord): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('record_connection', { cid: id, x: {
+      status: r.status, progress: r.progress ?? '', shared_notes: r.sharedNotes, private_notes: r.privateNotes, next_steps: r.nextSteps, development: r.development,
+    } }));
+  }
+
   async pipeline(pipelineId?: string): Promise<Pipeline> {
     this.role('advisor');
     return this.callFunction<Pipeline>('hubspot-pipeline', { pipelineId });
@@ -1588,3 +1634,11 @@ function passkeyError(e: { name?: string; message?: string; code?: string }): st
   return 'The passkey did not work. Please try again, or use your authenticator app.';
 }
 
+function toConnection(r: Row): Connection {
+  return {
+    id: r.id, familyId: r.family_id, memberId: r.member_id, runnerName: r.runner_name ?? '', startsAt: r.starts_at, minutes: r.minutes,
+    place: r.place ?? '', joinUrl: r.join_url ?? '', status: r.status, agenda: (r.agenda ?? []) as string[],
+    prepMoved: r.prep_moved ?? '', prepStalled: r.prep_stalled ?? '', prepHelp: r.prep_help ?? '', prepAt: r.prep_at ?? undefined,
+    progress: r.progress ?? undefined, sharedNotes: r.shared_notes ?? '', nextSteps: r.next_steps ?? '', development: r.development ?? '', recordedAt: r.recorded_at ?? undefined,
+  };
+}

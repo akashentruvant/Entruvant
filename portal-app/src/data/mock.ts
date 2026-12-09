@@ -1,4 +1,5 @@
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
+import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -61,7 +62,10 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDeta
 export type StoredTask = Omit<Task, 'status' | 'priority' | 'notes' | 'position' | 'checklist' | 'commentCount' | 'visibility'> &
   Partial<Pick<Task, 'status' | 'priority' | 'notes' | 'position' | 'visibility'>>;
 
+type StoredConnection = Omit<StaffConnection, 'familyName' | 'memberName' | 'runnerName'> & { remindedAt?: string };
+
 export interface DB {
+  connections?: StoredConnection[];
   users: User[];
   credentials: Record<string, string>;
   families: Family[];
@@ -2938,6 +2942,107 @@ export class MockBackend implements PortalApi {
       .map((b) => ({ userId: b.userId, name: this.nameOf(b.userId), courseId: b.courseId, title: this.db.courses.find((c) => c.id === b.courseId)!.title, earnedAt: b.earnedAt }));
     this.persist();
     return clone(out);
+  }
+
+  // ---- Academy monthly connections (0042). Same rules as the database.
+  private conns(): StoredConnection[] {
+    if (!this.db.connections) {
+      // Demo: Margaret's year with Bob, started three months ago; two held, one this week to prepare for.
+      const at = (months: number, days = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); d.setHours(10, 0, 0, 0); return d.toISOString(); };
+      const base = { familyId: 'f-lau', memberId: 'u-margaret', minutes: 60, place: 'Video call', joinUrl: '', prepMoved: '', prepStalled: '', prepHelp: '', sharedNotes: '', privateNotes: '', nextSteps: '', development: '', agenda: [] as string[] };
+      this.db.connections = [
+        { ...base, id: 'cn-1', startsAt: at(-2, 3), status: 'held', agenda: ['Your Blueprint actions', 'The family meeting'], prepMoved: 'Drafted the letter to the children.', prepStalled: 'The family meeting date.', prepHelp: 'How to open the meeting.', prepAt: at(-2, 2),
+          progress: 'some_progress', sharedNotes: 'A good start on the letter. The meeting date is the next thing to settle.', privateNotes: 'Hesitant about David’s role.', nextSteps: 'Propose two dates to the family.', development: 'Course: Having the hard conversations', recordedAt: at(-2, 3) },
+        { ...base, id: 'cn-2', startsAt: at(-1, 3), status: 'held', agenda: ['The family meeting', 'Your role as chair'], prepMoved: 'The meeting is set for the spring.', prepStalled: 'Nothing this month.', prepHelp: 'Chairing well.', prepAt: at(-1, 2),
+          progress: 'on_track', sharedNotes: 'The meeting is set. We worked on how you will open it.', privateNotes: '', nextSteps: 'Write a one-page agenda for the family meeting.', development: 'Coaching: chairing a family meeting', recordedAt: at(-1, 3) },
+        ...Array.from({ length: 10 }, (_, i) => ({ ...base, id: `cn-${i + 3}`, startsAt: at(i, 3), status: 'scheduled' as const, agenda: i === 0 ? ['Your agenda for the family meeting', 'What has stalled'] : [] })),
+      ];
+    }
+    return this.db.connections;
+  }
+
+  private connectionRunner(c: StoredConnection) { return c.runnerId ?? this.getFamily(c.familyId).advisorId; }
+
+  private canRunConnection(u: User, c: StoredConnection) {
+    return u.role === 'advisor' && (this.db.families.find((f) => f.id === c.familyId)?.advisorId === u.id || c.runnerId === u.id);
+  }
+
+  private toConnection(c: StoredConnection): Connection {
+    const { privateNotes: _p, runnerId: _r, remindedAt: _m, ...rest } = c; void _p; void _r; void _m;
+    return clone({ ...rest, runnerName: this.db.users.find((u) => u.id === this.connectionRunner(c))?.name ?? '' });
+  }
+
+  async myConnections(): Promise<Connection[]> {
+    const me = this.requireRole('family');
+    return this.conns().filter((c) => c.memberId === me.id && c.familyId === me.familyId && c.status !== 'cancelled')
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt)).map((c) => this.toConnection(c));
+  }
+
+  async saveConnectionPrep(cid: string, moved: string, stalled: string, help: string): Promise<void> {
+    const me = this.requireRole('family');
+    const c = this.conns().find((x) => x.id === cid);
+    if (!c || c.memberId !== me.id || c.familyId !== me.familyId) throw new AccessDenied();
+    if (c.status !== 'scheduled') throw new Error('This connection has already taken place');
+    const first = !c.prepAt;
+    Object.assign(c, { prepMoved: moved, prepStalled: stalled, prepHelp: help, prepAt: nowIso() });
+    if (first) this.notify(this.connectionRunner(c), me.id, 'academy', `${me.name} has prepared for their monthly connection`, c.familyId, '/family/academy', `/advisor/families/${c.familyId}?tab=academy`);
+    this.persist();
+  }
+
+  async staffConnections(familyId?: string): Promise<StaffConnection[]> {
+    const me = this.requireRole('advisor');
+    return this.conns().filter((c) => (!familyId || c.familyId === familyId) && this.canRunConnection(me, c))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+      .map((c) => clone({ ...this.toConnection(c), runnerId: c.runnerId, privateNotes: c.privateNotes,
+        familyName: this.getFamily(c.familyId).name, memberName: this.db.users.find((u) => u.id === c.memberId)?.name ?? '' }));
+  }
+
+  async scheduleConnections(x: ConnectionSeries): Promise<number> {
+    const me = this.requireRole('advisor');
+    const m = this.db.users.find((u) => u.id === x.memberId && u.role === 'family');
+    if (!m?.familyId || this.getFamily(m.familyId).advisorId !== me.id) throw new AccessDenied('Only the family’s advisor can schedule connections');
+    if (x.count < 1 || x.count > 12) throw new Error('Schedule between 1 and 12 connections');
+    if (x.runnerId && !this.db.users.some((u) => u.id === x.runnerId && u.role === 'advisor' && u.status === 'active')) throw new Error('Connections are run by the Entruvant team');
+    if (x.joinUrl && !/^https:\/\//.test(x.joinUrl)) throw new Error('The joining link must start with https://');
+    for (let i = 0; i < x.count; i++) {
+      const d = new Date(x.firstAt); d.setMonth(d.getMonth() + i);
+      this.conns().push({ id: id(), familyId: m.familyId, memberId: m.id, runnerId: x.runnerId || undefined, startsAt: d.toISOString(), minutes: x.minutes, place: x.place, joinUrl: x.joinUrl,
+        status: 'scheduled', agenda: [], prepMoved: '', prepStalled: '', prepHelp: '', sharedNotes: '', privateNotes: '', nextSteps: '', development: '' });
+    }
+    this.notify(m.id, me.id, 'academy', 'Your monthly connections are scheduled for the year', m.familyId, '/family/academy', '/advisor/academy');
+    this.persist();
+    return x.count;
+  }
+
+  async updateConnection(cid: string, p: ConnectionPatch): Promise<void> {
+    const me = this.requireRole('advisor');
+    const c = this.conns().find((x) => x.id === cid);
+    if (!c || !this.canRunConnection(me, c)) throw new AccessDenied();
+    if (p.joinUrl && !/^https:\/\//.test(p.joinUrl)) throw new Error('The joining link must start with https://');
+    const moved = p.startsAt !== undefined && new Date(p.startsAt).toISOString() !== c.startsAt;
+    const cancelled = p.status === 'cancelled' && c.status !== 'cancelled';
+    if (p.startsAt !== undefined) c.startsAt = new Date(p.startsAt).toISOString();
+    if (p.minutes !== undefined) c.minutes = p.minutes;
+    if (p.place !== undefined) c.place = p.place;
+    if (p.joinUrl !== undefined) c.joinUrl = p.joinUrl;
+    if (p.runnerId !== undefined) c.runnerId = p.runnerId || undefined;
+    if (p.status !== undefined) c.status = p.status;
+    if (p.agenda !== undefined) c.agenda = p.agenda.map((x) => x.trim().slice(0, 200)).filter(Boolean).slice(0, 8);
+    if (moved) { c.remindedAt = undefined; this.notify(c.memberId, me.id, 'academy', 'Your monthly connection has moved', c.familyId, '/family/academy', '/advisor/academy'); }
+    else if (cancelled) this.notify(c.memberId, me.id, 'academy', 'A monthly connection has been cancelled', c.familyId, '/family/academy', '/advisor/academy');
+    this.persist();
+  }
+
+  async recordConnection(cid: string, r: ConnectionRecord): Promise<void> {
+    const me = this.requireRole('advisor');
+    const c = this.conns().find((x) => x.id === cid);
+    if (!c || !this.canRunConnection(me, c)) throw new AccessDenied();
+    if (new Date(c.startsAt).getTime() > Date.now() + 864e5) throw new Error('Record a connection once it has taken place');
+    const first = !c.recordedAt;
+    Object.assign(c, { status: r.status, progress: r.status === 'held' ? r.progress : undefined, sharedNotes: r.sharedNotes, privateNotes: r.privateNotes,
+      nextSteps: r.nextSteps, development: r.development, recordedAt: nowIso() });
+    if (first && (r.sharedNotes || r.nextSteps)) this.notify(c.memberId, me.id, 'academy', 'Notes from your monthly connection are ready', c.familyId, '/family/academy', '/advisor/academy');
+    this.persist();
   }
 
   async courseSessions(courseId: string): Promise<CourseSession[]> {

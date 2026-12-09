@@ -5,6 +5,7 @@ import type { Course, CourseSession, Lesson, LessonResource, QuizQuestion, Stage
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { embedUrl, isVideoFile, KIND_LABEL, sections } from '../../academy';
+import { UpcomingConnections } from '../../ui/connections';
 
 type Draft = { id?: string; title: string; section: string; kind: Lesson['kind']; body: string; videoUrl: string; minutes: number; resources: LessonResource[]; quiz: QuizQuestion[]; key: number[]; passMark: number };
 const blank = (section = ''): Draft => ({ title: '', section, kind: 'reading', body: '', videoUrl: '', minutes: 0, resources: [], quiz: [], key: [], passMark: 70 });
@@ -28,8 +29,9 @@ export default function AdvisorAcademy() {
   return (
     <>
       <PageHead label="Advisor console" title="Academy">
-        Build courses in sections, with video, reading, assignments and knowledge checks. A course opens to a family when it reaches the course’s stage. Changes apply to every family.
+        Each participant’s monthly connection, and the courses that support it. Build courses in sections, with video, reading, assignments and knowledge checks; a course opens to a family when it reaches the course’s stage.
       </PageHead>
+      <UpcomingConnections />
       <div className="ab-grid">
         <aside className="card ab-list">
           <div className="between"><p className="lbl">Courses</p><button className="link small" onClick={() => { setCreating(true); setSel(''); }}>New course</button></div>

@@ -24,17 +24,29 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 117,
-  migrations: 42,
+  migrations: 43,
   serverFunctions: 10,
-  databaseChecks: 722,
+  databaseChecks: 753,
   liveChecks: 21,
-  appChecks: 79,
+  appChecks: 82,
   linesOfCode: 17000,
   screens: 55,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '21:30', ref: 'B3', area: 'Academy', status: 'built',
+    title: 'Academy monthly connections and the year’s record',
+    detail: [
+      'Migration 0042: a standing monthly appointment for each participant, scheduled for the year by the family’s advisor, and runnable by any colleague (a facilitator, say). Agenda of up to eight lines; the participant’s preparation (moved, stalled, help wanted); a record afterwards: held or missed, progress, notes for the participant, next steps, development chosen, and team-only notes.',
+      'Seen by the participant (never the team-only notes, nothing cancelled), the family’s advisor and whoever runs it. Not by the rest of the family, other staff, partners or charities. The table is closed; everything goes through functions.',
+      'Notifications: year scheduled, moved, cancelled, prepared (to whoever runs it), notes ready, and a reminder to both the day before (daily at 07:47 UTC). Included in the participant’s data export.',
+      'Family Academy opens with the next connection, its agenda and the preparation form, then the year’s record. Connections join the family calendar. Team: a family’s Academy tab per participant; the Academy page lists the next five weeks.',
+    ],
+    proof: '31 new database checks (753 in all); 3 new app checks (82); walked through in a browser as Margaret, on a phone, and as Bob',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '20:50', ref: 'Phone menu', area: 'Design', status: 'built',
     title: 'Phone bottom bar: four places and More, for every portal',

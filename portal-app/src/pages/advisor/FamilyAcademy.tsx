@@ -6,14 +6,17 @@ import { useLoad, fmtDate } from '../../ui/hooks';
 import { Loading } from '../../ui/bits';
 import { FileView } from '../../ui/files';
 import { KIND_LABEL } from '../../academy';
+import { FamilyConnections } from '../../ui/connections';
+import { useUser } from '../../auth/AuthContext';
 
 /** The family's Academy for its advisor: work to review, the family's discussion, and progress by person. Never anyone's notes. */
 export default function FamilyAcademy({ familyId, members }: { familyId: string; members: User[] }) {
+  const me = useUser();
   const { data, error, reload } = useLoad(async () => {
     const [family, all, progress, team, badges] = await Promise.all([api.family(familyId), api.courses(), api.progress(familyId), api.teamAcademy(familyId), api.familyBadges(familyId)]);
     const courses = all.filter((c) => stageIndex(c.stage) <= stageIndex(family.stage) && (!c.track || (family.tracks ?? ['family']).includes(c.track)));
     const lessons = (await Promise.all(courses.map((c) => api.lessons(c.id)))).map((ls) => [...ls].sort((a, b) => a.order - b.order));
-    return { courses, lessons, progress, team, badges };
+    return { family, courses, lessons, progress, team, badges };
   }, [familyId]);
   if (!data) return <Loading error={error} />;
   const active = members.filter((m) => m.status === 'active' && m.role === 'family');
@@ -31,6 +34,7 @@ export default function FamilyAcademy({ familyId, members }: { familyId: string;
 
   return (
     <>
+      <FamilyConnections familyId={familyId} members={members} isAdvisor={data.family.advisorId === me?.id} />
       <section className="card">
         <div className="between"><p className="lbl">Badges</p><span className="small muted">Earned by completing every lesson of a course</span></div>
         {data.badges.length === 0 ? <p className="muted">No badges yet.</p> : (

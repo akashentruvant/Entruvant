@@ -485,7 +485,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
@@ -666,6 +666,22 @@ export interface TeamAcademy {
   views: { userId: string; lessonId: string; at: string }[];
   comments: LessonComment[];
 }
+
+// ---------- Academy monthly connections (0042). A standing monthly appointment for each participant.
+export type ConnectionStatus = 'scheduled' | 'held' | 'missed' | 'cancelled';
+export type ConnectionProgress = 'on_track' | 'some_progress' | 'stalled';
+/** What the participant sees: never the private notes. */
+export interface Connection {
+  id: string; familyId: string; memberId: string; runnerName: string;
+  startsAt: string; minutes: number; place: string; joinUrl: string; status: ConnectionStatus; agenda: string[];
+  prepMoved: string; prepStalled: string; prepHelp: string; prepAt?: string;
+  progress?: ConnectionProgress; sharedNotes: string; nextSteps: string; development: string; recordedAt?: string;
+}
+/** What the family's advisor and whoever runs it see. */
+export interface StaffConnection extends Connection { familyName: string; memberName: string; runnerId?: string; privateNotes: string }
+export interface ConnectionSeries { memberId: string; firstAt: string; minutes: number; place: string; joinUrl: string; runnerId?: string; count: number }
+export interface ConnectionRecord { status: 'held' | 'missed'; progress?: ConnectionProgress; sharedNotes: string; privateNotes: string; nextSteps: string; development: string }
+export type ConnectionPatch = Partial<{ startsAt: string; minutes: number; place: string; joinUrl: string; runnerId: string | null; status: 'scheduled' | 'cancelled'; agenda: string[] }>;
 
 export interface LessonProgress {
   userId: string;

@@ -26,8 +26,11 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: 'next',
-    title: 'A management dashboard on the roadmap',
+    title: 'Your monthly connection in the Academy',
     changes: [
+      { audience: 'family', text: 'The Academy now begins with your monthly connection: a standing appointment in your name, scheduled for the year, with its agenda. Before each one, note what has moved, what has stalled and where you would like help. Afterwards, the notes written for you build into a record of your year, which your Mantle review rests on. Only you and your advisor see it, not the rest of your family.' },
+      { audience: 'family', text: 'Your monthly connections appear in your calendar, and you are reminded the day before.' },
+      { audience: 'team', text: 'Monthly connections: in a family’s Academy tab, the family’s advisor schedules each participant’s year (up to twelve, the same day and time each month) and can hand any of them to a colleague to run. Move one, set its agenda, read the participant’s preparation, and record it as held or missed, with progress (on track, some progress, stalled), notes the participant reads, next steps, development chosen and team-only notes. The Academy page lists the next five weeks across your families, and which are still to record.' },
       { audience: 'team', text: 'Roadmap: a management dashboard (F8) for the team each Monday, with the numbers chosen from Heath, Bob and Lawrence’s answers. Exploring, for the second quarter.' },
     ],
   },
