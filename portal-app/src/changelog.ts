@@ -24,6 +24,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'The build log',
+    changes: [
+      { audience: 'team', text: 'Build log (Ops): every piece of work on the portal in detail, by day and time: what it does, how we know it works (database, live and app checks), its plan reference and the commits behind it. Filter by status and area, or search. In the menu and as a tab of the admin console.' },
+    ],
+  },
+  {
     date: '2026-12-09',
     title: 'Your plan, and hours for the team',
     changes: [

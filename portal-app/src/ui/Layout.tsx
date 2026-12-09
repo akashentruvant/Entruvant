@@ -48,6 +48,7 @@ const ICON: Record<string, string> = {
   'Ten areas': 'M12 3a9 9 0 1 0 9 9h-9z',
   Discovery: 'M12 3a9 9 0 1 0 9 9h-9z',
   Hours: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  'Build log': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
   Calendar: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2',
   Documents: 'M6 3h9l5 5v13H6zM14 3v6h6',
   Roadmap: 'M4 6h10M4 12h16M4 18h7M17 4v4M20 10v4M14 16v4',
@@ -97,7 +98,7 @@ export default function Layout() {
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
   const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)),
-    ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
+    ...(user.role === 'advisor' ? [['/advisor/calendar', 'Calendar'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
   const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));

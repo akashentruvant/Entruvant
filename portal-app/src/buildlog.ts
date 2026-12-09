@@ -1,0 +1,359 @@
+// The build log: a detailed record of every piece of work on the portal, for the Ops lead.
+// Shown in the admin console only. Families and partners see the shorter What's new (changelog.ts).
+// Taken from the commit history and PLAN.md. Add an entry whenever something is built.
+// Never put secrets, keys, real family names or open security weaknesses here: this file ships in the app.
+
+export type BuildStatus = 'live' | 'built' | 'blocked' | 'parked';
+
+export interface BuildEntry {
+  /** YYYY-MM-DD and HH:MM (London) of the commit that finished it. */
+  date: string;
+  time: string;
+  /** PLAN.md reference, e.g. B1 or A4. */
+  ref?: string;
+  area: 'Foundations' | 'Security' | 'Families' | 'Team console' | 'Giving' | 'Discovery' | 'Academy' | 'Calendar' | 'Hours' | 'HubSpot' | 'Email' | 'Design' | 'Quality' | 'Process';
+  title: string;
+  /** What it does, one line each. */
+  detail: string[];
+  /** How we know it works: database checks, live checks, migrations. */
+  proof?: string;
+  status: BuildStatus;
+  commits: string[];
+}
+
+export const BUILD_TOTALS = {
+  since: '2026-12-08',
+  commits: 83,
+  migrations: 27,
+  serverFunctions: 9,
+  databaseChecks: 423,
+  liveChecks: 20,
+  appChecks: 47,
+  linesOfCode: 14020,
+  screens: 38,
+};
+
+export const BUILD_LOG: BuildEntry[] = [
+  // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '10:16', ref: 'B24 B25', area: 'Process', status: 'live',
+    title: 'Release: “Your plan, and hours for the team”',
+    detail: [
+      'Migrations 0025 (hours) and 0026 (documents for one person) applied to the live database.',
+      'Live privacy checks rose from 19 to 20, with a new one: a document written for one member reaches only them and their advisor, and cannot be addressed to someone outside the family.',
+      'Released to portal.entruvant.com; Cloudflare build passed.',
+    ],
+    proof: '20 of 20 live checks; 423 database checks; 47 app checks',
+    commits: ['684b3d8', '84c4b3f'],
+  },
+  {
+    date: '2026-12-09', time: '10:14', ref: 'B26', area: 'Security', status: 'blocked',
+    title: 'Passkeys as the second sign-in step',
+    detail: [
+      'Face ID, Touch ID, Windows Hello or a security key in place of the 6-digit code, using Supabase WebAuthn two-step.',
+      'Set-up offers a passkey or an authenticator app; sign-in offers the passkey first, the code as fallback.',
+      'Security page lists, adds and removes passkeys; a team account can never remove its last second step.',
+      'Chose the second-step route over passwordless sign-in, so team accounts still reach the assurance level the database rules require.',
+      'Supabase refused to switch WebAuthn on for the project (“not currently supported”), so passkeys are hidden in the live portal and shown in the demo. One switch turns them on.',
+    ],
+    proof: 'App check: only the owner can use or remove a passkey; full browser run in the demo',
+    commits: ['184cddd', '615bd52'],
+  },
+  {
+    date: '2026-12-09', time: '10:04', ref: 'B25', area: 'Quality', status: 'live',
+    title: 'QA pass: privacy, dates and phones',
+    detail: [
+      'Privacy: every published document reached the whole family, including a personal Discovery Report. Documents now carry “For”: the whole family, or one member. The database enforces it, and only that person is notified.',
+      'Discovery report drafts are set to the person they are about.',
+      'Dates: date-only values showed a day early west of London, and “today” became tomorrow from 4pm Pacific. One shared local-date rule now runs across tasks, calendar, hours and security.',
+      'Phones: every page scrolled sideways because of a footer tooltip; fixed.',
+      'Crawled every page for 8 kinds of user at desktop and phone width, plus 25 scripted journeys: no script errors, no broken text.',
+    ],
+    proof: 'Migration 0026; 7 database checks; 1 live check; 1 app check',
+    commits: ['04eac52'],
+  },
+  {
+    date: '2026-12-09', time: '09:54', ref: 'B24', area: 'Hours', status: 'live',
+    title: 'Hours and invoicing',
+    detail: [
+      'Each family gets a plan of hours from the client journey: 16 lines from the first conversation to the Mantle, set out in one click, with children’s hours scaled to the number of children.',
+      'The team logs time against each line: date, hours, billable or not, a note. You can delete your own entries until they are invoiced.',
+      'Ops sees every family’s hours (planned, logged, billable, not yet invoiced) and marks time as invoiced up to a date with a reference.',
+      'Families see their plan (“The time set aside for your family”) and never the time log.',
+      'No rates or money amounts are stored.',
+    ],
+    proof: 'Migration 0025; 29 database checks',
+    commits: ['e4d3c2c', '89b06d9'],
+  },
+  {
+    date: '2026-12-09', time: '09:46', ref: 'B7 B23', area: 'Process', status: 'live',
+    title: 'Release: Discovery, your calendar and the Leadership Pathway',
+    detail: ['Migrations 0021 to 0024 applied live; 19 live checks passed; released to portal.entruvant.com.'],
+    proof: '19 of 19 live checks',
+    commits: ['933c9b1', '60090d7'],
+  },
+  {
+    date: '2026-12-09', time: '09:43', ref: 'B3', area: 'Academy', status: 'live',
+    title: 'Leadership Pathway preview and participant comments',
+    detail: [
+      'Before a pathway opens, families see its programs and courses as a locked preview.',
+      'Families not on the Business track see it under “For leaders of a family business”.',
+      'A carousel of six participant comments.',
+    ],
+    commits: ['3541751'],
+  },
+  {
+    date: '2026-12-09', time: '09:41', area: 'Process', status: 'live',
+    title: 'What’s new kept automatically',
+    detail: [
+      'Unreleased work sits under a “next” release; the release script stamps it with the date, checks the build and tests, and pushes it.',
+      'A commit guard refuses portal code changes that have no What’s new line.',
+    ],
+    proof: 'App check that the changelog is well formed',
+    commits: ['7b6c9bf'],
+  },
+  {
+    date: '2026-12-09', time: '09:36', ref: 'B7', area: 'Calendar', status: 'live',
+    title: 'Calendar and gatherings',
+    detail: [
+      'Families see the events published to them, reply “I will go” or “I can’t go”, see which of their family is going and how many other Entruvant families are, and add any date to their own calendar (.ics).',
+      'Families add their own private dates and remove them.',
+      'The team calendar holds Lawrence’s 2027–28 plan (20 events, unpublished until reviewed): notes, editing, publishing and the list of replies.',
+    ],
+    proof: 'Migration 0024; 22 database checks',
+    commits: ['0902851', '542d2f7'],
+  },
+  {
+    date: '2026-12-09', time: '09:28', ref: 'B3', area: 'Academy', status: 'live',
+    title: 'Academy pathways',
+    detail: [
+      'Courses carry a track, program, order and hours; families see only their tracks’ courses.',
+      'Bob’s Leadership Pathway loaded as three programs of seven courses for the Business track.',
+    ],
+    proof: 'Migration 0023',
+    commits: ['98971db'],
+  },
+  {
+    date: '2026-12-09', time: '09:26', ref: 'B23', area: 'Discovery', status: 'live',
+    title: 'Discovery tracks',
+    detail: [
+      'Three question banks (Family, Business, Giving), each of ten areas of ten questions, matching the report and Blueprint sections.',
+      'The advisor chooses the family’s tracks; members rate each area and answer in their own words, choosing who sees each answer.',
+      'Advisor Discovery tab: each member’s ratings and shared answers in report order, and a report draft in the sample report’s structure.',
+    ],
+    proof: 'Migration 0022',
+    commits: ['e5c9c54', '515017b', 'c3919ed', '05e9e16'],
+  },
+  {
+    date: '2026-12-09', time: '00:48', ref: 'B9 B16', area: 'Families', status: 'live',
+    title: 'Family Home rebuilt',
+    detail: [
+      'Built on the entruvant.com demonstration: to-dos, where you are, your advisers with photos, Academy, Giving and answers, documents and messages.',
+      'The photo journey kept, every stage worded as on the website; the navy card gives the short version.',
+    ],
+    commits: ['1d578c3', 'b7153b3', '830f02c', '937e7fb'],
+  },
+  {
+    date: '2026-12-09', time: '00:43', ref: 'B18 B18b', area: 'Families', status: 'live',
+    title: 'Roadmap votes and Suggest a feature',
+    detail: [
+      'Families vote on roadmap items with an optional reason; the team sees the votes on Feature requests (test families excluded and labelled).',
+      'Anyone suggests a feature and sees their own suggestions with the team’s reply; the team triages them.',
+    ],
+    proof: 'Migrations 0019 and 0021',
+    commits: ['a4c6a5b', '8a71a12', 'ada74a1'],
+  },
+  {
+    date: '2026-12-09', time: '00:35', ref: 'B1.8', area: 'Email', status: 'live',
+    title: 'Due-date and comment alerts',
+    detail: ['Daily reminders for tasks due tomorrow or overdue; comments reach the whole family and their advisor.'],
+    proof: 'Migration 0020',
+    commits: ['0c77bc4'],
+  },
+  {
+    date: '2026-12-09', time: '00:13', ref: 'B8 D3', area: 'Security', status: 'built',
+    title: 'Admin console and Community: database',
+    detail: [
+      'Admin console for the Ops lead: create families and members, manage partners and charities, one access log across the portal. Every admin change is recorded.',
+      'Community: moderated posts and groups, family-only posts.',
+      'Pages in progress; not applied to the live database.',
+    ],
+    proof: 'Migrations 0017 and 0018 with database checks',
+    commits: ['f65ce01', 'bce7307', 'da996f3'],
+  },
+  {
+    date: '2026-12-09', time: '00:06', ref: 'B17', area: 'Design', status: 'live',
+    title: 'New menu',
+    detail: ['Full-screen, serif and quiet, with a seedling photograph and the values as a footer line; spacing follows the screen height.'],
+    commits: ['5dab5ab', 'bce7307', 'da996f3'],
+  },
+  {
+    date: '2026-12-09', time: '00:01', ref: 'B6', area: 'Email', status: 'live',
+    title: 'Notifications',
+    detail: [
+      'A bell shows what is waiting: tasks, messages, comments, documents, due dates.',
+      'If unseen for ten minutes, one short email, at most one an hour, saying only how many things are waiting, never what or from whom.',
+      'Database triggers create the notifications, so nothing depends on the browser.',
+    ],
+    proof: 'Migration 0016; 24 database checks',
+    commits: ['32aff65', '52ae4e3'],
+  },
+  {
+    date: '2026-12-08', time: '23:39', ref: 'B15', area: 'Families', status: 'live',
+    title: 'Family usage',
+    detail: ['Each member’s visits and the sections they use, for their advisor and for themselves. Only the section and time are recorded.'],
+    proof: 'Migration 0015; 17 database checks',
+    commits: ['9c27517'],
+  },
+  {
+    date: '2026-12-08', time: '23:33', ref: 'B14 F1a', area: 'Design', status: 'live',
+    title: 'Motion kit and Heath’s calls today',
+    detail: [
+      'Pulsing status badges (active, invited, due diligence pending, two-step), greetings by time of day.',
+      'Sales Today page shows Heath’s calls from HubSpot.',
+    ],
+    commits: ['3ad71f9'],
+  },
+  {
+    date: '2026-12-08', time: '23:08', area: 'Quality', status: 'live',
+    title: 'Live-test guardrail',
+    detail: ['Live tests pause the HubSpot sync and cannot run with it on, so test families never reach the CRM.'],
+    commits: ['db6a3fd'],
+  },
+  {
+    date: '2026-12-08', time: '19:43', ref: 'B13a', area: 'Families', status: 'live',
+    title: 'Tasks follow the family’s stage',
+    detail: ['Families see a task only once they reach its stage; stages worded as on entruvant.com.'],
+    proof: 'Migration 0014; 7 database checks',
+    commits: ['949e560'],
+  },
+  {
+    date: '2026-12-08', time: '19:38', ref: 'B13', area: 'Team console', status: 'live',
+    title: 'Team tasks and the New task form',
+    detail: ['Tasks between staff and to families from one form; team-only tasks are invisible to families.'],
+    proof: 'Migration 0013',
+    commits: ['53fb84e'],
+  },
+  {
+    date: '2026-12-08', time: '19:27', ref: 'B12', area: 'Team console', status: 'live',
+    title: 'Faster staff console',
+    detail: ['Compact lists with a side panel on Families, Tasks, Inbox and Pipeline; a ⌘K command menu to search and jump.'],
+    commits: ['34ab008', '3cbf046', '3385f33'],
+  },
+  {
+    date: '2026-12-08', time: '19:17', ref: 'B11', area: 'Process', status: 'live',
+    title: 'What’s new and Roadmap',
+    detail: ['The team sees every change; families and partners only what affects them. Roadmap as a list or board, with a detail panel.'],
+    commits: ['3d99f08', 'a480b7e', '3f8f6d3'],
+  },
+  {
+    date: '2026-12-08', time: '19:08', ref: 'B10', area: 'Design', status: 'live',
+    title: 'Phone layout',
+    detail: ['Bottom tab bar, full menu, stacked tables, vertical journey; round icon buttons in the header.'],
+    commits: ['7c0612d', '30ed10a'],
+  },
+  {
+    date: '2026-12-08', time: '19:03', ref: 'B2', area: 'Giving', status: 'live',
+    title: 'Giving',
+    detail: [
+      'Giving Strategy drafts, shared versions and final, with purpose, principles, focus areas and a suggested split.',
+      'Families review and suggest changes; due diligence on charities.',
+      'Each family has a Giving advisor (Lawrence by default) who sees giving only. Families never see drafts. No money amounts are stored.',
+    ],
+    proof: 'Migration 0012; about 55 database checks; 1 live check',
+    commits: ['0022c36'],
+  },
+  {
+    date: '2026-12-08', time: '18:49', ref: 'B1 B9', area: 'Team console', status: 'live',
+    title: 'Task board, staff roles and Today pages',
+    detail: [
+      'Family task board and list with drag and drop, and a non-drag way to move cards on phones; notes, priority, due date, owner, checklist, comments.',
+      'Advisor board per family, and tasks across all families (overdue, this week, open).',
+      'Staff roles (Delivery, Sales, Giving, Ops) with a Today page each; Inbox; Team page.',
+    ],
+    proof: 'Migrations 0010 and 0011; 30 database checks; 1 live check',
+    commits: ['0f04af6'],
+  },
+  {
+    date: '2026-12-08', time: '18:34', area: 'Quality', status: 'live',
+    title: 'Fix: advisors could not create a family',
+    detail: ['A new family could not be read back after it was created; fixed in the database.'],
+    proof: 'Migration 0009',
+    commits: ['2c56716'],
+  },
+  {
+    date: '2026-12-08', time: '18:29', ref: 'F1', area: 'HubSpot', status: 'live',
+    title: 'HubSpot inside the portal',
+    detail: [
+      'Every HubSpot pipeline, opening on the busiest.',
+      'Deal page: all HubSpot fields, people, organisation and activity, read live.',
+      'Send access from a deal, switched off (button and server) until the team turns it on.',
+      'Families, deals and contacts sync to HubSpot from an outbox: names, emails and stages only. Families named TEST are never synced.',
+    ],
+    proof: 'Migrations 0005 and 0008',
+    commits: ['d7d0185', 'f1e0c92', '7cf8473', 'dc72630', 'aca0776', 'c5e385f'],
+  },
+  {
+    date: '2026-12-08', time: '18:18', ref: 'A2', area: 'Email', status: 'live',
+    title: 'Invitation email',
+    detail: [
+      'From the inviting advisor, replies go to them, with the logo and getting-started steps including two-step.',
+      'Shared email design for invitation, document published and new message; sent from portal@entruvant.com.',
+    ],
+    commits: ['32452d8', '61c9dfc', '5ad9108'],
+  },
+  {
+    date: '2026-12-08', time: '18:04', ref: 'A8', area: 'Security', status: 'live',
+    title: 'Families own their data',
+    detail: ['Download everything you can see, at any time (recorded in the access log); ask for deletion, which reaches only your advisor.'],
+    proof: 'Migration 0007; 1 live check',
+    commits: ['84d3c96'],
+  },
+  {
+    date: '2026-12-08', time: '17:59', ref: 'A3 A4', area: 'Security', status: 'live',
+    title: 'Password reset and two-step verification',
+    detail: [
+      'Password reset by emailed one-hour link; unknown emails get the same answer; a reset signs out every session and is logged.',
+      'Two-step verification with an authenticator app: required for the team, offered to families. Enforced by the database, so a password alone sees nothing.',
+    ],
+    proof: 'Migration 0006; 3 live checks',
+    commits: ['270c2e6'],
+  },
+  {
+    date: '2026-12-08', time: '17:37', area: 'Families', status: 'live',
+    title: 'Answers with three sharing levels',
+    detail: ['Each answer is shared with the family, with the advisor only, or kept to “only me”, which is hidden even from the advisor. Advisor reads are logged.'],
+    proof: 'Migration 0004; 1 live check',
+    commits: ['6640212'],
+  },
+  {
+    date: '2026-12-08', time: '17:24', ref: 'A1 A6', area: 'Foundations', status: 'live',
+    title: 'Live database and portal.entruvant.com',
+    detail: [
+      'Portal connected to the live Supabase database; private file storage; sign-ins logged; assignment files.',
+      'Staff accounts for Akash, Bob, Lawrence and Heath.',
+      'Deployed through Cloudflare from the portal branch; branch and release flow documented.',
+    ],
+    proof: 'Migrations 0001 to 0003; 77 database checks; live privacy checks',
+    commits: ['4eed052', 'e787ff5', '6dca73f', 'e2e33cd', '520c336', 'b9344ec', 'd095ea1'],
+  },
+  {
+    date: '2026-12-08', time: '15:43', area: 'Foundations', status: 'live',
+    title: 'Portal MVP and privacy rules',
+    detail: [
+      'Four sign-ins: family, team, partner and charity.',
+      'Academy, document uploads, private threads between a member and their advisor, stage tasks, an audit log nobody can rewrite.',
+      'The database enforces who sees what (row-level security), tested on Postgres before any real data.',
+      'Partners see totals and stages only, never content.',
+    ],
+    proof: 'Migration 0000',
+    commits: ['33a0481', '4a6a383', '1b36f77', 'bfe02c8', 'c9370f0', '74af0dc'],
+  },
+];
+
+export const BUILD_STATUS_LABEL: Record<BuildStatus, string> = {
+  live: 'Live',
+  built: 'Built, not live',
+  blocked: 'Blocked',
+  parked: 'Parked',
+};

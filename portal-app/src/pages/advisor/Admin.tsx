@@ -8,9 +8,10 @@ import { Status } from '../../ui/motion';
 import { STAGES } from '../../content';
 import { TEAM_ROLE, type AdminFamily, type AdminPerson, type Stage } from '../../data/types';
 import { seen } from './Today';
+import { BuildLogBody } from './BuildLog';
 
-type Tab = 'families' | 'people' | 'orgs' | 'log' | 'community';
-const TABS: [Tab, string][] = [['families', 'Families'], ['people', 'People'], ['orgs', 'Partners and charities'], ['log', 'Access log'], ['community', 'Community']];
+type Tab = 'families' | 'people' | 'orgs' | 'log' | 'community' | 'build';
+const TABS: [Tab, string][] = [['families', 'Families'], ['people', 'People'], ['orgs', 'Partners and charities'], ['log', 'Access log'], ['community', 'Community'], ['build', 'Build log']];
 
 /** The admin console: Ops lead only. The database refuses anyone else, whatever this page shows. */
 export default function Admin() {
@@ -39,6 +40,7 @@ export default function Admin() {
       {tab === 'orgs' && <Orgs />}
       {tab === 'log' && <Log />}
       {tab === 'community' && <CommunitySwitch />}
+      {tab === 'build' && <BuildLogBody />}
     </>
   );
 }

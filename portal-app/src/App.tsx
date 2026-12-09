@@ -33,6 +33,7 @@ import Team from './pages/advisor/Team';
 import Requests from './pages/advisor/Requests';
 import FamilyGiving from './pages/family/Giving';
 import Updates from './pages/Updates';
+import BuildLog from './pages/advisor/BuildLog';
 import Suggest from './pages/Suggest';
 import Roadmap from './pages/Roadmap';
 import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
@@ -109,6 +110,7 @@ export default function App() {
         <Route path="academy" element={<AdvisorAcademy />} />
         <Route path="calendar" element={<AdvisorCalendar />} />
         <Route path="hours" element={<HoursOverview />} />
+        <Route path="build-log" element={<BuildLog />} />
         <Route path="hubspot" element={<HubSpot />} />
         <Route path="hubspot/:dealId" element={<Deal />} />
       </Route>

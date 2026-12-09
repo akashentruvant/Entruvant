@@ -16,3 +16,18 @@ describe('changelog', () => {
     for (const r of CHANGELOG) expect(r.changes.length).toBeGreaterThan(0);
   });
 });
+
+import { BUILD_LOG } from './buildlog';
+describe('build log', () => {
+  it('is newest first, dated, with commits and detail on every entry', () => {
+    const keys = BUILD_LOG.map((e) => `${e.date} ${e.time}`);
+    expect([...keys].sort().reverse()).toEqual(keys);
+    for (const e of BUILD_LOG) {
+      expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(e.time).toMatch(/^\d{2}:\d{2}$/);
+      expect(e.commits.length).toBeGreaterThan(0);
+      for (const c of e.commits) expect(c).toMatch(/^[0-9a-f]{7}$/);
+      expect(e.detail.length).toBeGreaterThan(0);
+    }
+  });
+});
