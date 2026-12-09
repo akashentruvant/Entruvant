@@ -24,7 +24,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-09',
     title: 'Discovery, your calendar and the Leadership Pathway',
     changes: [
       { audience: 'family', text: 'Discovery: a hundred questions in ten areas, answered in your own words and at your own pace, before or instead of some of your conversations. Rate each area as it is today and where you would like it to be in a year. You choose who reads each answer.' },
