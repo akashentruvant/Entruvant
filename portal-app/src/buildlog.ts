@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 107,
+  commits: 108,
   migrations: 35,
   serverFunctions: 9,
   databaseChecks: 560,
@@ -45,7 +45,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Notifications say someone asked for an introduction, never which firm. Demonstration firm names are invented.',
     ],
     proof: '28 new database checks (560 in all); 3 new app checks (63); browser run as Margaret and Akash',
-    commits: [],
+    commits: ['bf75f64'],
   },
   {
     date: '2026-12-09', time: '18:20', ref: 'B30', area: 'Families', status: 'built',
