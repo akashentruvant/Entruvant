@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 113,
+  commits: 114,
   migrations: 40,
   serverFunctions: 9,
   databaseChecks: 716,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'The team sees every line, tagged Families, Partners, Charities or Team only.',
     ],
     proof: '1 new app check (78): every role has something to read and sees only its own lines',
-    commits: [],
+    commits: ['299db43'],
   },
   // ——— 9 December ———
   {
