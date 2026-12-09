@@ -1,3 +1,4 @@
+import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditEvent,
@@ -126,6 +127,15 @@ export interface PortalApi {
   specialistRequests(): Promise<SpecialistRequest[]>;
   /** Operations only. Introduced or declined tells the member. */
   setSpecialistRequest(id: string, status: SpecialistRequestStatus, note: string): Promise<void>;
+  /** Insights (D4): my own read and saved marks. */
+  insightMarks(): Promise<InsightMark[]>;
+  /** read/saved: true sets, false clears, undefined leaves as is. */
+  markInsight(slug: string, read?: boolean, saved?: boolean): Promise<void>;
+  /** Staff: how many family members read and saved each article. */
+  insightCounts(): Promise<InsightCount[]>;
+  featuredInsight(): Promise<string>;
+  /** Operations only. Empty string means the newest article. */
+  setFeaturedInsight(slug: string): Promise<void>;
   /** Earlier versions of a document, newest first, for anyone who may read it. */
   documentHistory(docId: string): Promise<DocVersion[]>;
   /** privateTo undefined = family thread; a member's id = that member's private thread with the advisor. */

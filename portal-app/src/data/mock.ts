@@ -4,6 +4,7 @@ import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
 import { cleanQuiz, cleanResources } from '../academy';
 import { STAGE_TASKS, stageIndex } from '../content';
+import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
@@ -71,6 +72,8 @@ export interface DB {
   folders?: DocFolder[];
   travel?: TravelRequest[];
   specialists?: Specialist[];
+  insightMarks?: (InsightMark & { userId: string })[];
+  featuredInsight?: string;
   specialistRequests?: Omit<SpecialistRequest, 'specialistName' | 'area' | 'familyName' | 'userName'>[];
   docVersions?: DocVersion[];
   messages: Message[];
@@ -613,6 +616,53 @@ export class MockBackend implements PortalApi {
     Object.assign(r, { status, opsNote: note, updatedAt: nowIso() });
     if (status === 'introduced' || status === 'declined')
       this.notify(r.userId, u.id, 'request', status === 'introduced' ? 'Your introduction has been made' : 'An update on your introduction', r.familyId, '/family/specialists', '/advisor/specialists');
+    this.persist();
+  }
+
+  private insightUser(): User {
+    const u = this.me();
+    if (u.status !== 'active' || (u.role !== 'family' && u.role !== 'advisor')) throw new AccessDenied('Insights are for families and the team.');
+    return u;
+  }
+
+  async insightMarks(): Promise<InsightMark[]> {
+    const u = this.insightUser();
+    return clone((this.db.insightMarks ?? []).filter((m) => m.userId === u.id).map(({ userId: _, ...m }) => m));
+  }
+
+  async markInsight(slug: string, read?: boolean, saved?: boolean) {
+    const u = this.insightUser();
+    if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new Error('Unknown article.');
+    const all = (this.db.insightMarks ??= []);
+    let m = all.find((x) => x.userId === u.id && x.slug === slug);
+    if (!m) { m = { userId: u.id, slug }; all.push(m); }
+    if (read !== undefined) m.readAt = read ? (m.readAt ?? nowIso()) : undefined;
+    if (saved !== undefined) m.savedAt = saved ? (m.savedAt ?? nowIso()) : undefined;
+    this.persist();
+  }
+
+  async insightCounts(): Promise<InsightCount[]> {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.status !== 'active') throw new AccessDenied('Reading counts are for the team.');
+    const fam = new Set(this.db.users.filter((x) => x.role === 'family').map((x) => x.id));
+    const by = new Map<string, InsightCount>();
+    for (const m of (this.db.insightMarks ?? []).filter((x) => fam.has(x.userId))) {
+      const c = by.get(m.slug) ?? { slug: m.slug, readers: 0, saves: 0 };
+      if (m.readAt) c.readers++;
+      if (m.savedAt) c.saves++;
+      by.set(m.slug, c);
+    }
+    return [...by.values()];
+  }
+
+  async featuredInsight(): Promise<string> {
+    this.me();
+    return this.db.featuredInsight ?? '';
+  }
+
+  async setFeaturedInsight(slug: string) {
+    if (!this.isOps(this.me())) throw new AccessDenied('Operations chooses the featured article.');
+    this.db.featuredInsight = slug;
     this.persist();
   }
 

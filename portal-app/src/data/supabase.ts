@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
+import type { InsightMark, InsightCount } from '../insightTypes';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
@@ -482,6 +483,26 @@ export class SupabaseBackend implements PortalApi {
 
   async setSpecialistRequest(id: string, status: SpecialistRequestStatus, note: string) {
     check(await this.sb.rpc('set_specialist_request', { req: id, status_: status, note_: note }));
+  }
+
+  async insightMarks(): Promise<InsightMark[]> {
+    return (check(await this.sb.rpc('my_insights')) as Row[]).map((r) => ({ slug: r.slug, readAt: r.read_at ?? undefined, savedAt: r.saved_at ?? undefined }));
+  }
+
+  async markInsight(slug: string, read?: boolean, saved?: boolean) {
+    check(await this.sb.rpc('mark_insight', { slug_: slug, read_: read ?? null, saved_: saved ?? null }));
+  }
+
+  async insightCounts(): Promise<InsightCount[]> {
+    return check(await this.sb.rpc('insight_counts')) as InsightCount[];
+  }
+
+  async featuredInsight(): Promise<string> {
+    return (check(await this.sb.rpc('featured_insight')) as string) ?? '';
+  }
+
+  async setFeaturedInsight(slug: string) {
+    check(await this.sb.rpc('set_featured_insight', { slug_: slug }));
   }
 
   async documentFolders(familyId: string): Promise<DocFolder[]> {

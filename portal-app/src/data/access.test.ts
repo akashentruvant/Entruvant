@@ -644,3 +644,35 @@ describe('trusted partners (specialists)', () => {
     expect(await api.specialists()).toEqual([]);
   });
 });
+
+describe('insights', () => {
+  it('each person keeps their own read and saved marks; staff see counts only', async () => {
+    await as('margaret@lau.family');
+    await api.markInsight('preparing-heirs', true);
+    await api.markInsight('values-not-money', undefined, true);
+    await api.markInsight('values-not-money', undefined, false);
+    expect((await api.insightMarks()).filter((m) => m.savedAt)).toEqual([]);
+    await expect(api.insightCounts()).rejects.toThrow();
+    await expect(api.setFeaturedInsight('preparing-heirs')).rejects.toThrow();
+    await as('david@lau.family');
+    expect(await api.insightMarks()).toEqual([]);
+    await api.markInsight('preparing-heirs', true, true);
+    await as('bob@entruvant.com');
+    await api.markInsight('preparing-heirs', true);
+    expect((await api.insightCounts()).find((c) => c.slug === 'preparing-heirs')).toEqual({ slug: 'preparing-heirs', readers: 2, saves: 1 });
+    await as('akash@entruvant.com');
+    await api.setFeaturedInsight('giving-as-a-family');
+    await as('margaret@lau.family');
+    expect(await api.featuredInsight()).toBe('giving-as-a-family');
+  });
+  it('every imported article has a known stage and a body', async () => {
+    const { INSIGHTS } = await import('../insights');
+    const { insightStage } = await import('../insightTypes');
+    expect(INSIGHTS.length).toBeGreaterThanOrEqual(8);
+    for (const a of INSIGHTS) {
+      expect(insightStage(a), a.slug).toBeTruthy();
+      expect(a.blocks.length, a.slug).toBeGreaterThan(5);
+      expect(a.blocks.some((b) => 'text' in b && /Begin with a Legacy Snapshot: fifteen/.test(b.text)), a.slug).toBe(false);
+    }
+  });
+});

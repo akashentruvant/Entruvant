@@ -1156,6 +1156,34 @@ select t.as_user('cef');
 select t.eq('a partner does not see the directory', t.n('select * from specialist_directory()'), 0);
 select t.raises('... nor asks for introductions', $$select request_specialist((select id from t.spec where kind = 'plain'), 'x', false, '')$$);
 
+-- Insights (0035): own marks, counts for staff only, featured by Ops
+select t.raises('reading marks are closed to direct reads', 'select * from insight_marks');
+select t.as_user('margaret');
+select mark_insight('preparing-heirs', true, null);
+select mark_insight('values-not-money', null, true);
+select t.eq('she sees her own marks', t.n('select * from my_insights()'), 2);
+select mark_insight('values-not-money', null, false);
+select t.eq('... and can take one off her saved list', t.n('select * from my_insights() where saved_at is not null'), 0);
+select t.raises('a bad slug is refused', $$select mark_insight('../etc', true, null)$$);
+select t.raises('families do not see counts', 'select * from insight_counts()');
+select t.raises('... nor choose the featured article', $$select set_featured_insight('preparing-heirs')$$);
+select t.as_user('david');
+select t.eq('her brother does not see her reading', t.n('select * from my_insights()'), 0);
+select mark_insight('preparing-heirs', true, true);
+select t.as_user('bob');
+select mark_insight('preparing-heirs', true, null);
+select t.eq('staff see how many family members read an article', (select readers from insight_counts() where slug = 'preparing-heirs'), 2);
+select t.eq('... and saved it', (select saves from insight_counts() where slug = 'preparing-heirs'), 1);
+select t.raises('only Operations chooses the featured article', $$select set_featured_insight('preparing-heirs')$$);
+select t.as_akash();
+select set_featured_insight('giving-as-a-family');
+select t.as_user('peter');
+select t.eq('every family sees the featured article', (featured_insight() = 'giving-as-a-family')::int, 1);
+select t.as_user('cef');
+select t.raises('a partner keeps no reading marks', $$select mark_insight('preparing-heirs', true, null)$$);
+select t.as_user('margaret', 'aal1');
+select t.eq('without two-step, no marks', t.n('select * from my_insights()'), 0);
+
 reset role;
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',

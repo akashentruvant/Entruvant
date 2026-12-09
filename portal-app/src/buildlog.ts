@@ -24,17 +24,28 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 108,
-  migrations: 35,
+  migrations: 36,
   serverFunctions: 9,
-  databaseChecks: 560,
+  databaseChecks: 573,
   liveChecks: 21,
-  appChecks: 63,
+  appChecks: 65,
   linesOfCode: 17000,
-  screens: 45,
+  screens: 47,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 9 December ———
+  {
+    date: '2026-12-09', time: '19:50', ref: 'D4', area: 'Families', status: 'built',
+    title: 'Insights: the entruvant.com articles in the portal',
+    detail: [
+      'scripts/import-insights.py turns the eight website articles into structured text (paragraphs, headings, quotes, the charts as plain figures, sources as links). The portal never runs the website’s HTML. Re-run it when an article changes.',
+      'A featured article (chosen by Operations, otherwise the newest), "Recommended for you" from the family’s stage, the next stage and Giving if they walk that track, unread first, and a saved list.',
+      'Migration 0035: each person’s read and saved marks, seen only by them. Staff see how many family members read and saved each article, never who.',
+    ],
+    proof: '13 new database checks (573 in all); 2 new app checks (65), one of which checks every imported article; browser run as Margaret',
+    commits: [],
+  },
   {
     date: '2026-12-09', time: '19:05', ref: 'D5', area: 'Families', status: 'built',
     title: 'Trusted partners: specialists and introductions',
