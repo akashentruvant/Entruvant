@@ -90,6 +90,10 @@ export default function App() {
       <Route path="/security" element={<SignedIn />}>
         <Route index element={<Security />} />
       </Route>
+      <Route path="/people" element={<SignedIn />}>
+        <Route index element={<Profile />} />
+        <Route path=":id" element={<Profile />} />
+      </Route>
       <Route path="/suggest" element={<SignedIn />}>
         <Route index element={<Suggest />} />
       </Route>

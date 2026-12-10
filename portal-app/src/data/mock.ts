@@ -10,7 +10,7 @@ import { STAGE_TASKS, stageIndex } from '../content';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
-import type { TeamDashboard, Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { TeamDashboard, Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, ProfileCard, ProfileCardFields, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -128,7 +128,8 @@ export interface DB {
     sessions: CourseSession[];
   };
   badges?: { userId: string; courseId: string; familyId: string; earnedAt: string }[];
-  memberProfiles?: Record<string, { about: string; public: boolean }>;
+  memberProfiles?: Record<string, { about: string; public: boolean } & Partial<ProfileCardFields> & { photo?: string }>;
+  cardsSeeded?: boolean;
   hourLines?: (Omit<HourLine, 'logged' | 'billable'> & { familyId: string })[];
   timeEntries?: (Omit<TimeEntry, 'who' | 'item'> & { familyId: string })[];
   events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
@@ -3007,6 +3008,103 @@ export class MockBackend implements PortalApi {
     if (about.trim().length > 280) throw new Error('Keep it to 280 characters.');
     (this.db.memberProfiles ??= {})[me.id] = { about: about.trim(), public: isPublic };
     this.persist();
+  }
+
+  // ---- B22 profile cards (mirrors 0050).
+  private cards() {
+    const db = (this.db.memberProfiles ??= {});
+    if (!this.db.cardsSeeded) {
+      this.db.cardsSeeded = true;
+      const put = (id: string, c: Partial<ProfileCardFields>) => { db[id] = Object.assign({ about: '', public: false }, db[id], c); };
+      put('u-bob', { title: 'Family advisor, Delivery', about: 'I walk with families from Discovery to the Blueprint, and stay for the years after.', timezone: 'Europe/London', location: 'London', workingHours: 'Monday to Thursday, 9 to 5', phone: '+44 20 7946 0000' });
+      put('u-heath', { title: 'Sales and relationships', about: 'First conversations, partners and introductions.', timezone: 'Europe/London', location: 'Surrey', workingHours: 'Weekdays, 8 to 6' });
+      put('u-lawrence', { title: 'Head of Giving', about: 'Helping families give with purpose, and keep giving well.', timezone: 'Asia/Hong_Kong', location: 'Hong Kong', workingHours: 'Weekdays, 9 to 6 Hong Kong time', status: 'Travelling', statusUntil: '2026-12-19' });
+      put('u-akash', { title: 'Operations and technology', about: 'Keeping the portal, the diary and the paperwork in order.', timezone: 'Europe/London', location: 'London', workingHours: 'Weekdays' });
+      put('u-margaret', { title: 'Grandmother of five', timezone: 'Asia/Hong_Kong', location: 'Hong Kong' });
+    }
+    return db;
+  }
+
+  private canSeeCard(t: User) {
+    const me = this.me();
+    if (t.id === me.id) return true;
+    if (t.status !== 'active') return false;
+    if (t.role === 'advisor') return true;
+    if (me.role === 'advisor') return true;
+    if (t.role === 'family') return this.canSeeProfile(t);
+    if (t.role === 'partner') return me.role === 'partner' && me.partnerId === t.partnerId;
+    if (t.role === 'charity') return me.role === 'charity' && me.charityId === t.charityId;
+    return false;
+  }
+
+  private cardClose(t: User) {
+    const me = this.me();
+    return t.id === me.id || me.role === 'advisor'
+      || (t.role === 'family' && me.role === 'family' && me.familyId === t.familyId)
+      || (t.role === 'partner' && me.partnerId === t.partnerId)
+      || (t.role === 'charity' && me.charityId === t.charityId)
+      || (t.role === 'advisor' && me.role === 'family' && this.getFamily(me.familyId!).advisorId === t.id);
+  }
+
+  async profileCard(userId: string): Promise<ProfileCard> {
+    const me = this.me();
+    const t = this.db.users.find((u) => u.id === userId);
+    if (!t || !this.canSeeCard(t)) throw new AccessDenied('Not allowed');
+    const c = this.cards()[t.id] ?? { about: '', public: false };
+    const close = this.cardClose(t);
+    const staff = me.role === 'advisor';
+    const today = new Date().toISOString().slice(0, 10);
+    const live = !!c.status && (!c.statusUntil || c.statusUntil >= today);
+    const badges = t.role !== 'family' ? [] : this.earn().filter((b) => b.userId === t.id).sort((x, y) => x.earnedAt.localeCompare(y.earnedAt)).map((b) => {
+      const k = this.db.courses.find((x) => x.id === b.courseId)!;
+      return { courseId: k.id, title: k.title, stage: k.stage, earnedAt: b.earnedAt };
+    });
+    const org = t.role === 'family' ? ((close || staff) ? this.getFamily(t.familyId!).name : undefined)
+      : t.role === 'partner' ? this.db.partners.find((x) => x.id === t.partnerId)?.name
+      : t.role === 'charity' ? (this.db.charities ?? []).find((x: { id: string }) => x.id === t.charityId)?.name
+      : 'Entruvant';
+    const open = (close || t.role === 'advisor');
+    this.persist();
+    return clone({
+      id: t.id, name: t.name, role: t.role, teamRole: t.teamRole, relation: close ? t.relation : undefined,
+      title: c.title ?? '', about: c.about ?? '', pronouns: c.pronouns ?? '', photo: c.photo,
+      status: live ? c.status! : '', statusUntil: live ? c.statusUntil : undefined,
+      timezone: open ? c.timezone ?? '' : '', workingHours: open ? c.workingHours ?? '' : '',
+      location: close ? c.location ?? '' : '', phone: close ? c.phone ?? '' : '', email: open ? t.email : undefined,
+      public: t.id === me.id ? !!c.public : undefined, org, familyId: t.role === 'family' && (close || staff) ? t.familyId : undefined, badges,
+      advises: staff && t.role === 'advisor' ? this.db.families.filter((f) => f.advisorId === t.id).length : undefined,
+      openTasks: staff && t.role === 'advisor' ? this.db.tasks.filter((x) => x.assigneeId === t.id && !x.done).length : undefined,
+    });
+  }
+
+  async saveMyCard(card: ProfileCardFields): Promise<void> {
+    const me = this.me();
+    if (card.about.trim().length > 280) throw new Error('Keep the line about you to 280 characters.');
+    if (card.timezone) { try { new Intl.DateTimeFormat('en-GB', { timeZone: card.timezone }); } catch { throw new Error('That time zone is not recognised.'); } }
+    const db = this.cards();
+    const t = (s: string, n: number) => s.trim().slice(0, n);
+    db[me.id] = { ...db[me.id], about: card.about.trim(), public: me.role === 'family' && !!card.public, title: t(card.title, 80), pronouns: t(card.pronouns, 30),
+      location: t(card.location, 80), timezone: card.timezone.trim(), workingHours: t(card.workingHours, 80), phone: t(card.phone, 40),
+      status: t(card.status, 60), statusUntil: card.status.trim() ? card.statusUntil || undefined : undefined };
+    this.persist();
+  }
+
+  async setMyPhoto(jpegDataUrl: string | null): Promise<void> {
+    const me = this.me();
+    if (jpegDataUrl && (!jpegDataUrl.startsWith('data:image/jpeg') || jpegDataUrl.length > 400_000)) throw new Error('That photograph could not be used.');
+    const db = this.cards();
+    db[me.id] = Object.assign({ about: '', public: false }, db[me.id], { photo: jpegDataUrl ?? undefined });
+    this.persist();
+  }
+
+  async photosFor(userIds: string[]): Promise<Record<string, string>> {
+    const db = this.cards();
+    const out: Record<string, string> = {};
+    for (const id of userIds.slice(0, 200)) {
+      const u = this.db.users.find((x) => x.id === id);
+      if (u && db[id]?.photo && this.canSeeCard(u)) out[id] = db[id].photo!;
+    }
+    return out;
   }
 
   async familyBadges(familyId: string): Promise<FamilyBadge[]> {

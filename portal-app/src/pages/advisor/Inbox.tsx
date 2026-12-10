@@ -46,7 +46,7 @@ export default function Inbox() {
   const pane = (t: T) => (
     <>
       <div className="lx-pane-head">
-        <Avatar name={t.privateTo?.name ?? t.family.name} />
+        <Avatar id={t.privateTo?.id} name={t.privateTo?.name ?? t.family.name} />
         <div style={{ flex: 1 }}>
           <b>{t.family.name}</b>
           <div className="small muted">{t.privateTo ? `Private with ${t.privateTo.name}` : 'Whole family thread'} · {t.count} message{t.count > 1 ? 's' : ''}</div>

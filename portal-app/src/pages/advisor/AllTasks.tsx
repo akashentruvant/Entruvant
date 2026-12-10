@@ -95,7 +95,7 @@ export default function AllTasks() {
                     {t.visibility === 'family' && t.stage && (() => { const fs = data.families.find((x) => x.id === t.familyId)?.stage; return fs && stageIndex(t.stage!) > stageIndex(fs); })()
                       && <span className="rm-tag" title="The family sees this when they reach that stage">⏳ {STAGES.find((s) => s.id === t.stage)?.name}</span>}
                     {t.familyId && <span className="rm-tag">{data.familyName(t.familyId)}</span>}
-                    <Avatar name={owner(t)} />
+                    <Avatar id={t.assigneeId} name={owner(t)} />
                     <span className={`rm-date ${!t.done && t.due && t.due < day() ? 'lx-late-t' : ''}`}>{t.due ? fmtDate(t.due) : '—'}</span>
                   </span>
                 </div>

@@ -48,7 +48,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
-  CallDay, MemberProfile, FamilyBadge } from './types';
+  CallDay, MemberProfile, FamilyBadge, ProfileCard, ProfileCardFields } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
 // Today it is backed by MockBackend (browser storage). Later a SupabaseBackend
@@ -395,6 +395,14 @@ export interface PortalApi {
   memberProfile(userId: string): Promise<MemberProfile>;
   /** Family members only: a short line about yourself, and whether other Entruvant families may see your profile. */
   saveMyProfile(about: string, isPublic: boolean): Promise<void>;
+  /** B22: anyone's profile card, as far as the caller may see it. */
+  profileCard(userId: string): Promise<ProfileCard>;
+  /** Your own card. "public" only counts for family members. */
+  saveMyCard(card: ProfileCardFields): Promise<void>;
+  /** Your photograph: a JPEG data URL the app has already shrunk, or null to remove it. */
+  setMyPhoto(jpegDataUrl: string | null): Promise<void>;
+  /** Photograph links for people in a list; only those the caller may see. */
+  photosFor(userIds: string[]): Promise<Record<string, string>>;
   /** Every badge in a family, for the family and its advisor. */
   familyBadges(familyId: string): Promise<FamilyBadge[]>;
   courseSessions(courseId: string): Promise<CourseSession[]>;

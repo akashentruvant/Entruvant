@@ -1694,6 +1694,56 @@ select t.as_user('margaret');
 select t.eq('my forms are in my download', jsonb_array_length(export_my_forms()), 1);
 reset role;
 
+-- Profiles for everyone (0050)
+set role authenticated;
+select t.as_user('bob');
+select save_my_card('{"title":"Head of Delivery","about":"Here for the long road.","timezone":"Europe/London","phone":"+44 20 0000 0000","workingHours":"Mon to Thu, 9 to 5","location":"London","status":"Travelling","statusUntil":"2999-01-01"}');
+select t.eq('a team member saves their card', ((profile_card('00000000-0000-0000-0000-0000000000b0') ->> 'title') = 'Head of Delivery')::int, 1);
+select t.raises('an unknown time zone is refused', $$select save_my_card('{"timezone":"Mars/Olympus"}')$$);
+select t.raises('a line over 280 characters is refused', $$select save_my_card(jsonb_build_object('about', repeat('x', 281)))$$);
+select t.as_user('margaret');
+select save_my_card('{"title":"Grandmother of five","about":"Learning to listen.","phone":"+44 7000 000000","location":"Hong Kong","timezone":"Asia/Hong_Kong","public":false}');
+select t.eq('a family member sees their own advisor''s phone', ((profile_card('00000000-0000-0000-0000-0000000000b0') ->> 'phone') <> '')::int, 1);
+select t.eq('... and their status while it lasts', ((profile_card('00000000-0000-0000-0000-0000000000b0') ->> 'status') = 'Travelling')::int, 1);
+select t.as_user('peter');
+select t.eq('another family sees a team member''s card, without the phone', ((profile_card('00000000-0000-0000-0000-0000000000b0') ->> 'phone') = '')::int, 1);
+select t.raises('another family cannot see a private family member''s card', $$select profile_card('00000000-0000-0000-0000-0000000000a1')$$);
+select t.as_user('david');
+select t.eq('the same family sees a member''s phone', ((profile_card('00000000-0000-0000-0000-0000000000a1') ->> 'phone') <> '')::int, 1);
+select t.eq('... but not whether they made it public', (profile_card('00000000-0000-0000-0000-0000000000a1') -> 'public' = 'null'::jsonb)::int, 1);
+select t.as_user('margaret');
+select save_my_card('{"title":"Grandmother of five","about":"Learning to listen.","phone":"+44 7000 000000","location":"Hong Kong","public":true}');
+select t.as_user('peter');
+select t.eq('a public profile shows to another family', ((profile_card('00000000-0000-0000-0000-0000000000a1') ->> 'about') = 'Learning to listen.')::int, 1);
+select t.eq('... without phone, place or family name', ((profile_card('00000000-0000-0000-0000-0000000000a1') ->> 'phone') = '' and (profile_card('00000000-0000-0000-0000-0000000000a1') ->> 'location') = '' and profile_card('00000000-0000-0000-0000-0000000000a1') -> 'org' = 'null'::jsonb)::int, 1);
+select t.as_user('cef');
+select t.raises('a partner cannot see a family member''s card', $$select profile_card('00000000-0000-0000-0000-0000000000c1')$$);
+select t.eq('a partner sees the team''s cards', ((profile_card('00000000-0000-0000-0000-0000000000b1') ->> 'name') = 'Heath Stone')::int, 1);
+select t.as_user('eastside');
+select t.raises('a charity cannot see a partner''s card', $$select profile_card('00000000-0000-0000-0000-0000000000d1')$$);
+select t.as_user('heath');
+select t.eq('the team sees a family member''s card with the family name', ((profile_card('00000000-0000-0000-0000-0000000000c1') ->> 'org') = 'The Okafor family')::int, 1);
+select t.eq('the team sees how many families a colleague advises', ((profile_card('00000000-0000-0000-0000-0000000000b0') ->> 'advises')::int >= 1)::int, 1);
+select t.as_user('margaret');
+select t.eq('families do not see a team member''s workload', (profile_card('00000000-0000-0000-0000-0000000000b0') -> 'advises' = 'null'::jsonb)::int, 1);
+select t.raises('a photograph outside your own folder is refused', $$select set_my_photo('00000000-0000-0000-0000-0000000000a2/x.jpg')$$);
+select set_my_photo('00000000-0000-0000-0000-0000000000a1/p1.jpg');
+select t.eq('your own photograph is saved', ((profile_card('00000000-0000-0000-0000-0000000000a1') ->> 'photoPath') = '00000000-0000-0000-0000-0000000000a1/p1.jpg')::int, 1);
+insert into storage.objects (bucket_id, name) values ('avatars', '00000000-0000-0000-0000-0000000000a1/p1.jpg');
+select t.raises('you cannot upload into someone else''s photograph folder',
+  'insert into storage.objects (bucket_id, name) values (''avatars'', ''00000000-0000-0000-0000-0000000000a2/x.jpg'')');
+select t.as_user('david');
+select t.eq('the family can fetch the photograph', t.n($$select 1 from storage.objects where bucket_id = 'avatars'$$), 1);
+select t.eq('... and list it with the others', t.n($$select * from people_photos(array['00000000-0000-0000-0000-0000000000a1'::uuid, '00000000-0000-0000-0000-0000000000b0'::uuid])$$), 1);
+select t.as_user('eastside');
+select t.eq('a charity cannot fetch a family member''s photograph', t.n($$select 1 from storage.objects where bucket_id = 'avatars'$$), 0);
+select t.eq('... nor list it', t.n($$select * from people_photos(array['00000000-0000-0000-0000-0000000000a1'::uuid])$$), 0);
+select t.as_user('margaret', 'aal1');
+select t.raises('without the second step you cannot change your card', $$select save_my_card('{"title":"x"}')$$);
+select t.as_user('margaret');
+select t.eq('your card is in your download', ((export_my_profile() ->> 'title') = 'Grandmother of five')::int, 1);
+reset role;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

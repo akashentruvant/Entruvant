@@ -10,6 +10,7 @@ import CommandMenu, { openCommandMenu } from './CommandMenu';
 import NewTask from './NewTask';
 import Bell from './Bell';
 import DeskNav from './DeskNav';
+import { Face } from './people';
 import { openNewTask } from './team';
 import Assistant from './Assistant';
 import type { Role } from '../data/types';
@@ -144,7 +145,7 @@ export default function Layout() {
           {(user.role === 'family' || user.role === 'advisor' || user.role === 'charity') && <Bell />}
           <button className="menubtn" aria-expanded={menu} aria-controls="sheet" onClick={() => setMenu(!menu)}>
             <span className="mb-phone"><Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span></span>
-            <span className="mb-desk"><span className="mb-av">{user.name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()}</span><span>{user.name}</span><span aria-hidden="true">▾</span></span>
+            <span className="mb-desk"><Face id={user.id} name={user.name} size={30} className="mb-av" /><span>{user.name}</span><span aria-hidden="true">▾</span></span>
             {fresh && !menu && <i className="newdot" aria-label="(new)" />}
           </button>
         </div>
@@ -182,7 +183,7 @@ type Entry = [string, string];
 
 /** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
 export function menuFor(role: Role, ops: boolean, communityOn: boolean): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
-  const util: Entry[] = [['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ['/security', 'Security']];
+  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ['/security', 'Security']];
   switch (role) {
     case 'advisor':
       return {

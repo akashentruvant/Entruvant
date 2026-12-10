@@ -115,7 +115,7 @@ export default function Families() {
                     {late > 0 && <span className="rm-tag lx-late">{late} overdue</span>}
                     <span className="lx-stat" title="Open tasks"><TaskIcon s="todo" />{open_.length}</span>
                     <span className="lx-stat" title="Answers">✎ {r.answers}</span>
-                    <span className="lx-stack">{active.slice(0, 4).map((m) => <Avatar key={m.id} name={m.name} />)}</span>
+                    <span className="lx-stack">{active.slice(0, 4).map((m) => <Avatar key={m.id} id={m.id} name={m.name} />)}</span>
                     <span className="rm-date">{fmtDate(r.f.createdAt)}</span>
                   </span>
                 </button>
@@ -153,7 +153,7 @@ function FamilyPeek({ r, onClose }: { r: Row; onClose: () => void }) {
         <dt>Members</dt>
         <dd style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
           {members.length === 0 && <span className="muted">Nobody invited yet</span>}
-          {members.map((m) => <span key={m.id} className="lx-row"><Avatar name={m.name} /> {m.name} <span className="small muted">{m.relation}{m.status === 'invited' ? ' · invited' : ''}</span></span>)}
+          {members.map((m) => <span key={m.id} className="lx-row"><Avatar id={m.id} name={m.name} /> <Link to={`/people/${m.id}`}>{m.name}</Link> <span className="small muted">{m.relation}{m.status === 'invited' ? ' · invited' : ''}</span></span>)}
         </dd>
         <dt>Answers</dt><dd>{r.answers} of {members.filter((m) => m.status === 'active').length * QUESTIONS.length}</dd>
         <dt>Last message</dt>

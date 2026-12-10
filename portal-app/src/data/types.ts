@@ -669,6 +669,19 @@ export interface MyCourse {
 export interface Badge { courseId: string; title: string; stage: Stage; earnedAt: string }
 /** A member's profile. relation and public come back only to their own family and advisor. */
 export interface MemberProfile { id: string; name: string; relation?: string; about: string; public?: boolean; badges: Badge[] }
+/** B22 (0050): a profile card for anyone in the portal. Contact details are blank unless the viewer is close (themselves, same family or organisation, the team). */
+export interface ProfileCardFields {
+  title: string; about: string; pronouns: string; location: string; timezone: string; workingHours: string; phone: string;
+  status: string; statusUntil?: string; public?: boolean;
+}
+export interface ProfileCard extends ProfileCardFields {
+  id: string; name: string; role: Role; teamRole?: TeamRole; relation?: string; email?: string;
+  /** A short-lived link to their photograph, if they have one. */
+  photo?: string;
+  org?: string; familyId?: string; badges: Badge[];
+  /** The team looking at a colleague only. */
+  advises?: number; openTasks?: number;
+}
 export interface FamilyBadge { userId: string; name: string; courseId: string; title: string; earnedAt: string }
 
 export interface TeamAcademy {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { TaskPriority, TaskStatus } from '../data/types';
+import { Face } from './people';
 
 // The staff console's fast-list kit: dense rows, a side panel ("peek"), keyboard
 // navigation and small status icons. Styles: .rm-* and .lx-* in styles.css.
@@ -96,8 +97,9 @@ export function PriorityIcon({ p }: { p: TaskPriority }) {
 
 export const initials = (n = '') => n.split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
 
-export function Avatar({ name, title }: { name?: string; title?: string }) {
-  return name ? <span className="rm-av" title={title ?? name}>{initials(name)}</span> : <span className="rm-av empty" title="Whole family" />;
+export function Avatar({ name, title, id }: { name?: string; title?: string; id?: string }) {
+  if (!name) return <span className="rm-av empty" title="Whole family" />;
+  return <span title={title ?? name} className="rm-avw"><Face id={id} name={name} size={22} className="rm-av" /></span>;
 }
 
 /** Wide screens get two panes; phones get a sheet. */

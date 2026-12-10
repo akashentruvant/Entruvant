@@ -4,6 +4,8 @@ import { api } from '../../data';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { TEAM_ROLE } from '../../data/types';
+import { Link } from 'react-router-dom';
+import { Face } from '../../ui/people';
 
 export default function Team() {
   const { data, error } = useLoad(async () => (await api.team()).filter((m) => !m.email.endsWith('@example.com')), []); // the live privacy test's throwaway advisors exist for a minute; never show them
@@ -18,7 +20,7 @@ export default function Team() {
             <tbody>
               {data.map((m) => (
                 <tr key={m.id}>
-                  <td><b>{m.name}</b></td>
+                  <td><Link to={`/people/${m.id}`} className="tm-who"><Face id={m.id} name={m.name} size={32} /><b>{m.name}</b></Link></td>
                   <td>{m.teamRole ? TEAM_ROLE[m.teamRole] : <span className="muted">Not set</span>}</td>
                   <td className="small"><a href={`mailto:${m.email}`}>{m.email}</a></td>
                   <td>{m.status === 'active' ? <Status tone="green" pulse={false}>Active</Status> : <Status tone="amber">Invited</Status>}</td>

@@ -20,7 +20,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, 
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   CallDay,
-  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch, MemberProfile, FamilyBadge } from './types';
+  GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch, MemberProfile, FamilyBadge, ProfileCard, ProfileCardFields } from './types';
 
 // LIVE BACKEND. Same interface as MockBackend, but every rule is enforced by the
 // database (row-level security, supabase/migrations). This class only translates.
@@ -309,7 +309,8 @@ export class SupabaseBackend implements PortalApi {
     const cal = await this.sb.rpc('export_my_calendar');
     const ac = await this.sb.rpc('export_my_connections');
     const fm = await this.sb.rpc('export_my_forms');
-    return { ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const pc = await this.sb.rpc('export_my_profile');
+    return { ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1480,6 +1481,46 @@ export class SupabaseBackend implements PortalApi {
     this.role('family');
     if (about.trim().length > 280) throw new Error('Keep it to 280 characters.');
     check(await this.sb.rpc('save_my_profile', { about_: about.trim(), public_: isPublic }));
+  }
+
+  async profileCard(userId: string): Promise<ProfileCard> {
+    this.me();
+    const r = check(await this.sb.rpc('profile_card', { uid: userId })) as Row;
+    const urls = await this.signed([r.photoPath], 'avatars');
+    const u = <T,>(v: T | null) => v ?? undefined;
+    return { ...r, teamRole: u(r.teamRole), relation: u(r.relation), email: u(r.email), statusUntil: u(r.statusUntil), public: u(r.public),
+      org: u(r.org), familyId: u(r.familyId), advises: u(r.advises), openTasks: u(r.openTasks), photo: r.photoPath ? urls.get(r.photoPath) : undefined } as ProfileCard;
+  }
+
+  async saveMyCard(card: ProfileCardFields): Promise<void> {
+    this.me();
+    if (card.about.trim().length > 280) throw new Error('Keep the line about you to 280 characters.');
+    check(await this.sb.rpc('save_my_card', { card: { ...card, statusUntil: card.status.trim() ? card.statusUntil ?? '' : '' } }));
+  }
+
+  async setMyPhoto(jpegDataUrl: string | null): Promise<void> {
+    const me = this.me();
+    if (!jpegDataUrl) { check(await this.sb.rpc('set_my_photo', { path: null })); this.photoCache.clear(); return; }
+    if (!jpegDataUrl.startsWith('data:image/jpeg') || jpegDataUrl.length > 400_000) throw new Error('That photograph could not be used.');
+    const path = `${me.id}/${uuid()}.jpg`;
+    check(await this.sb.storage.from('avatars').upload(path, dataUrlToBlob(jpegDataUrl), { contentType: 'image/jpeg', upsert: false }));
+    check(await this.sb.rpc('set_my_photo', { path }));
+    this.photoCache.clear();
+  }
+
+  private photoCache = new Map<string, string | null>();
+  async photosFor(userIds: string[]): Promise<Record<string, string>> {
+    this.me();
+    const want = [...new Set(userIds)].filter((id) => !this.photoCache.has(id)).slice(0, 200);
+    if (want.length) {
+      const rows = check(await this.sb.rpc('people_photos', { uids: want })) as Row[];
+      const urls = await this.signed(rows.map((r) => r.photo_path), 'avatars');
+      for (const id of want) this.photoCache.set(id, null);
+      for (const r of rows) this.photoCache.set(r.user_id, urls.get(r.photo_path) ?? null);
+    }
+    const out: Record<string, string> = {};
+    for (const id of userIds) { const v = this.photoCache.get(id); if (v) out[id] = v; }
+    return out;
   }
 
   async familyBadges(familyId: string): Promise<FamilyBadge[]> {
