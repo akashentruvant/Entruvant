@@ -1928,6 +1928,18 @@ update profiles set status = 'active' where id = '00000000-0000-0000-0000-000000
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 select t.raises('sales fields are for sales time only', $$insert into time_entries (user_id, internal, worked_on, hours, billable, deal_ref) values ('00000000-0000-0000-0000-0000000000b0', 'admin', current_date, 1, false, '1')$$);
 
+-- The Ops lead may add a task about any family (0055)
+reset role;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+select t.as_user('heath');
+insert into tasks (family_id, title, created_by, visibility) values ('00000000-0000-0000-0000-00000000f002', 'Ops task for a family Heath does not advise', auth.uid(), 'family');
+select t.eq('the Ops lead adds a task for any family', t.n($$select * from tasks where title = 'Ops task for a family Heath does not advise'$$), 1);
+select t.as_user('bob');
+select t.raises('an adviser cannot add a task for another adviser''s family', $$insert into tasks (family_id, title, created_by) values ('00000000-0000-0000-0000-00000000f002', 'x', auth.uid())$$);
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

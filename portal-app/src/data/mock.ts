@@ -3362,7 +3362,7 @@ export class MockBackend implements PortalApi {
   }
 
   async createTask(n: NewTask): Promise<Task> {
-    const u = n.familyId ? this.requireAdvisorOf(n.familyId) : this.requireRole('advisor');
+    const u = n.familyId ? (this.isOps(this.me()) ? this.requireRole('advisor') : this.requireAdvisorOf(n.familyId)) : this.requireRole('advisor'); // 0055: the Ops lead adds tasks for any family
     if (!n.title.trim()) throw new Error('Give the task a title.');
     const visibility = n.familyId ? n.visibility : 'team';
     if (n.assigneeId) {

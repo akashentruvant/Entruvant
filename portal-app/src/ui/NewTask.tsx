@@ -42,9 +42,17 @@ export default function NewTask() {
   useEffect(() => {
     if (!open) return;
     setTimeout(() => title.current?.focus(), 0);
-    api.myFamilies().then((x) => setFamilies([...x].sort((a, b) => a.name.localeCompare(b.name)))).catch(() => setFamilies([]));
+    // Advisers choose from their own families; the Ops lead from every family (0055).
+    const own = api.myFamilies().catch(() => [] as Family[]);
+    const all = me.teamRole === 'ops'
+      ? api.hoursSummary().then((r) => r.map((x) => ({ id: x.familyId, name: x.familyName, stage: x.stage }) as Family)).catch(() => [] as Family[])
+      : Promise.resolve([] as Family[]);
+    Promise.all([own, all]).then(([a, b]) => {
+      const m = new Map<string, Family>(); for (const f of [...b, ...a]) m.set(f.id, f);
+      setFamilies([...m.values()].sort((x, y) => x.name.localeCompare(y.name)));
+    });
     loadTeam(me.id).then(setTeam);
-  }, [open, me.id]);
+  }, [open, me.id, me.teamRole]);
 
   useEffect(() => {
     setMembers([]);
