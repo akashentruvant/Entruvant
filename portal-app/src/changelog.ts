@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Guides to the portal',
     changes: [
       { audience: 'family', text: 'Guides, from the menu: how every part of your portal works, from signing in to your giving strategy, with search.' },
