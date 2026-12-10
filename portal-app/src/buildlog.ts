@@ -36,7 +36,7 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
   {
-    date: '2026-12-10', time: '23:59', ref: 'B2', area: 'Families', status: 'built',
+    date: '2026-12-10', time: '23:59', ref: 'B2', area: 'Families', status: 'live',
     title: 'Discovery as an explorer',
     detail: [
       'Modelled on a feature accordion Akash chose: a photograph, the open area on a navy card over it (number, name, what it covers, the next unanswered question, progress and ratings, and a single way in), and the ten areas as tabs beneath. It opens on the first area not yet finished.',
@@ -46,7 +46,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['b56e12e'],
   },
   {
-    date: '2026-12-10', time: '23:59', ref: 'Menu', area: 'Design', status: 'built',
+    date: '2026-12-10', time: '23:59', ref: 'Menu', area: 'Design', status: 'live',
     title: 'The menu as a panel over the page',
     detail: [
       'Modelled on a two-step mega menu Akash chose: the navy bar widens, then the groups drop in on tiles, each with a gold heading, a one-line description and pages in serif with hairlines between. The page stays in view behind a light scrim. What’s new and Sign out sit in the bar; roadmap, suggestions and security in the foot with our three words.',
@@ -56,7 +56,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['5b5ac34'],
   },
   {
-    date: '2026-12-10', time: '23:58', ref: 'Menu', area: 'Design', status: 'built',
+    date: '2026-12-10', time: '23:58', ref: 'Menu', area: 'Design', status: 'live',
     title: 'The menu, regrouped',
     detail: [
       'Two lists (nine large sections and seventeen “account” links, several of them daily work) become named groups read left to right: for the team, your day, families, network and the firm; for families, your journey, your family’s work, keeping in touch and your advisor. Housekeeping is one quiet line at the foot. No group holds more than seven pages.',
