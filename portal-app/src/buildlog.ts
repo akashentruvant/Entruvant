@@ -46,7 +46,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['53ee992'],
   },
   {
-    date: '2026-12-10', time: '23:58', ref: 'B32', area: 'HubSpot', status: 'built',
+    date: '2026-12-10', time: '23:59', ref: 'B32', area: 'HubSpot', status: 'built',
     title: 'HubSpot reminders on the Sales desk',
     detail: [
       'A new server function reads the caller\u2019s own HubSpot tasks (subject, due date, priority, contact names), meetings for the next two weeks, and contacts\u2019 key dates from the fields Operations names (day and month only). Read live, never stored, never the body of a task or a note.',
@@ -56,7 +56,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['53ee992'],
   },
   {
-    date: '2026-12-10', time: '23:57', ref: 'B5', area: 'Families', status: 'built',
+    date: '2026-12-10', time: '23:59', ref: 'B5', area: 'Families', status: 'built',
     title: 'Ten areas over time',
     detail: [
       'Every rating saved keeps a dated check-in, written only by the server. The page shows the first check-in, the latest, which areas moved, whether the hopes from a year ago were reached, and a chart for each area. Sliders save as they move.',
