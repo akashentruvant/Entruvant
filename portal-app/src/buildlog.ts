@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 124,
+  commits: 125,
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
@@ -44,7 +44,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Drawn, not listed: an eight-week line of lessons, Discovery answers, connections held and stage moves (migration 0046); headline figures with last week beside them and a sparkline; families by stage as bars; time in stage against each stage’s threshold; connections and giving strategies as rings; introductions as a funnel; and for each family past its threshold, a bar with the overrun in red.',
     ],
     proof: '17 new database checks (789 in all); 1 new app check; checked on desktop and phone',
-    commits: ['5cf79c1'],
+    commits: ['5cf79c1', '0c9cc4a'],
   },
   {
     date: '2026-12-10', time: '23:40', ref: 'D5', area: 'Families', status: 'built',
