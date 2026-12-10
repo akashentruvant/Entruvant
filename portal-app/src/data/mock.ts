@@ -2049,10 +2049,10 @@ export class MockBackend implements PortalApi {
       const fam = (fid: string, lid?: string) => ({ familyId: fid, lineId: lid, billable: true });
       const firm = (k: FirmWork) => ({ internal: k, billable: false });
       const plan: Record<string, ((d: number) => [ReturnType<typeof fam> | ReturnType<typeof firm>, number, string][])> = {
-        'u-bob': (d) => [[fam('f-lau', ln(d % 2 ? 'Writing your Discovery Report' : 'Reading your Discovery')), 3 + (d % 3) * 0.5, ''], [fam('f-okafor'), 1.5 + (d % 2), ''], [firm('admin'), 1, 'Notes and follow-ups']],
+        'u-bob': (d) => [...(d % 3 === 0 ? [[fam('f-lau', ln(d % 2 ? 'Writing your Discovery Report' : 'Reading your Discovery')), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [fam('f-okafor'), 1 + (d % 2) * 0.5, ''], [firm('training'), 2, 'Course preparation'], [firm('admin'), 1.5, 'Notes and follow-ups']],
         'u-heath': (d) => [[firm('sales'), 3 + (d % 4) * 0.5, 'Introductions'], [fam('f-okafor'), 1.5, ''], [firm('partners'), d % 3 ? 1 : 2, '']],
-        'u-akash': (d) => [[firm('admin'), 2.5, 'Portal and operations'], [fam('f-lau'), d % 3 ? 0.5 : 1, ''], [firm('other'), 1.5 + (d % 2), 'Finance and compliance']],
-        'u-lawrence': (d) => [[fam('f-lau'), 1.5 + (d % 2), ''], [firm('giving'), 2, 'Charity due diligence']],
+        'u-akash': (d) => [[firm('admin'), 3, 'Portal and operations'], ...(d % 7 === 0 ? [[fam('f-lau'), 0.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('other'), 2 + (d % 2), 'Finance and compliance']],
+        'u-lawrence': (d) => [...(d % 4 === 0 ? [[fam('f-lau'), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('giving'), 3, 'Charity due diligence']],
       };
       for (let back = 41; back >= 1; back--) {
         const day = plusDays(today, -back);

@@ -1,7 +1,7 @@
 // Charts for the portal: a progress ring and a line chart (smooth or stepped), drawn in SVG from the data.
 // One y-axis, thin marks, recessive grid, a crosshair and tooltip on hover, a legend for two or more series.
 // Series colours are fixed in order and were checked for colour-blind separation (dataviz validator, light surface).
-import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 
 /** Categorical order: never cycled. A fourth series folds into the table, not a new hue. */
 export const SERIES = ['#2F5D9E', '#C8871F', '#2E8B62'] as const;
@@ -62,7 +62,15 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
   const wrap = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
-  const W = 640, H = height, L = 40, R = 16, T = 14, B = 28;
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [asTable]);
+  const H = height, L = 40, R = 16, T = 14, B = 28;
   const n = labels.length;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v != null));
   const top = niceMax(Math.max(yMax ?? 0, target ?? 0, ...all, 1));
@@ -83,7 +91,7 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
     }).join(' ') : '';
     return { line, area };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [series, curve, top, n, H]);
+  }), [series, curve, top, n, H, W]);
 
   const onMove = (e: React.PointerEvent) => {
     const box = wrap.current?.getBoundingClientRect();
@@ -110,7 +118,7 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
         </table>
       ) : (
         <div className="lc-plot" ref={wrap} onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} role="img"
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img"
             aria-label={`${title ?? 'Chart'}: ${series.map((s) => `${s.name} from ${labels[0]} to ${labels[n - 1]}`).join('; ')}`}>
             <defs>
               {series.map((s, i) => (

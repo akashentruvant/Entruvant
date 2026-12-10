@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import FirmView from './Firm';
 import { api } from '../../data';
 import { stageName } from '../../content';
 import { useLoad } from '../../ui/hooks';
@@ -12,6 +13,25 @@ import { TodayDesk } from './Today';
 /** F8: the Monday page. Counts only, never content or amounts; a family is named only to someone who can open it. */
 export default function Dashboard() {
   const me = useUser();
+  const [sp, setSp] = useSearchParams();
+  if (me.teamRole !== 'ops') return <MondayPage />;
+  const view = sp.get('view') === 'day' ? 'day' : 'firm';
+  return (
+    <>
+      <PageHead label="Ops & Tech" title={<Greeting name={me.name.split(' ')[0]} staff />}>
+        How the firm stands: people, time, families and the pipeline. Hours and counts only.
+      </PageHead>
+      <div className="tabs bi-tabs" role="tablist" aria-label="View">
+        <button role="tab" aria-selected={view === 'firm'} className={view === 'firm' ? 'on' : ''} onClick={() => setSp({}, { replace: true })}>The firm</button>
+        <button role="tab" aria-selected={view === 'day'} className={view === 'day' ? 'on' : ''} onClick={() => setSp({ view: 'day' }, { replace: true })}>Your day and this week</button>
+      </div>
+      {view === 'firm' ? <FirmView /> : <MondayPage bare />}
+    </>
+  );
+}
+
+function MondayPage({ bare = false }: { bare?: boolean }) {
+  const me = useUser();
   const { data: d, error } = useLoad(() => api.teamDashboard(), []);
   if (!d) return <Loading error={error} />;
   const hrs = (n: number) => `${Math.round(n * 10) / 10} h`;
@@ -22,9 +42,9 @@ export default function Dashboard() {
   const strategies = d.giving.strategiesDraft + d.giving.strategiesShared + d.giving.strategiesFinal;
   return (
     <>
-      <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={<Greeting name={me.name.split(' ')[0]} staff />}>
+      {!bare && <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={<Greeting name={me.name.split(' ')[0]} staff />}>
         What needs you today, and how the firm stands this week. Counts only: nothing anyone wrote, and no amounts.
-      </PageHead>
+      </PageHead>}
 
       <section className="card">
         <div className="stats db-four">

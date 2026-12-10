@@ -39,7 +39,7 @@ export default function Specialists() {
           {areas.map((a) => <button key={a} className={area === a ? 'on' : ''} onClick={() => setArea(a)}>{a}</button>)}
         </div>
       )}
-      {data.firms.length === 0 ? <p className="muted">Our list of trusted partners is being prepared. Message your advisor if you need someone now.</p> : (
+      {data.firms.length === 0 ? <ComingSoon /> : (
         <div className="sp-grid">
           {shown.map((f) => (
             <section key={f.id} className="card sp-card">
@@ -102,5 +102,38 @@ function Ask({ firm, onDone, onCancel }: { firm: Specialist; onDone: () => void;
         <button type="button" className="link" onClick={onCancel}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+/** Before the first firms are added: what the page will hold, how firms are chosen, and help in the meantime. */
+function ComingSoon() {
+  return (
+    <div className="stack sp-soon">
+      <section className="sp-hero">
+        <p className="lbl">Coming soon</p>
+        <h2>We are welcoming our first trusted partners</h2>
+        <p>Over the coming weeks we will add the specialists we have met, checked and would send our own families to. Each comes with what families most often ask them for, and any relationship we have with them, stated plainly.</p>
+        <Link className="btn ghost" to="/family/messages">Need someone now? Ask your advisor</Link>
+      </section>
+
+      <div className="sp-steps">
+        <div><span>1</span><h3>Met in person</h3><p>We meet every firm and the people who would look after you, not just the website.</p></div>
+        <div><span>2</span><h3>Checked</h3><p>Regulation, references from families we know, and how they handle discretion.</p></div>
+        <div><span>3</span><h3>Open about money</h3><p>If we have any commercial relationship with a firm, you see it before you ask.</p></div>
+        <div><span>4</span><h3>Your say</h3><p>Nothing about your family is passed on until you ask for an introduction.</p></div>
+      </div>
+
+      <section className="card">
+        <p className="lbl">What you will find here</p>
+        <div className="sp-soon-grid">
+          {AREA_GROUPS.map((g) => (
+            <div key={g.group}>
+              <h3>{g.group}</h3>
+              <ul className="sp-list">{g.areas.slice(0, 4).map(([k, label]) => <li key={k}>{label}</li>)}{g.areas.length > 4 && <li className="muted">and {g.areas.length - 4} more</li>}</ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
