@@ -23,10 +23,10 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 139,
-  migrations: 51,
+  commits: 145,
+  migrations: 52,
   serverFunctions: 12,
-  databaseChecks: 849,
+  databaseChecks: 901,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
@@ -35,6 +35,16 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B31', area: 'Families', status: 'built',
+    title: 'Ratings and feedback',
+    detail: [
+      'Families rate what we deliver: a course, a published document and each stage of the journey once it is finished, from one to five stars with an optional comment. Anyone can rate the portal itself. Rating again replaces the earlier rating.',
+      'Ratings are read only by the family\u2019s advisers and Operations, never by the rest of the family. Operations is told there is feedback to read, never what it says. The team\u2019s Feedback page shows the average, the spread, ratings by kind and the lowest rated, with an inbox to mark each in hand or closed and keep a team-only note.',
+    ],
+    proof: '21 new database checks (901 in all); checked in the browser with demo data',
+    commits: ['3443c44'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B22', area: 'Families', status: 'built',
     title: 'A profile for everyone',
