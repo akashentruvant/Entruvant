@@ -197,6 +197,7 @@ export default function GivingWorkspace({ familyId }: { familyId: string }) {
               </div>
             </div>
           </section>
+          <p className="small" style={{ margin: 0 }}><Link to={`/print/strategy/${s.familyId}/${s.id}`}>Print or save as PDF</Link></p>
           <StrategyView s={s} />
           <ReviewsAndComments s={s} members={members} />
         </>

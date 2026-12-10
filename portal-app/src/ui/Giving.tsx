@@ -11,7 +11,7 @@ import { fmtDate } from './hooks';
 // The split is in percentages only. No amounts are ever entered or stored.
 
 export const AREA_COLOURS = ['#0C2C55', '#C8871F', '#6E8FAE', '#5E7D5A', '#8A2A1B', '#7A6A9A', '#3F7F86', '#B5651D'];
-const colour = (i: number) => AREA_COLOURS[i % AREA_COLOURS.length];
+export const colour = (i: number) => AREA_COLOURS[i % AREA_COLOURS.length];
 export const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
 export const total = (areas: { percent: number }[]) => areas.reduce((n, a) => n + a.percent, 0);
 

@@ -17,6 +17,7 @@ import Admin from './pages/advisor/Admin';
 import type { Session } from './data/types';
 import FamilyHome from './pages/family/Home';
 import Journey from './pages/family/Journey';
+import { PrintDocument, PrintStrategy } from './pages/Print';
 import Discovery, { DiscoveryArea } from './pages/family/Discovery';
 import Questions from './pages/family/Questions';
 import Areas from './pages/family/Areas';
@@ -82,6 +83,8 @@ export default function App() {
       <Route path="/invite/:code?" element={<AcceptInvite />} />
       <Route path="/verify" element={<TwoStep />} />
       <Route path="/reset" element={<ResetPassword />} />
+      <Route path="/print/strategy/:fid/:sid" element={<PrintStrategy />} />
+      <Route path="/print/document/:fid/:did" element={<PrintDocument />} />
       <Route path="/security" element={<SignedIn />}>
         <Route index element={<Security />} />
       </Route>

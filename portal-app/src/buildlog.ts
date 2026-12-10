@@ -36,7 +36,7 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
   {
-    date: '2026-12-10', time: '23:59', ref: 'C1', area: 'Assistant', status: 'built',
+    date: '2026-12-10', time: '23:59', ref: 'C1', area: 'Families', status: 'built',
     title: 'The assistant answers from the portal first',
     detail: [
       'Everyday questions are recognised and answered in the browser from what the person can already see, through the same calls and database rules as the pages: no AI, no cost per question, nothing sent anywhere. Each answer says it came from the portal and links to the page it drew on.',

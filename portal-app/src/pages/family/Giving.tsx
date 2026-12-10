@@ -60,6 +60,7 @@ export default function Giving() {
 
       {s && (
         <>
+          <p className="small no-print" style={{ margin: 0 }}><Link to={`/print/strategy/${s.familyId}/${s.id}`}>Print or save as PDF</Link></p>
           <StrategyView s={s} />
           {s.status === 'shared' && (
             <>

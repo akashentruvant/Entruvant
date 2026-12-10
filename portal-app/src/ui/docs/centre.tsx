@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../../data';
 import type { Doc, DocFolder, DocVersion, Stage } from '../../data/types';
@@ -156,6 +157,7 @@ export function DocReader({ doc, me, nameOf, onBack, onChanged, staff, tools }: 
         </div>
       )}
       <p className="err" role="alert">{err}</p>
+      {shown.body && !old && <p className="small" style={{ margin: 0 }}><Link to={`/print/document/${doc.familyId}/${doc.id}`}>Print or save as PDF</Link></p>}
       {shown.body && <div className="doc">{shown.body}</div>}
       {shown.file && <FileView file={shown.file} />}
       {versions && versions.length > 0 && (
