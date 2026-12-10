@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 130,
+  commits: 131,
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
   liveChecks: 22,
-  appChecks: 96,
+  appChecks: 99,
   linesOfCode: 17000,
   screens: 57,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'C1', area: 'Assistant', status: 'built',
+    title: 'The assistant answers from the portal first',
+    detail: [
+      'Everyday questions are recognised and answered in the browser from what the person can already see, through the same calls and database rules as the pages: no AI, no cost per question, nothing sent anywhere. Each answer says it came from the portal and links to the page it drew on.',
+      'Only a question it does not recognise goes to the AI, and only where the AI is switched on; on live it stays off until the no-retention agreement, and the panel lists what it can answer instead.',
+    ],
+    proof: '3 new app checks (the starter questions and common ones recognised; others left for the AI); checked in the browser with demo data',
+    commits: ['021c854'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B20', area: 'Families', status: 'built',
     title: 'My journey, and one home page for the team',
