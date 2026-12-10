@@ -5,6 +5,7 @@ import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { TRAVEL, TRAVEL_STATUS, travelSummary } from '../../ui/travel';
 import { DateInput } from '../../ui/DateField';
+import { AirportField } from '../../ui/AirportField';
 
 const BLANK: TravelDetails = { from_city: '', airport: '', arrive: '', depart: '', cabin: 'business', seat: 'none', loyalty: '', transfer: 'car', room: 'king', sharing: '', dietary: [], allergy: 'none', dietary_note: '', access: 'none', access_note: '', note: '' };
 
@@ -88,7 +89,7 @@ function TravelForm({ existing, onSaved, onCancel }: { existing?: TravelRequest;
         </label>
         <div className="tv-two">
           <label>Travelling from (city)<input value={d.from_city} onChange={(e) => set('from_city', e.target.value)} required maxLength={120} placeholder="e.g. Toronto" /></label>
-          <label>Preferred airport (optional)<input value={d.airport} onChange={(e) => set('airport', e.target.value)} maxLength={60} placeholder="e.g. YYZ" /></label>
+          <label>Preferred airport (optional)<AirportField value={d.airport ?? ''} onChange={(v) => set('airport', v)} /></label>
           <label>Arriving<DateInput value={d.arrive} onChange={(e) => set('arrive', e.target.value)} required /></label>
           <label>Leaving<DateInput value={d.depart} min={d.arrive || undefined} onChange={(e) => set('depart', e.target.value)} required /></label>
         </div>

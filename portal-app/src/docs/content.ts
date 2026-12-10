@@ -485,7 +485,7 @@ For gatherings away from home, [Travel](/family/travel) asks each of you how you
 
 ## What we ask
 - **The trip**: which gathering, and who you are sharing with.
-- **Flights and transfers**: where you are travelling from, your preferred airport, how you would like to fly, and getting from the airport.
+- **Flights and transfers**: where you are travelling from, your preferred airport, how you would like to fly, and getting from the airport. Start typing an airport's code, city or name and choose it from the list; smaller private-aviation airfields are included, and you can type any airport that is not listed.
 - **Where you stay**: your room.
 - **Food**: anything the kitchen should know, and any allergy with how serious it is.
 - **Access needs**, and anything else we should know.

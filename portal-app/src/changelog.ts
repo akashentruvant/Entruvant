@@ -33,10 +33,11 @@ export const CHANGELOG: Release[] = [
   {
     date: 'next',
     title: 'Easier dates, a Finance menu and fixes',
-    titles: { family: 'Easier dates and calendar fixes', partner: 'Easier dates', charity: 'Easier dates' },
+    titles: { family: 'Easier dates, airports and calendar fixes', partner: 'Easier dates', charity: 'Easier dates' },
     changes: [
       { audience: 'family', text: 'Choosing a date is easier: tap a date and a full month opens, with large days, the month and year to jump between, and Today. On a phone it opens from the bottom of the screen.', docs: ['family/calendar'] },
       { audience: 'family', text: 'Your monthly connections and confirmed charity visits now show on the right day in your calendar, with their time, instead of an unreadable date.', docs: ['family/calendar'] },
+      { audience: 'family', text: 'Preferred airport on your travel preferences now suggests airports as you type a code, city or name, including private-aviation airfields.', docs: ['family/travel'] },
       { audience: 'partner', text: 'Choosing a date is easier: tap a date and a full month opens, with large days and the month and year to jump between.', docs: ['partner/welcome'] },
       { audience: 'charity', text: 'Choosing a date or a time is easier: a full month opens for dates, and times are chosen from a list.', docs: ['charity/welcome'] },
       { audience: 'team', text: 'Every date, month and time field now uses the same large picker, keyboard included. The Money menu is now Finance, with Quotes, Finance overview, Hours and Expenses.' },
