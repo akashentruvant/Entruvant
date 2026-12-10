@@ -33,11 +33,25 @@ export function Donut({ areas, split }: { areas: GivingArea[]; split?: Record<st
 }
 
 /** The strategy as the family reads it: purpose, principles, split and focus areas. */
-export function StrategyView({ s, split }: { s: GivingStrategy; split?: Record<string, number> }) {
+/** compact: the page already shows the purpose and the split above (family Giving), so show only the rest. */
+export function StrategyView({ s, split, compact }: { s: GivingStrategy; split?: Record<string, number>; compact?: boolean }) {
   const principles = lines(s.principles).map((p) => {
     const k = p.indexOf(':');
     return k > 0 ? [p.slice(0, k).trim(), p.slice(k + 1).trim()] : ['', p];
   });
+  if (compact) return (
+    <>
+      {principles.length > 0 && (
+        <section className="card">
+          <p className="lbl">How we give</p>
+          <ol className="gprin gprin-row">
+            {principles.map(([t, d], i) => <li key={i}>{t && <b>{t}</b>}<span>{d}</span></li>)}
+          </ol>
+        </section>
+      )}
+      {s.areas.map((a, i) => <AreaCard key={a.id} a={a} i={i} />)}
+    </>
+  );
   return (
     <>
       <div className="grid2">
