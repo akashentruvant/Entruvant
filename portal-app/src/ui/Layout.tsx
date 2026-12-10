@@ -17,7 +17,7 @@ import Assistant from './Assistant';
 import type { Role } from '../data/types';
 
 export const NAV: Record<Role, [string, string][]> = {
-  family: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
+  family: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
   advisor: [['/advisor', 'This week'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
   partner: [['/partner', 'Overview'], ['/partner/plan', 'Joint plan'], ['/partner/introductions', 'Introductions'], ['/partner/documents', 'Documents'], ['/partner/agreement', 'Agreement']],
   charity: [['/charity', 'Overview'], ['/charity/visits', 'In person'], ['/charity/reports', 'Reports'], ['/charity/updates', 'Updates'], ['/charity/rota', 'Volunteer rota'], ['/charity/documents', 'Due diligence'], ['/charity/messages', 'Messages'], ['/charity/profile', 'Profile']],
@@ -185,7 +185,7 @@ type Entry = [string, string];
 
 /** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
 export function menuFor(role: Role, ops: boolean, communityOn: boolean): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
-  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/docs', 'Guides'], ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
+  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/docs', 'Docs'], ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
   switch (role) {
     case 'advisor':
       return {
@@ -200,7 +200,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
     case 'family':
       return {
         groups: [
-          { title: 'Your journey', tagline: 'Where you are, and what comes next.', items: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/discovery', 'Discovery'], ['/family/questions', 'My answers'], ['/family/academy', 'Academy'], ['/family/calendar', 'Calendar']] },
+          { title: 'Your journey', tagline: 'Where you are, and what comes next.', items: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/discovery', 'Discovery'], ['/family/academy', 'Academy'], ['/family/calendar', 'Calendar']] },
           { title: 'Your family’s work', tagline: 'What we are building together.', items: [['/family/giving', 'Giving'], ['/family/forms', 'Forms'], ['/family/documents', 'Documents'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']] },
           { title: 'Keep in touch', tagline: 'Your advisor, insights and each other.', items: [['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ...(communityOn ? [['/family/community', 'Community'] as Entry] : []), ['/family/profile', 'Your profile']] },
         ],

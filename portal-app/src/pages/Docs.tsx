@@ -8,7 +8,7 @@ import { menuFor } from '../ui/Layout';
 import { fmtDate } from '../ui/hooks';
 import type { Role } from '../data/types';
 
-/** Which guides each kind of account may open. The team reads every guide, to help the people they serve. */
+/** Which docs each kind of account may open. The team reads them all, to help the people they serve. */
 export const SPACES_FOR: Record<Role, Space[]> = { family: ['family'], partner: ['partner'], charity: ['charity'], advisor: ['team', 'family', 'partner', 'charity'] };
 
 export function spacesFor(role: Role): DocSpace[] {
@@ -70,14 +70,14 @@ export default function Docs() {
   const hits = searchDocs(mine, q);
   return (
     <div className="dc">
-      <aside className="dc-side" aria-label="Guides">
+      <aside className="dc-side" aria-label="Docs">
         <button className="dc-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span>{page ? page.title : space.title}</span><span aria-hidden>{open ? '–' : '+'}</span>
         </button>
         <div className={`dc-sidein${open ? ' open' : ''}`}>
-          <input className="dc-search" type="search" placeholder="Search the guides" aria-label="Search the guides" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="dc-search" type="search" placeholder="Search the docs" aria-label="Search the docs" value={q} onChange={(e) => setQ(e.target.value)} />
           {mine.length > 1 && (
-            <nav className="dc-spaces" aria-label="Guides for">
+            <nav className="dc-spaces" aria-label="Docs for">
               {mine.map((s) => <Link key={s.id} to={`/docs/${s.id}`} className={s.id === space.id ? 'on' : ''} aria-current={s.id === space.id ? 'true' : undefined}>{s.title}</Link>)}
             </nav>
           )}
@@ -115,9 +115,9 @@ export default function Docs() {
 function SpaceHome({ space }: { space: DocSpace }) {
   return (
     <article className="dc-main">
-      <p className="lbl">Guides</p>
+      <p className="lbl">Docs</p>
       <h1>{space.title}</h1>
-      <p className="dc-lead">{space.tagline} Choose a topic, or search the guides.</p>
+      <p className="dc-lead">{space.tagline} Choose a topic, or search the docs.</p>
       {space.sections.map((sec) => (
         <section key={sec.title} className="dc-group">
           <h2>{sec.title}</h2>

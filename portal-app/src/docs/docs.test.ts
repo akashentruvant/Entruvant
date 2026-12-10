@@ -10,7 +10,7 @@ import type { Role } from '../data/types';
 const FILES = new Set(Object.keys(import.meta.glob('/src/**/*.{ts,tsx}')).map((f) => f.slice(1)));
 const ROLE: Record<Space, Role> = { family: 'family', partner: 'partner', charity: 'charity', team: 'advisor' };
 /** Pages reachable without being in the menu. */
-const EXTRA: Partial<Record<Space, string[]>> = { family: ['/family/areas'] };
+const EXTRA: Partial<Record<Space, string[]>> = { family: ['/family/areas', '/family/questions'] };
 
 describe('guides', () => {
   it('the team reads every guide; everyone else only their own', () => {

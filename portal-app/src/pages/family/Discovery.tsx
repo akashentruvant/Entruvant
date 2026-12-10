@@ -6,6 +6,7 @@ import type { Answer, Rating, ShareLevel } from '../../data/types';
 import { TRACKS, questionId, type DArea, type Track } from '../../discovery';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
+import { QUESTIONS } from '../../content';
 
 /** The tracks a family walks, in the website's order. */
 export const familyTracks = (t?: Track[]) => TRACKS.filter((x) => (t?.length ? t : ['family']).includes(x.id));
@@ -57,6 +58,8 @@ export default function Discovery() {
           <div className="bar"><i style={{ width: `${Math.round((done / total) * 100)}%` }} /></div>
         </div>
       </section>
+
+      <Snapshot familyId={data.family.id} />
 
       <AreaExplorer areas={t.areas} mine={data.mine} ratings={data.ratings} />
     </>
@@ -124,6 +127,23 @@ function AreaExplorer({ areas, mine, ratings }: { areas: DArea[]; mine: Answer[]
 }
 
 /** One area: rate it, then answer its ten questions. */
+/** The fifteen Legacy Snapshot questions, which live with Discovery rather than in a tab of their own. */
+function Snapshot({ familyId }: { familyId: string }) {
+  const me = useUser();
+  const { data } = useLoad(() => api.answers(familyId), [familyId]);
+  const mine = new Set((data ?? []).filter((a) => a.userId === me.id && QUESTIONS.some((q) => q.id === a.questionId)).map((a) => a.questionId)).size;
+  return (
+    <Link to="/family/questions" className="card dk-snap">
+      <div>
+        <p className="lbl">Legacy Snapshot</p>
+        <b>Your fifteen questions</b>
+        <span className="muted small">Where most families begin. {data ? `${mine} of ${QUESTIONS.length} answered.` : ''}</span>
+      </div>
+      <span className="btn ghost">{mine ? 'Continue' : 'Begin'}</span>
+    </Link>
+  );
+}
+
 export function DiscoveryArea() {
   const { area = '' } = useParams();
   const { data, error, reload } = useDiscovery();

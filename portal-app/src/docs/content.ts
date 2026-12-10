@@ -21,7 +21,7 @@ export interface DocSpace { id: Space; title: string; tagline: string; sections:
 
 const family: DocSpace = {
   id: 'family',
-  title: 'Family guide',
+  title: 'For families',
   tagline: 'How to use your family portal.',
   sections: [
     {
@@ -305,7 +305,7 @@ Your Giving advisor can look into a charity for you (due diligence). Progress an
 
 const partner: DocSpace = {
   id: 'partner',
-  title: 'Partner guide',
+  title: 'For partners',
   tagline: 'How to use your partner portal.',
   sections: [
     {
@@ -365,7 +365,7 @@ On [Introductions](/partner/introductions), each family you introduce is shown b
 
 const charity: DocSpace = {
   id: 'charity',
-  title: 'Charity guide',
+  title: 'For charities',
   tagline: 'How to use your charity portal.',
   sections: [
     {
@@ -425,7 +425,7 @@ Sign in with your email address and password. Switch on two-step verification, w
 
 const team: DocSpace = {
   id: 'team',
-  title: 'Team handbook',
+  title: 'For the team',
   tagline: 'How the team uses the portal.',
   sections: [
     {

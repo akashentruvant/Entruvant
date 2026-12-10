@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
@@ -20,7 +21,8 @@ export default function Questions() {
 
   return (
     <>
-      <PageHead label="Legacy Snapshot" title="Your fifteen questions">
+      <p className="dc-crumb"><Link to="/family/discovery">Discovery</Link><span aria-hidden> / </span>Legacy Snapshot</p>
+      <PageHead label="Discovery" title="Your fifteen questions">
         Answer in your own words, in any order. Beside each answer, choose who can read it: only you, you and your advisor, or your family too. You can change it at any time.
       </PageHead>
       {QUESTIONS.map((q, i) => (
