@@ -28,8 +28,8 @@ function Spark({ points }: { points: RatingCheckIn[] }) {
   const W = 96, H = 26, x = (i: number) => 3 + (i * (W - 6)) / (points.length - 1), y = (v: number) => H - 3 - ((v - 1) / 9) * (H - 6);
   return (
     <svg className="ot-spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
-      <polyline points={points.map((p, i) => `${x(i)},${y(p.hope)}`).join(' ')} className="hope" />
-      <polyline points={points.map((p, i) => `${x(i)},${y(p.now)}`).join(' ')} className="now" />
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.hope)}`).join(' ')} className="hope" pathLength={1} />
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.now)}`).join(' ')} className="now" pathLength={1} />
       <circle cx={x(points.length - 1)} cy={y(points[points.length - 1].now)} r="2.6" className="now" />
     </svg>
   );

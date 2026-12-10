@@ -169,7 +169,7 @@ function Stat({ n, label, to, warn, was, spark }: { n: ReactNode; label: string;
 function Spark({ values }: { values: number[] }) {
   const max = Math.max(...values, 1), w = 120, h = 28;
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - 2 - (v / max) * (h - 4)}`).join(' ');
-  return <svg className="db-spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><polyline points={pts} fill="none" stroke="var(--gold)" strokeWidth="1.5" /></svg>;
+  return <svg className="db-spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true"><polyline points={pts} pathLength={1} fill="none" stroke="var(--gold)" strokeWidth="1.5" /></svg>;
 }
 
 /** Days in the stage against the point it is flagged: the part past the limit in red. */

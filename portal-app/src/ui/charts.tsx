@@ -2,6 +2,31 @@
 // One y-axis, thin marks, recessive grid, a crosshair and tooltip on hover, a legend for two or more series.
 // Series colours are fixed in order and were checked for colour-blind separation (dataviz validator, light surface).
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { reducedMotion, useInView } from './motion';
+
+// Motion: each chart draws itself once, when it first comes into view (rings sweep round and count up,
+// lines reveal left to right), then follows changes smoothly. Off with "reduce motion" and when printing.
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+
+/** Counts from 0 (or the last value) to `to` once `run` is true; jumps straight there with reduce motion. */
+function useCount(to: number, run: boolean, ms = 1000) {
+  const [v, setV] = useState(run && reducedMotion() ? to : 0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (!run) return;
+    if (reducedMotion()) { setV(to); from.current = to; return; }
+    const start = performance.now(), a = from.current;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms), e = 1 - Math.pow(1 - t, 4);
+      setV(a + (to - a) * e);
+      if (t < 1) raf = requestAnimationFrame(tick); else from.current = to;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); from.current = to; };
+  }, [to, run, ms]);
+  return v;
+}
 
 /** Categorical order: never cycled. A fourth series folds into the table, not a new hue. */
 export const SERIES = ['#2F5D9E', '#C8871F', '#2E8B62'] as const;
@@ -24,21 +49,25 @@ export function Ring({ value, of = 100, size = 96, stroke, label, sub, target, c
   const over = pct > 100;
   const tAngle = target != null ? (Math.min(100, target) / 100) * 2 * Math.PI - Math.PI / 2 : null;
   const big = size >= 120 ? 'ring-l' : size >= 84 ? 'ring-m' : 'ring-s';
+  const [ref, seen] = useInView<HTMLElement>();
+  const drawn = seen ? shown : 0;
+  const n = useCount(pct, seen);
   return (
-    <figure className={`ring ${big}`} style={{ width: size }} role="img" aria-label={`${label ? `${label}: ` : ''}${Math.round(pct)}%${target != null ? `, target ${target}%` : ''}`}>
+    <figure ref={ref} className={`ring ${big}`} style={{ width: size }} role="img" aria-label={`${label ? `${label}: ` : ''}${Math.round(pct)}%${target != null ? `, target ${target}%` : ''}`}>
       <div className="ring-svg" style={{ width: size, height: size }}>
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--sand)" strokeWidth={sw} />
           {shown > 0 && (
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={over ? 'var(--red)' : color} strokeWidth={sw} strokeLinecap="round"
-              strokeDasharray={`${(shown / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+            <circle className="ring-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={over ? 'var(--red)' : color} strokeWidth={sw} strokeLinecap="round"
+              strokeDasharray={`${(drawn / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              style={{ opacity: drawn > 0 ? 1 : 0, transition: `stroke-dasharray 1s ${EASE}, opacity .2s` }} />
           )}
           {tAngle != null && (
             <line x1={size / 2 + (r - sw / 2 - 2) * Math.cos(tAngle)} y1={size / 2 + (r - sw / 2 - 2) * Math.sin(tAngle)}
               x2={size / 2 + (r + sw / 2 + 2) * Math.cos(tAngle)} y2={size / 2 + (r + sw / 2 + 2) * Math.sin(tAngle)} stroke="var(--ink)" strokeWidth={2} />
           )}
         </svg>
-        <span className="ring-n">{children ?? <>{Math.round(pct)}<small>%</small></>}</span>
+        <span className="ring-n">{children ?? <>{Math.round(n)}<small>%</small></>}</span>
       </div>
       {(label || sub) && <figcaption>{label && <b>{label}</b>}{sub && <span>{sub}</span>}</figcaption>}
     </figure>
@@ -63,6 +92,7 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   const [W, setW] = useState(640);
+  const [view, seen] = useInView<HTMLElement>();
   useEffect(() => {
     const el = wrap.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -93,6 +123,8 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [series, curve, top, n, H, W]);
 
+  const sig = `${seen ? 1 : 0}|${labels.join(',')}|${series.map((s) => s.values.join(',')).join(';')}`;
+
   const onMove = (e: React.PointerEvent) => {
     const box = wrap.current?.getBoundingClientRect();
     if (!box || n === 0) return;
@@ -102,7 +134,7 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
   const tipLeft = hover == null ? 0 : (x(hover) / W) * 100;
 
   return (
-    <figure className="lc">
+    <figure ref={view} className={`lc${seen ? ' lc-in' : ''}`}>
       <div className="lc-head">
         <div>{title && <b className="lc-title">{title}</b>}{total != null && <span className="lc-total">{total}</span>}</div>
         <div className="lc-legend">
@@ -134,12 +166,16 @@ export function LineChart({ labels, series, curve = 'smooth', height = 220, tota
                 <text x={L - 8} y={y(t) + 4} textAnchor="end" className="lc-ax">{fmt(t)}</text>
               </g>
             ))}
-            {labels.map((l, i) => (i % every === 0 || i === n - 1) && (
+            {labels.map((l, i) => ((i % every === 0 && n - 1 - i >= Math.ceil(every * 0.6)) || i === n - 1) && (
               <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'} className="lc-ax">{l}</text>
             ))}
             {target != null && <line x1={L} x2={W - R} y1={y(target)} y2={y(target)} stroke="var(--ink)" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
-            {paths.map((p, i) => p.area && <path key={`a${i}`} d={p.area} fill={`url(#${uid}-a${i})`} stroke="none" />)}
-            {paths.map((p, i) => <path key={`l${i}`} d={p.line} fill="none" stroke={series[i].color ?? SERIES[i]} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
+            {/* The lines and areas reveal left to right: a clip that grows across the plot, replayed when the data changes. */}
+            <clipPath id={`${uid}-rv`}><rect key={sig} className="lc-reveal" x={0} y={0} width={W} height={H} /></clipPath>
+            <g clipPath={`url(#${uid}-rv)`}>
+              {paths.map((p, i) => p.area && <path key={`a${i}`} d={p.area} fill={`url(#${uid}-a${i})`} stroke="none" />)}
+              {paths.map((p, i) => <path key={`l${i}`} d={p.line} fill="none" stroke={series[i].color ?? SERIES[i]} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />)}
+            </g>
             {hover != null && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--mute)" strokeWidth="1" vectorEffect="non-scaling-stroke" />}
           </svg>
           {/* Markers in HTML so they stay round when the plot stretches. */}

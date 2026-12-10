@@ -31,6 +31,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Charts that draw themselves',
+    titles: { family: 'Charts that draw themselves' },
+    changes: [
+      { audience: 'family', text: 'The lines in your ten areas over time now draw themselves as they come into view. With reduce motion turned on, they simply appear.', docs: ['family/ten-areas'] },
+      { audience: 'team', text: 'Every chart now draws itself once, as it comes into view: rings sweep round and count up, lines reveal from left to right, and bars grow from their start. With reduce motion turned on, or when printing, the finished chart is shown. The last two dates on line charts no longer overlap.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Easier dates, a Finance menu and fixes',
     titles: { family: 'Easier dates, airports and calendar fixes', partner: 'Easier dates', charity: 'Easier dates' },
