@@ -1,54 +1,125 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { HourLine, PlanLine, Stage, TimeEntry } from '../../data/types';
 import { STAGES, stageName } from '../../content';
-import { fmtH, hoursText } from '../../hours';
+import { fmtH, hoursText, standardPlan, TRACKS, type Track } from '../../hours';
+import { LineChart, Ring } from '../../ui/charts';
+import { BusyButton } from '../../ui/stars';
 import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 
 const today = () => localDay();
 const errText = (x: unknown) => (x as Error).message;
 
-/** Family detail, Hours tab: the plan (allocated) against time logged, the log, and a form to log time. */
+/** Family detail, Hours tab: the family's hours budget like a project in Productive — burn, by stage, by person, over time, booked ahead, the plan and the log. */
 export function FamilyHours({ familyId }: { familyId: string }) {
   const me = useUser();
   const { data, error, reload } = useLoad(async () => {
-    const [lines, entries] = await Promise.all([api.hourLines(familyId), api.timeEntries(familyId)]);
-    return { lines, entries };
+    const [lines, entries, booked] = await Promise.all([
+      api.hourLines(familyId), api.timeEntries(familyId), api.bookings(today(), plusDays(today(), 120)).catch(() => []),
+    ]);
+    return { lines, entries, booked: booked.filter((b) => b.familyId === familyId) };
   }, [familyId]);
   const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [who, setWho] = useState('all'); const [bill, setBill] = useState('all'); const [stage, setStage] = useState('all');
   if (!data) return <Loading error={error} />;
   if (data.lines.length === 0 && data.entries.length === 0) return <StartPlan familyId={familyId} onDone={reload} />;
 
-  const once = data.lines.filter((l) => !l.perYear);
+  const { lines, entries, booked } = data;
+  const lineOf = (id?: string) => lines.find((l) => l.id === id);
+  const once = lines.filter((l) => !l.perYear), yearly = lines.filter((l) => l.perYear);
   const alloc = once.reduce((n, l) => n + l.allocated, 0), allocHi = once.reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0);
-  const logged = data.entries.reduce((n, t) => n + t.hours, 0);
-  const unbilled = data.entries.filter((t) => t.billable && !t.invoicedAt).reduce((n, t) => n + t.hours, 0);
-  const off = data.entries.filter((t) => !t.lineId).reduce((n, t) => n + t.hours, 0);
+  const yearHi = yearly.reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0);
+  const yr = today().slice(0, 4);
+  const usedOnce = entries.filter((t) => !lineOf(t.lineId)?.perYear).reduce((n, t) => n + t.hours, 0);
+  const usedYear = entries.filter((t) => lineOf(t.lineId)?.perYear && t.workedOn.startsWith(yr)).reduce((n, t) => n + t.hours, 0);
+  const logged = entries.reduce((n, t) => n + t.hours, 0);
+  const billable = entries.filter((t) => t.billable).reduce((n, t) => n + t.hours, 0);
+  const unbilled = entries.filter((t) => t.billable && !t.invoicedAt && !t.inDraft).reduce((n, t) => n + t.hours, 0);
+  const inDraft = entries.filter((t) => t.inDraft).reduce((n, t) => n + t.hours, 0);
+  const bookedHours = booked.reduce((n, b) => n + b.hoursDay * workdays(b.starts > today() ? b.starts : today(), b.ends), 0);
+  const left = allocHi - usedOnce;
+  const health = !allocHi ? null : usedOnce > allocHi ? 'over' : usedOnce + bookedHours > allocHi ? 'tight' : 'ok';
+
+  // Burn: cumulative hours by week since the first entry, against the plan's range.
+  const first = entries.map((t) => t.workedOn).sort()[0] ?? today();
+  const weeks: string[] = [];
+  for (let w = mondayOf(first); w <= today(); w = plusDays(w, 7)) weeks.push(w);
+  const cum = weeks.map((w) => entries.filter((t) => t.workedOn <= plusDays(w, 6) && !lineOf(t.lineId)?.perYear).reduce((n, t) => n + t.hours, 0));
+  const people = [...new Set(entries.map((t) => t.who))].sort();
+  const byPerson = people.map((p) => ({ p, h: entries.filter((t) => t.who === p).reduce((n, t) => n + t.hours, 0), b: entries.filter((t) => t.who === p && t.billable).reduce((n, t) => n + t.hours, 0) }));
+  const stages = STAGES.filter((s) => lines.some((l) => l.stage === s.id));
+  const byStage = stages.map((s) => {
+    const ls = lines.filter((l) => l.stage === s.id && !l.perYear), ids = new Set(ls.map((l) => l.id));
+    return { s, top: ls.reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0), used: entries.filter((t) => t.lineId && ids.has(t.lineId)).reduce((n, t) => n + t.hours, 0) };
+  }).filter((x) => x.top > 0 || x.used > 0);
+  const shown = entries.filter((t) => (who === 'all' || t.who === who) && (bill === 'all' || (bill === 'b' ? t.billable : !t.billable))
+    && (stage === 'all' || (stage === 'none' ? !t.lineId : lineOf(t.lineId)?.stage === stage)));
 
   return (
-    <div className="stack">
-      <div className="hr-kpis">
-        <div><span>Allocated</span><b>{fmtH(alloc)}{allocHi !== alloc ? `–${fmtH(allocHi)}` : ''}</b><small>hours, one-off work</small></div>
-        <div><span>Logged</span><b>{fmtH(logged)}</b><small>hours in all</small></div>
-        <div><span>Not yet invoiced</span><b>{fmtH(unbilled)}</b><small>billable hours</small></div>
+    <div className="stack hb">
+      <section className="card hb-top">
+        <div className="hb-rings">
+          <Ring value={usedOnce} of={allocHi || 1} size={132} color={health === 'over' ? undefined : '#2F5D9E'} label="One-off work" sub={allocHi ? `${fmtH(usedOnce)} of ${fmtH(alloc)}${allocHi !== alloc ? `–${fmtH(allocHi)}` : ''} h` : 'No one-off lines'} />
+          {yearHi > 0 && <Ring value={usedYear} of={yearHi} size={132} color="#2E8B62" label={`Each year (${yr})`} sub={`${fmtH(usedYear)} of ${fmtH(yearHi)} h`} />}
+          <Ring value={billable} of={logged || 1} size={132} color="#C8871F" label="Billable" sub={`${fmtH(billable)} of ${fmtH(logged)} h logged`} />
+        </div>
+        <dl className="hb-facts">
+          <div><dt>Budget health</dt><dd>{health === null ? <span className="muted">No one-off budget</span> : <span className={`hb-health ${health}`}>{health === 'over' ? 'Over the plan' : health === 'tight' ? 'Booked time will pass the plan' : 'On track'}</span>}</dd></div>
+          <div><dt>Left in the plan</dt><dd className={left < 0 ? 'hr-over' : ''}>{allocHi ? `${fmtH(left)} h` : '–'}</dd></div>
+          <div><dt>Booked ahead</dt><dd>{fmtH(bookedHours)} h</dd></div>
+          <div><dt>To invoice</dt><dd>{fmtH(unbilled)} h{inDraft ? <small> · {fmtH(inDraft)} in a draft</small> : null}</dd></div>
+          <div><dt>Last worked</dt><dd>{entries[0] ? fmtDate(entries.map((t) => t.workedOn).sort().pop()!) : '–'}</dd></div>
+        </dl>
+      </section>
+
+      <div className="db-grid db-two">
+        <section className="card">
+          <LineChart title="Burn" total={`${fmtH(usedOnce)} h`} unit=" h" labels={weeks.map((w) => new Date(`${w}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}
+            series={[{ name: 'Used, one-off work', values: cum, area: true }]} target={allocHi || undefined} targetLabel={allocHi !== alloc ? `Top of the plan (${fmtH(allocHi)})` : 'The plan'} />
+        </section>
+        <section className="card">
+          <p className="lbl">By stage</p>
+          <div className="hb-stages">{byStage.map(({ s, top, used }) => (
+            <div key={s.id} className="hb-r"><em>{s.name.replace(/^Stage \d+: /, '')}</em>
+              <div className={`bar${used > top ? ' hb-overbar' : ''}`}><i style={{ width: `${top ? Math.min(100, (used / top) * 100) : 100}%` }} /></div>
+              <b className={used > top ? 'hr-over' : ''}>{fmtH(used)}<small> / {fmtH(top)}</small></b></div>))}
+          </div>
+          <p className="lbl" style={{ marginTop: 10 }}>By person</p>
+          <div className="hb-stages">{byPerson.map(({ p, h, b }) => (
+            <div key={p} className="hb-r"><em>{p.split(' ')[0]}</em><div className="bar"><i style={{ width: `${logged ? (h / logged) * 100 : 0}%` }} /></div><b>{fmtH(h)}<small> · {fmtH(b)} billable</small></b></div>))}
+          </div>
+        </section>
       </div>
 
-      <LogTime familyId={familyId} lines={data.lines} onDone={reload} />
+      <LogTime familyId={familyId} lines={lines} onDone={reload} />
+
+      <div className="db-grid db-two">
+        <section className="card">
+          <div className="hr-head"><p className="lbl">Booked ahead</p><span className="muted small">Planned time the team has set aside.</span></div>
+          {booked.length === 0 ? <p className="muted">Nothing booked.</p> : <ul className="plain db-list">{booked.map((b) => (
+            <li key={b.id}><b>{b.who.split(' ')[0]}</b><span className="muted">{fmtH(b.hoursDay)} h a day · {fmtDate(b.starts)} to {fmtDate(b.ends)}{b.item ? ` · ${b.item}` : ''}</span></li>))}</ul>}
+          <BookTime familyId={familyId} lines={lines} onDone={reload} />
+        </section>
+        <section className="card">
+          <p className="lbl">What the family sees</p>
+          <p className="small">Each line of the plan and its hours, under Hours on their Journey page. Never the log, who worked, or what has been invoiced.</p>
+        </section>
+      </div>
 
       <section className="card">
-        <div className="hr-head"><p className="lbl">The plan</p><span className="small muted">The family sees each line and its hours, never what was logged.</span></div>
+        <div className="hr-head"><p className="lbl">The plan</p><span className="muted small">The family sees each line and its hours, never what was logged.</span></div>
         <table className="grid hr-tbl">
           <thead><tr><th>Work</th><th className="num">Allocated</th><th className="num">Logged</th><th>Used</th><th /></tr></thead>
           <tbody>
-            {STAGES.filter((s) => data.lines.some((l) => l.stage === s.id)).map((s) => [
+            {stages.map((s) => [
               <tr key={s.id} className="hr-stage"><td colSpan={5}>{s.name}</td></tr>,
-              ...data.lines.filter((l) => l.stage === s.id).map((l) => editing === l.id
+              ...lines.filter((l) => l.stage === s.id).map((l) => editing === l.id
                 ? <tr key={l.id}><td colSpan={5}><LineForm familyId={familyId} line={l} onDone={() => { setEditing(null); reload(); }} /></td></tr>
                 : <LineRow key={l.id} l={l} onEdit={() => setEditing(l.id)} />),
             ])}
-            {off > 0 && <tr><td className="muted">Not against a line</td><td /><td className="num">{fmtH(off)}</td><td /><td /></tr>}
+            {entries.some((t) => !t.lineId) && <tr><td className="muted">Not against a line</td><td /><td className="num">{fmtH(entries.filter((t) => !t.lineId).reduce((n, t) => n + t.hours, 0))}</td><td /><td /></tr>}
           </tbody>
         </table>
         {editing === 'new'
@@ -57,17 +128,54 @@ export function FamilyHours({ familyId }: { familyId: string }) {
       </section>
 
       <section className="card">
-        <p className="lbl">Time logged</p>
-        {data.entries.length === 0 ? <p className="muted">Nothing logged yet.</p> : (
+        <div className="hr-head">
+          <p className="lbl">Time logged</p>
+          <div className="hb-filters">
+            <select aria-label="Who" value={who} onChange={(e) => setWho(e.target.value)}><option value="all">Everyone</option>{people.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+            <select aria-label="Stage" value={stage} onChange={(e) => setStage(e.target.value)}><option value="all">All stages</option>{stages.map((s) => <option key={s.id} value={s.id}>{s.name.replace(/^Stage \d+: /, '')}</option>)}<option value="none">Not against a line</option></select>
+            <select aria-label="Billing" value={bill} onChange={(e) => setBill(e.target.value)}><option value="all">Billable or not</option><option value="b">Billable</option><option value="n">Not billable</option></select>
+          </div>
+        </div>
+        {shown.length === 0 ? <p className="muted">Nothing logged{entries.length ? ' that matches' : ' yet'}.</p> : (
           <table className="grid hr-log">
             <thead><tr><th>Date</th><th>Who</th><th>Work</th><th className="num">Hours</th><th>Billing</th><th /></tr></thead>
-            <tbody>{data.entries.map((t) => <EntryRow key={t.id} t={t} canRemove={!t.invoicedAt && (t.userId === me.id || me.teamRole === 'ops')} onDone={reload} />)}</tbody>
+            <tbody>{shown.map((t) => <EntryRow key={t.id} t={t} canRemove={t.editable ?? (!t.invoicedAt && (t.userId === me.id || me.teamRole === 'ops'))} onDone={reload} />)}</tbody>
+            <tfoot><tr><th colSpan={3}>{shown.length} {shown.length === 1 ? 'entry' : 'entries'}</th><th className="num">{fmtH(shown.reduce((n, t) => n + t.hours, 0))}</th><th colSpan={2} /></tr></tfoot>
           </table>
         )}
       </section>
     </div>
   );
 }
+
+function BookTime({ familyId, lines, onDone }: { familyId: string; lines: HourLine[]; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ lineId: '', starts: today(), ends: plusDays(today(), 14), hoursDay: '2', note: '' });
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  if (!open) return <button className="link" onClick={() => setOpen(true)}>Book time ahead</button>;
+  const save = async (e: FormEvent) => {
+    e.preventDefault(); setErr(''); setBusy(true);
+    try { await api.saveBooking(null, { familyId, lineId: f.lineId || undefined, starts: f.starts, ends: f.ends, hoursDay: Number(f.hoursDay), note: f.note }); setOpen(false); onDone(); }
+    catch (x) { setErr(errText(x)); } finally { setBusy(false); }
+  };
+  return (
+    <form className="hr-linef" onSubmit={save}>
+      <div className="hr-row">
+        <label className="hr-w">Work<select value={f.lineId} onChange={(e) => setF({ ...f, lineId: e.target.value })}><option value="">Any</option>{lines.map((l) => <option key={l.id} value={l.id}>{l.item}</option>)}</select></label>
+        <label>From<input type="date" required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value })} /></label>
+        <label>To<input type="date" required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>
+        <label>Hours a day<input type="number" min="0.25" max="12" step="0.25" required value={f.hoursDay} onChange={(e) => setF({ ...f, hoursDay: e.target.value })} /></label>
+      </div>
+      <label>Note<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+      <div className="cal-btns"><BusyButton busy={busy}>Book</BusyButton><button type="button" className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></div>
+      {err && <p className="err" role="alert">{err}</p>}
+    </form>
+  );
+}
+
+const plusDays = (d: string, n: number) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+const mondayOf = (d: string) => plusDays(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
+const workdays = (a: string, b: string) => { let n = 0; for (let d = a; d <= b; d = plusDays(d, 1)) { const w = new Date(`${d}T12:00:00`).getDay(); if (w !== 0 && w !== 6) n++; } return n; };
 
 function LineRow({ l, onEdit }: { l: HourLine; onEdit: () => void }) {
   const top = l.allocatedMax ?? l.allocated;
@@ -170,25 +278,61 @@ function LineForm({ familyId, line, onDone }: { familyId: string; line?: HourLin
 }
 
 function StartPlan({ familyId, onDone }: { familyId: string; onDone: () => void }) {
-  const [children, setChildren] = useState('0');
-  const [err, setErr] = useState('');
+  const [children, setChildren] = useState(0);
+  const [tracks, setTracks] = useState<Track[]>(['family']);
+  useEffect(() => { api.myFamilies().then((fs) => { const t = fs.find((f) => f.id === familyId)?.tracks; if (t?.length) setTracks(t); }).catch(() => {}); }, [familyId]);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
+  const plan = standardPlan(children, tracks);
+  const once = plan.filter((l) => !l.perYear), yearly = plan.filter((l) => l.perYear);
+  const lo = once.reduce((n, l) => n + l.allocated, 0), hi = once.reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0);
+  const ylo = yearly.reduce((n, l) => n + l.allocated, 0), yhi = yearly.reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0);
   const go = async (e: FormEvent) => {
-    e.preventDefault(); setErr('');
-    try { await api.applyStandardHours(familyId, Math.max(0, Math.min(20, Number(children) || 0))); onDone(); } catch (x) { setErr(errText(x)); }
+    e.preventDefault(); setErr(''); setBusy(true);
+    try {
+      // Saved line by line so the plan follows the family's Discovery tracks.
+      for (const [i, l] of plan.entries()) await api.saveHourLine(null, familyId, { ...l, position: i + 1 });
+      onDone();
+    } catch (x) { setErr(errText(x)); } finally { setBusy(false); }
   };
   return (
-    <form className="card" onSubmit={go}>
-      <p className="lbl">No plan yet</p>
-      <p>Start from the standard client journey: Snapshot 7 hours, Discovery 8 hours for the leader and 8 for their spouse, 8 for every two children, Cornerstone 10 to 16 hours plus travel, Blueprint 5, then quarterly check-ins (16 a year), specialist coordination (20 to 40 a year) and the Mantle (10 to 16 plus travel). Change any line afterwards.</p>
-      <div className="hr-row">
-        <label>Children taking part in Discovery<input type="number" min="0" max="20" value={children} onChange={(e) => setChildren(e.target.value)} /></label>
-        <button className="btn">Set out the standard plan</button>
-      </div>
-      {err && <p className="err" role="alert">{err}</p>}
-    </form>
+    <div className="stack hb">
+      <section className="card hb-start">
+        <div>
+          <p className="lbl">No hours plan yet</p>
+          <h2>Set out this family’s hours budget</h2>
+          <p className="muted">Start from the standard client journey, then change any line. Once it is set out, this tab tracks the budget like a project: hours used against the plan, burn over time, by stage and by person, time booked ahead, and what is ready to invoice.</p>
+        </div>
+        <form className="hb-startf" onSubmit={go}>
+          <label>Children taking part in Discovery
+            <span className="hb-step"><button type="button" aria-label="Fewer" onClick={() => setChildren(Math.max(0, children - 1))}>−</button><b>{children}</b><button type="button" aria-label="More" onClick={() => setChildren(Math.min(20, children + 1))}>+</button></span>
+          </label>
+          <fieldset className="hb-tracks"><legend>Discovery tracks</legend>
+            {TRACKS.map(([t, n]) => <label key={t} className="tt-chk"><input type="checkbox" checked={tracks.includes(t)} disabled={t === 'family' && tracks.length === 1 && tracks[0] === 'family'}
+              onChange={(e) => setTracks(e.target.checked ? [...tracks, t] : tracks.filter((x) => x !== t).length ? tracks.filter((x) => x !== t) : ['family'])} /> {n}</label>)}
+          </fieldset>
+          <div className="hb-tot"><span>One-off work</span><b>{fmtH(lo)}{hi !== lo ? `–${fmtH(hi)}` : ''} h</b><small>plus travel for Cornerstone and the Mantle</small></div>
+          <div className="hb-tot"><span>Each year after</span><b>{fmtH(ylo)}–{fmtH(yhi)} h</b><small>check-ins and specialist coordination</small></div>
+          <BusyButton busy={busy}>Set out the standard plan</BusyButton>
+          {err && <p className="err" role="alert">{err}</p>}
+        </form>
+      </section>
+      <section className="card">
+        <div className="hr-head"><p className="lbl">The plan you will start with</p><span className="muted small">The family sees each line and its hours once it is set out.</span></div>
+        <div className="hb-preview">
+          {STAGES.filter((s) => plan.some((l) => l.stage === s.id)).map((s) => {
+            const ls = plan.filter((l) => l.stage === s.id);
+            return (
+              <div key={s.id}>
+                <h3>{s.name.replace(/^Stage \d+: /, '')}</h3>
+                <ul className="plain">{ls.map((l) => <li key={l.item}><span>{l.item}{l.note && <span className="muted"> · {l.note}</span>}</span><b>{hoursText(l).replace(' hours', ' h').replace(' hour', ' h')}</b></li>)}</ul>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
   );
 }
-
 
 /** Ops lead: every family's plan against time logged, and what is ready to invoice. */
 export default function HoursOverview() {

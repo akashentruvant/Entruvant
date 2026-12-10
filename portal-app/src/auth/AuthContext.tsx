@@ -12,6 +12,13 @@ interface AuthCtx {
   signOut(): Promise<void>;
 }
 
+/** A new sign-in starts the 12-hour clock and the idle clock afresh (see ui/IdleGuard). */
+function fresh() {
+  const now = String(Date.now());
+  localStorage.setItem('ent_session_started', now);
+  localStorage.setItem('ent_last_active', now);
+}
+
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -20,11 +27,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     async signIn(e, p) {
       const s = await api.signIn(e, p);
+      fresh();
       setSession(s);
       return s;
     },
     async acceptInvitation(c, p) {
       const s = await api.acceptInvitation(c, p);
+      fresh();
       setSession(s);
       return s;
     },
@@ -45,6 +54,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signOut() {
       await api.signOut();
+      localStorage.removeItem('ent_session_started');
+      localStorage.removeItem('ent_last_active');
       setSession(null);
     },
   };

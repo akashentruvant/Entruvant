@@ -53,8 +53,27 @@ export default function FamilyHome() {
         </p>
       </header>
 
+      <section className="card fh-journey" id="journey">
+        <div className="fh-jhead">
+          <div className="fh-where">
+            <p className="lbl">You are here</p>
+            <h2>{stageName(family.stage)}</h2>
+            <p className="muted">{STAGES[at].blurb}</p>
+          </div>
+          <div className="fh-jside">
+            {next && <p className="fh-next"><span>Next</span>{next.name}</p>}
+            <div className="fh-acts">
+              <Link className="btn" to="/family/journey">See the whole journey</Link>
+              <Link className="btn ghost" to="/family/messages">Ask a question</Link>
+            </div>
+            <Link className="fh-plan small" to="/family/plan">The time set aside for your family</Link>
+          </div>
+        </div>
+        <Highlights label="Your journey" items={journey(family.stage)} start={at} />
+      </section>
+
       <div className="fh-top">
-        <section className="card">
+        <section className="card fh-todo-card">
           <div className="between"><p className="lbl">For you to do</p><Link to="/family/tasks" className="small">All tasks</Link></div>
           {forms.map((x) => (
             <Link key={x.id} to={`/family/forms/${x.id}`} className="fh-form">
@@ -79,18 +98,6 @@ export default function FamilyHome() {
           {open.length > 3 && <Link to="/family/tasks" className="small">And {open.length - 3} more</Link>}
         </section>
 
-        <section className="card dark">
-          <p className="lbl">You are here</p>
-          <h2>{stageName(family.stage)}</h2>
-          <p>{STAGES[at].blurb}</p>
-          {next && <p className="fh-next"><span>Next</span>{next.name}</p>}
-          <div className="fh-acts">
-            <Link className="btn" to="/family/journey">See the whole journey</Link>
-            <Link className="btn light" to="/family/messages">Ask a question</Link>
-          </div>
-          <Link className="fh-plan" to="/family/plan">The time set aside for your family</Link>
-        </section>
-
         <section className="card fh-people">
           <p className="lbl">Your advisers</p>
           {advisers.map((a) => <Person key={a.name} name={a.name} role={a.role} action={<Link className="btn ghost" to={a.to}>Message</Link>} />)}
@@ -101,11 +108,6 @@ export default function FamilyHome() {
           </div>
         </section>
       </div>
-
-      <section className="card" id="journey">
-        <div className="between"><p className="lbl">Your journey</p><Link to="/family/journey" className="small">The whole journey</Link></div>
-        <Highlights label="Your journey" items={journey(family.stage)} start={at} />
-      </section>
 
       <div className="fh-three">
         <Mini label="Academy" to="/family/academy" cta={course ? 'Continue learning' : 'Go to the Academy'}

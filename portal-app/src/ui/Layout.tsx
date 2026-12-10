@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import IdleGuard from './IdleGuard';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
 import { api, mock } from '../data';
@@ -158,6 +159,7 @@ export default function Layout() {
       </footer>
       {user.role === 'advisor' && <><CommandMenu /><NewTask /></>}
       <Assistant />
+      <IdleGuard />
 
       <nav className="tabbar" aria-label="Main (phone)">
         {primary.map(([to, label]) => (

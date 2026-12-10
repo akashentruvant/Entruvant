@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { resumeTo } from '../ui/IdleGuard';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { HOME } from '../App';
@@ -30,7 +31,7 @@ export default function TwoStep() {
     return (
       <AuthShell label="Two-step verification" title="One more step to protect our families." text="Entruvant team accounts can see private family information, so each sign-in needs your password and a code from your phone.">
         <h2>Set up two-step verification</h2>
-        <TwoStepSetup onDone={(s) => nav(HOME[s.user.role])} />
+        <TwoStepSetup onDone={(s) => nav(resumeTo(HOME[s.user.role]))} />
         {cancel}
       </AuthShell>
     );
@@ -41,7 +42,7 @@ export default function TwoStep() {
     setBusy(true);
     try {
       const s = await verifyWithPasskey(id);
-      nav(HOME[s.user.role]);
+      nav(resumeTo(HOME[s.user.role]));
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -74,7 +75,7 @@ export default function TwoStep() {
     setBusy(true);
     try {
       const s = await verifyTwoStep(code);
-      nav(HOME[s.user.role]);
+      nav(resumeTo(HOME[s.user.role]));
     } catch (x) {
       setErr((x as Error).message);
     } finally {

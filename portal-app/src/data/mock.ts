@@ -1913,7 +1913,7 @@ export class MockBackend implements PortalApi {
   // ---------- Hours (mirrors 0025: families see their plan only; advisers their families; Ops invoices)
   private hrs() {
     if (!this.db.hourLines) {
-      this.db.hourLines = standardPlan(1).map((l, i) => ({ ...l, id: `hl${i + 1}`, position: i + 1, familyId: 'f-lau' }));
+      this.db.hourLines = standardPlan(1, ['family', 'business', 'giving']).map((l, i) => ({ ...l, id: `hl${i + 1}`, position: i + 1, familyId: 'f-lau' }));
       const d = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
       const e = (line: number, who: string, ago: number, hours: number, note = '', billable = true, inv?: string) =>
         ({ id: id(), familyId: 'f-lau', lineId: `hl${line}`, userId: who, workedOn: d(ago), hours, billable, note, invoicedAt: inv ? new Date(Date.now() - 40 * 864e5).toISOString() : undefined, invoiceRef: inv });
@@ -2049,7 +2049,7 @@ export class MockBackend implements PortalApi {
       const fam = (fid: string, lid?: string) => ({ familyId: fid, lineId: lid, billable: true });
       const firm = (k: FirmWork) => ({ internal: k, billable: false });
       const plan: Record<string, ((d: number) => [ReturnType<typeof fam> | ReturnType<typeof firm>, number, string][])> = {
-        'u-bob': (d) => [...(d % 3 === 0 ? [[fam('f-lau', ln(d % 2 ? 'Writing your Discovery Report' : 'Reading your Discovery')), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [fam('f-okafor'), 1 + (d % 2) * 0.5, ''], [firm('training'), 2, 'Course preparation'], [firm('admin'), 1.5, 'Notes and follow-ups']],
+        'u-bob': (d) => [...(d % 3 === 0 ? [[fam('f-lau', ln(d % 2 ? 'Writing your Family Discovery Report' : 'Reading your Family Discovery')), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [fam('f-okafor'), 1 + (d % 2) * 0.5, ''], [firm('training'), 2, 'Course preparation'], [firm('admin'), 1.5, 'Notes and follow-ups']],
         'u-heath': (d) => [[firm('sales'), 3 + (d % 4) * 0.5, 'Introductions'], [fam('f-okafor'), 1.5, ''], [firm('partners'), d % 3 ? 1 : 2, '']],
         'u-akash': (d) => [[firm('admin'), 3, 'Portal and operations'], ...(d % 7 === 0 ? [[fam('f-lau'), 0.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('other'), 2 + (d % 2), 'Finance and compliance']],
         'u-lawrence': (d) => [...(d % 4 === 0 ? [[fam('f-lau'), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('giving'), 3, 'Charity due diligence']],
@@ -2071,7 +2071,7 @@ export class MockBackend implements PortalApi {
       s.off.push({ id: id(), userId: 'u-heath', kind: 'holiday', starts: plusDays(today, -24), ends: plusDays(today, -22), halfDay: false, days: workingDays(plusDays(today, -24), plusDays(today, -22)), note: '', status: 'approved' });
       s.off.push({ id: id(), userId: 'u-bob', kind: 'holiday', starts: plusDays(wk, 21), ends: plusDays(wk, 25), halfDay: false, days: 5, note: 'Family wedding', status: 'requested' });
       s.off.push({ id: id(), userId: 'u-lawrence', kind: 'training', starts: plusDays(wk, 9), ends: plusDays(wk, 9), halfDay: false, days: 1, note: 'Philanthropy course', status: 'approved' });
-      s.bookings.push({ id: id(), userId: 'u-bob', familyId: 'f-lau', lineId: ln('Presenting your Discovery Report'), starts: plusDays(wk, 7), ends: plusDays(wk, 18), hoursDay: 3, note: 'Discovery report and presentation' });
+      s.bookings.push({ id: id(), userId: 'u-bob', familyId: 'f-lau', lineId: ln('Presenting your Family Discovery Report'), starts: plusDays(wk, 7), ends: plusDays(wk, 18), hoursDay: 3, note: 'Discovery report and presentation' });
       s.bookings.push({ id: id(), userId: 'u-heath', internal: 'sales', starts: today, ends: plusDays(today, 60), hoursDay: 3, note: 'Introductions pipeline' });
       s.bookings.push({ id: id(), userId: 'u-lawrence', familyId: 'f-lau', starts: plusDays(wk, 14), ends: plusDays(wk, 40), hoursDay: 2, note: 'Giving strategy draft' });
       s.bookings.push({ id: id(), userId: 'u-akash', internal: 'admin', starts: today, ends: plusDays(today, 90), hoursDay: 2.5, note: 'Operations' });

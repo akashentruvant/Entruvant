@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ShareBar } from '../ui/motion';
 import { MockBanner } from '../ui/Layout';
 import { landing } from '../App';
 import { mock } from '../data';
+import { resumeTo } from '../ui/IdleGuard';
 
 type Tab = 'family' | 'partner' | 'charity' | 'advisor';
 
@@ -24,6 +25,7 @@ export default function SignIn() {
   const { signIn } = useAuth();
   const nav = useNavigate();
   const c = COPY[tab];
+  const why = new URLSearchParams(useLocation().search).get('signedout');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -31,7 +33,7 @@ export default function SignIn() {
     setBusy(true);
     try {
       const s = await signIn(email, pw);
-      nav(landing(s));
+      nav(s.pending ? landing(s) : resumeTo(landing(s)));
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -65,6 +67,7 @@ export default function SignIn() {
               ))}
             </div>
             <h2>Sign in</h2>
+            {why && <p className="signedout" role="status">{why === 'max' ? 'You were signed out after 12 hours, as everyone is. Please sign in again.' : 'You were signed out after 30 minutes without activity. Anything you were typing has been kept in this tab.'}</p>}
             <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
             <label>Password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
             <p className="err" role="alert">{err}</p>
