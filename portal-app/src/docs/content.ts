@@ -551,7 +551,7 @@ Gifts appear once they are made, each followed from pledge to thanks, with no am
           summary: 'Articles for your stage, and introductions to specialists we have checked.',
           shots: [
             { id: 'insights', as: 'family', at: '/family/insights', alt: 'Insights: a featured article, articles recommended for your stage, and the library.', caption: 'Insights, with pieces chosen for the stage you are at.' },
-            { id: 'partners', as: 'family', at: '/family/specialists', alt: 'Trusted partners: firms by area, each with what families most often ask them for.', caption: 'Trusted partners: firms we have met and checked.' },
+            { id: 'partners', as: 'family', at: '/family/specialists', alt: 'Trusted partners: a search box and six kinds of help, each showing its areas and our trusted firms.', caption: 'Find the right help, then ask for an introduction.' },
           ],
           body: `
 ## Insights
@@ -564,7 +564,7 @@ Gifts appear once they are made, each followed from pledge to thanks, with no am
 - **Save for later**, and see what is **unread**.
 
 ## Trusted partners
-[Trusted partners](/family/specialists) lists firms we have met and checked, by area (legal, tax, philanthropy, technology and security, and more), with what families most often ask them for.
+[Trusted partners](/family/specialists) opens on **What do you need help with?** Type a word (a school, a yacht, trusts) or choose one of six kinds of help, such as Wealth and structure or Homes and assets. Each shows its areas: where we have firms, **See our trusted firms** lists them, each with what families most often ask them for; where we do not yet, **Ask us to find someone** opens a private message to your advisor with the question written for you to send.
 
 ![partners]
 
@@ -573,7 +573,7 @@ Gifts appear once they are made, each followed from pledge to thanks, with no am
 - **Ask for an introduction**, say what you would like help with, and we make it personally. Nothing about your family is passed on until you ask.
 - Our operations team and your advisor see the request. The rest of your family does not.
 
-If you need someone in an area with no firm listed yet, ask your advisor.
+Anything not listed? Ask your advisor from the foot of the finder.
 `,
         },
         {

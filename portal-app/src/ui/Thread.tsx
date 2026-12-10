@@ -23,12 +23,12 @@ export const lastSeen = (familyId: string, privateTo?: string) => { try { return
  * A conversation: messages grouped by day and by sender, newest at the bottom, a composer that grows as you write.
  * Enter sends; Shift+Enter starts a new line. New messages are fetched every twenty seconds while it is open.
  */
-export default function Thread({ familyId, privateTo, note, onSent, title, people, suggestions }: {
-  familyId: string; privateTo?: string; note?: string; onSent?: () => void;
+export default function Thread({ familyId, privateTo, note, onSent, title, people, suggestions, draft = '' }: {
+  familyId: string; privateTo?: string; note?: string; onSent?: () => void; draft?: string;
   title?: ReactNode; people?: { id?: string; name: string }[]; suggestions?: string[];
 }) {
   const me = useUser();
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(draft); // a draft is only ever filled in, never sent on its own
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);

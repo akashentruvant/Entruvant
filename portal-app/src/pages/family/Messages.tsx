@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { Message } from '../../data/types';
@@ -17,7 +18,10 @@ const when = (iso: string) => {
 /** The family's messages: the family conversation and a private one with their advisor, side by side. */
 export default function Messages() {
   const me = useUser();
-  const [open, setOpen] = useState<'family' | 'private'>('family');
+  // ?ask=<area> from Trusted partners: open the private conversation with a question ready to send.
+  const [params] = useSearchParams();
+  const ask = (params.get('ask') ?? '').slice(0, 80);
+  const [open, setOpen] = useState<'family' | 'private'>(ask ? 'private' : 'family');
   const [tick, setTick] = useState(0);
   const { data, error } = useLoad(async () => {
     const f = await api.myFamily();
@@ -61,7 +65,7 @@ export default function Messages() {
             <p className="small">Messages are private to the people named on each conversation, and are kept with your family’s records.</p>
           </div>
         </nav>
-        <Thread key={c.key} familyId={f.id} privateTo={c.privateTo} title={c.key === 'family' ? `${f.name} and ${first}` : c.title} people={c.people} note={c.note} suggestions={sugs} onSent={() => setTick((t) => t + 1)} />
+        <Thread key={c.key} familyId={f.id} privateTo={c.privateTo} title={c.key === 'family' ? `${f.name} and ${first}` : c.title} people={c.people} note={c.note} suggestions={sugs} draft={c.key === 'private' && ask ? `Could you help us find someone for ${ask.toLowerCase()}?` : ''} onSent={() => setTick((t) => t + 1)} />
       </div>
     </>
   );

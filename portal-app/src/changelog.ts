@@ -33,10 +33,11 @@ export const CHANGELOG: Release[] = [
   {
     date: 'next',
     title: 'A sidebar for the team, and clearer buttons',
-    titles: { family: 'Clearer buttons and a tidier menu bar', partner: 'Clearer buttons', charity: 'Clearer buttons' },
+    titles: { family: 'Clearer buttons and an easier way to find trusted partners', partner: 'Clearer buttons', charity: 'Clearer buttons' },
     changes: [
       { audience: 'family', text: 'Buttons now look the same on every page: the main thing to do is gold, other choices are outlined, and anything that removes or withdraws something is shown in red so it is never pressed by mistake. The menu bar now lines up with the page beneath it.', docs: ['family/welcome'] },
       { audience: 'family', text: 'On Tasks, Board or List and Everyone or Mine are now simple switches, so it is clear which one is chosen.', docs: ['family/tasks'] },
+      { audience: 'family', text: 'Trusted partners opens on a finder: search, or choose one of six kinds of help to see its areas. Each area shows our trusted firms, or lets you ask us to find someone in a private message to your advisor.', docs: ['family/insights-and-partners'] },
       { audience: 'partner', text: 'Buttons now look the same on every page: the main thing to do is gold, other choices are outlined, and removing something is shown in red. The menu bar now lines up with the page beneath it.', docs: ['partner/welcome'] },
       { audience: 'charity', text: 'Buttons now look the same on every page: the main thing to do is gold, other choices are outlined, and removing or cancelling something is shown in red. The menu bar now lines up with the page beneath it.', docs: ['charity/welcome'] },
       { audience: 'team', text: 'The console has a sidebar: every page in its group (Your day, Families, Network, The firm, Finance), no more pages hidden under the account menu. The current page is marked in gold, groups fold away, and the sidebar narrows to icons with the button by the logo or the [ key; it remembers both. Search, New task, the bell and your account (profile, Docs, What’s new, Security, Sign out) sit in it too. On a phone or tablet it opens as a panel from the menu button or More.', docs: ['team/this-week'] },
