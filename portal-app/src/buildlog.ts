@@ -36,6 +36,16 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
   {
+    date: '2026-12-10', time: '23:59', ref: 'B2', area: 'Families', status: 'built',
+    title: 'Discovery as an explorer',
+    detail: [
+      'Modelled on a feature accordion Akash chose: a photograph, the open area on a navy card over it (number, name, what it covers, the next unanswered question, progress and ratings, and a single way in), and the ten areas as tabs beneath. It opens on the first area not yet finished.',
+      'Where the original advanced on a timer, each tab’s gold underline here is how much of that area is answered: the movement means something. On a phone the card sits under the picture and the tabs scroll. Seven photographs serve ten areas for now, so three repeat.',
+    ],
+    proof: 'Checked on desktop and phone with demo data; existing Discovery checks pass',
+    commits: [],
+  },
+  {
     date: '2026-12-10', time: '23:59', ref: 'Menu', area: 'Design', status: 'built',
     title: 'The menu as a panel over the page',
     detail: [

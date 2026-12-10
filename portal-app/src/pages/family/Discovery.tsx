@@ -58,25 +58,68 @@ export default function Discovery() {
         </div>
       </section>
 
-      <ol className="dk-areas">
-        {t.areas.map((a, i) => {
-          const n = answered(data.mine, a);
-          const r = data.ratings.find((x) => x.area === a.id);
+      <AreaExplorer areas={t.areas} mine={data.mine} ratings={data.ratings} />
+    </>
+  );
+}
+
+/** Photographs for the explorer, in area order. Seven pictures for ten areas, so three repeat. */
+const AREA_IMG: [string, string][] = [
+  ['in_pray', '50% 40%'], ['walk3', '50% 50%'], ['cn_walk', '50% 45%'], ['gen2', '35% 40%'], ['mentor', '50% 35%'],
+  ['bk_plan', '50% 50%'], ['cn_table', '45% 35%'], ['gen2', '70% 50%'], ['bk_plan', '20% 60%'], ['in_pray', '30% 60%'],
+];
+const imgOf = (i: number) => ({ src: `${import.meta.env.BASE_URL}img/journey/${AREA_IMG[i % AREA_IMG.length][0]}.webp`, pos: AREA_IMG[i % AREA_IMG.length][1] });
+
+/** The ten areas as an explorer: a photograph, the open area on a card over it, and ten tabs beneath.
+ *  Opens on the first area you have not finished. Each tab's underline is how much of it you have answered. */
+function AreaExplorer({ areas, mine, ratings }: { areas: DArea[]; mine: Answer[]; ratings: Rating[] }) {
+  const start = Math.max(0, areas.findIndex((a) => answered(mine, a) < 10));
+  const [i, setI] = useState(start);
+  const a = areas[i];
+  const n = answered(mine, a);
+  const r = ratings.find((x) => x.area === a.id);
+  const nextQ = a.questions.find((_, k) => !mine.some((x) => x.questionId === questionId(a.id, k) && x.text.trim()));
+  const go = (k: number) => setI((k + areas.length) % areas.length);
+  const img = imgOf(i);
+  const num = String(i + 1).padStart(2, '0');
+  return (
+    <section className="dx" aria-label="The ten areas">
+      <div className="dx-top">
+        <p className="lbl">Explore the ten areas</p>
+        <div className="dx-arrows">
+          <button onClick={() => go(i - 1)} aria-label="Previous area">‹</button>
+          <button onClick={() => go(i + 1)} aria-label="Next area">›</button>
+        </div>
+      </div>
+      <div className="dx-stage">
+        <div className="dx-pic"><img key={img.src + i} src={img.src} alt="" style={{ objectPosition: img.pos }} /></div>
+        <article className="dx-card" key={a.id} aria-live="polite">
+          <p className="dx-k">{num} · Area {i + 1} of {areas.length}</p>
+          <h2>{a.name}</h2>
+          <p className="dx-intro">{a.intro}</p>
+          {nextQ && n < 10 && <p className="dx-next"><span>{n ? 'Next question' : 'The first question'}</span>{nextQ}</p>}
+          <p className="dx-meta">{n === 10 ? 'All ten answered' : `${n} of 10 answered`}{r ? ` · Today ${r.now}, in a year ${r.hope}` : ' · Not rated yet'}</p>
+          <Link className="dx-go" to={`/family/discovery/${a.id}`}>
+            <span>{n === 0 ? 'Begin this area' : n === 10 ? 'Read your answers' : 'Continue'}</span><i aria-hidden="true">→</i>
+          </Link>
+        </article>
+      </div>
+      <div className="dx-tabs" role="tablist" aria-label="Areas">
+        {areas.map((x, k) => {
+          const m = answered(mine, x);
+          const im = imgOf(k);
           return (
-            <li key={a.id}>
-              <Link to={`/family/discovery/${a.id}`}>
-                <span className="dk-n">{String(i + 1).padStart(2, '0')}</span>
-                <span className="dk-name"><b>{a.name}</b><small>{a.intro}</small></span>
-                <span className="dk-meta">
-                  {r ? <small>Today {r.now} · In a year {r.hope}</small> : <small className="muted">Not rated</small>}
-                  <span className={`pill ${n === 10 ? 'p-done' : n ? 'p-next' : 'p-later'}`}>{n === 10 ? 'Done' : `${n} of 10`}</span>
-                </span>
-              </Link>
-            </li>
+            <button key={x.id} role="tab" aria-selected={k === i} className={`dx-tab${k === i ? ' on' : ''}`} onClick={() => setI(k)} title={x.name}>
+              <img src={im.src} alt="" style={{ objectPosition: im.pos }} />
+              <span className="dx-tn">{String(k + 1).padStart(2, '0')}</span>
+              {k === i && <span className="dx-tl">{x.name}</span>}
+              <i className="dx-prog" style={{ width: `${m * 10}%` }} aria-hidden="true" />
+              <span className="sr-only">{m} of 10 answered</span>
+            </button>
           );
         })}
-      </ol>
-    </>
+      </div>
+    </section>
   );
 }
 

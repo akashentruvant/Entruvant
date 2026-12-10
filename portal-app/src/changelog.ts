@@ -28,6 +28,7 @@ export const CHANGELOG: Release[] = [
     date: 'next',
     title: 'The menu opens over the page',
     changes: [
+      { audience: 'family', text: 'Discovery now opens on the area you are part-way through, with a photograph and the next question waiting for you. The ten areas sit beneath as tabs, each underlined by how much of it you have answered; the arrows move between them.' },
       { audience: 'family', text: 'The menu now opens as a panel over the page rather than covering it: your journey, your family’s work, keeping in touch, and your advisor, each on its own tile with a line on what it holds.' },
       { audience: 'team', text: 'The menu now opens as a panel over the page, with the four groups on tiles. A small number beside This week, Tasks, Academy and Trusted partners shows what is waiting there (families past their stage threshold, overdue tasks, connections to record, introduction requests).' },
     ],
