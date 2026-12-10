@@ -25,6 +25,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Tell us how we are doing',
+    changes: [
+      { audience: 'family', text: 'You can now rate what we deliver, from one to five stars with a comment if you wish: each course in the Academy, each document we prepare for you, and each stage of your journey once you have finished it. Only your advisor and our Operations lead read it, never the rest of your family. You can change a rating at any time.' },
+      { audience: 'family', text: 'Tell us how you are finding the portal itself, on the Suggest a feature page.' },
+      { audience: 'partner', text: 'Tell us how you are finding the portal, on the Suggest a feature page.' },
+      { audience: 'charity', text: 'Tell us how you are finding the portal, on the Suggest a feature page.' },
+      { audience: 'team', text: 'Feedback (The firm → Feedback): every rating families give, with the average, the share of four and five stars, the low ratings still open and what is waiting to be read. Mark each in hand or closed, keep a note for the team, and message the person in one click. Operations sees everything and is told when feedback arrives; advisers see their own families\u2019.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Reading, messages and staying secure',
     changes: [

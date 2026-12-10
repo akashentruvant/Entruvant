@@ -1815,6 +1815,54 @@ select t.raises('families cannot start a timer', $$select start_timer(jsonb_buil
 reset role;
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 
+-- Ratings and feedback (0052)
+reset role;
+insert into documents (id, family_id, title, kind, status, author_id, body) values
+ ('00000000-0000-0000-0000-00000000d0f0', '00000000-0000-0000-0000-00000000f001', 'Unfinished report', 'blueprint', 'draft', '00000000-0000-0000-0000-0000000000b0', 'x');
+set role authenticated;
+select t.as_user('margaret');
+select t.raises('nobody reads the feedback table directly', 'select * from feedback');
+select give_rating('course', '00000000-0000-0000-0000-00000000e001', 5, 'Loved it');
+select give_rating('document', '00000000-0000-0000-0000-00000000d001', 2, 'Too long');
+select give_rating('stage', 'snapshot', 4, '');
+select give_rating('portal', '', 4, 'Easy to use');
+select t.eq('a member sees their own ratings', jsonb_array_length(my_ratings()), 4);
+select give_rating('course', '00000000-0000-0000-0000-00000000e001', 3, 'On reflection');
+select t.eq('rating again replaces the earlier rating', (select count(*)::int from jsonb_array_elements(my_ratings()) x where x ->> 'kind' = 'course'), 1);
+select t.eq('... with the new stars', (select (x ->> 'rating')::int from jsonb_array_elements(my_ratings()) x where x ->> 'kind' = 'course'), 3);
+select t.raises('nobody rates a draft document', $$select give_rating('document', '00000000-0000-0000-0000-00000000d0f0', 5, '')$$);
+select t.raises('nobody rates outside one to five', $$select give_rating('portal', '', 6, '')$$);
+select t.raises('nobody rates a stage that does not exist', $$select give_rating('stage', 'nonsense', 3, '')$$);
+select t.raises('a member cannot read the team view', $$select handle_feedback((select (x ->> 'id')::uuid from jsonb_array_elements(my_ratings()) x limit 1), 'closed', '')$$);
+select t.eq('a member sees no one else''s feedback through the team view', jsonb_array_length(team_ratings()), 0);
+select t.as_user('david');
+select t.eq('another member of the family sees none of it', jsonb_array_length(my_ratings()) + jsonb_array_length(team_ratings()), 0);
+select t.as_user('peter');
+select t.raises('a member cannot rate another family''s document', $$select give_rating('document', '00000000-0000-0000-0000-00000000d001', 1, '')$$);
+select give_rating('portal', '', 5, '');
+select t.as_user('cef');
+select t.raises('partners rate only the portal', $$select give_rating('stage', 'snapshot', 3, '')$$);
+select give_rating('portal', '', 3, 'Partner view');
+select t.as_user('bob');
+select t.eq('an adviser reads their own families'' feedback only', jsonb_array_length(team_ratings()), 4);
+insert into tt select 'fb', (x ->> 'id')::uuid from jsonb_array_elements(team_ratings()) x where x ->> 'kind' = 'document';
+select handle_feedback((select id from tt where k = 'fb'), 'in_hand', 'Call Margaret');
+select t.eq('... and handles it', (select count(*)::int from jsonb_array_elements(team_ratings()) x where x ->> 'status' = 'in_hand'), 1);
+select t.as_user('heath');
+select t.raises('another adviser cannot handle it', $$select handle_feedback((select id from tt where k = 'fb'), 'closed', '')$$);
+select t.eq('... or read it', (select count(*)::int from jsonb_array_elements(team_ratings()) x where x ->> 'family_name' = 'The Lau family'), 0);
+reset role;
+select t.eq('Operations is told there is feedback, never what it says',
+  (select count(*)::int from notifications n join profiles p on p.id = n.user_id where n.kind = 'feedback' and (p.team_role is distinct from 'ops' or n.title <> 'New feedback to read')), 0);
+select t.eq('... and is told', (select (count(*) > 0)::int from notifications where kind = 'feedback'), 1);
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+select t.as_user('heath');
+select t.eq('Operations reads every piece of feedback, partners'' included', jsonb_array_length(team_ratings()), 6);
+select handle_feedback((select id from tt where k = 'fb'), 'closed', 'Called');
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

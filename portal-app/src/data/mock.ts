@@ -3,6 +3,7 @@ import { STAGE_ORDER, STAGE_ALERT_DAYS } from '../ui/dashboard';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
+import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -80,6 +81,7 @@ type StoredConnection = Omit<StaffConnection, 'familyName' | 'memberName' | 'run
 export interface DB {
   connections?: StoredConnection[];
   forms?: FormDef[];
+  feedback?: (MyFeedback & { userId: string; familyId?: string; status: FeedbackStatus; note: string; handledBy?: string; handledAt?: string })[];
   formSends?: (Omit<FormSend, 'recipients' | 'sentByName' | 'familyName'> & { sentBy: string })[];
   formAnswers?: { sendId: string; userId: string; answers: FormAnswers; status: 'waiting' | 'started' | 'submitted'; updatedAt?: string; submittedAt?: string }[];
   users: User[];
@@ -3716,6 +3718,80 @@ export class MockBackend implements PortalApi {
       const { sentBy, formId: _f, familyId: _fam, ...rest } = s;
       return [{ ...rest, sentByName: this.db.users.find((u) => u.id === sentBy)?.name ?? '', status: a.status, answers: a.answers, updatedAt: a.updatedAt, submittedAt: a.submittedAt }];
     }).sort((x, y) => Number(x.status === 'submitted') - Number(y.status === 'submitted') || y.sentAt.localeCompare(x.sentAt));
+  }
+
+  private feedbackDb() {
+    if (!this.db.feedback) {
+      // Demo feedback, so the team's Feedback page has something to show.
+      const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+      const by = (email: string) => this.db.users.find((u) => u.email === email);
+      const rows: NonNullable<DB['feedback']> = [];
+      const add = (email: string, kind: FeedbackKind, target: string, targetTitle: string, rating: number, comment: string, ago: number, status: FeedbackStatus = 'new', note = '') => {
+        const u = by(email); if (!u) return;
+        rows.push({ id: id(), userId: u.id, familyId: u.role === 'family' ? u.familyId : undefined, kind, target, targetTitle, rating, comment, createdAt: day(ago), updatedAt: day(ago), status, note });
+      };
+      const course = this.db.courses[0];
+      const snap = this.db.docs.find((d) => d.kind === 'snapshot' && d.status === 'published');
+      add('margaret@lau.family', 'stage', 'snapshot', 'Snapshot', 5, 'The Snapshot conversation was the first time we had all sat down together in years. Thank you.', 40, 'closed', 'Shared with Bob.');
+      if (snap) add('margaret@lau.family', 'document', snap.id, snap.title, 4, 'Clear and kind. The section on the business could be shorter.', 33, 'in_hand', 'Bob to trim the business section in future reports.');
+      if (course) add('margaret@lau.family', 'course', course.id, course.title, 5, '', 20);
+      add('margaret@lau.family', 'portal', '', 'The portal', 4, 'Easy to find things. I would like to see the calendar on my phone more easily.', 9);
+      const said: [number, string][] = [[3, 'Good, but the second lesson felt rushed.'], [4, 'Useful. More time for questions at the end would help.'], [2, 'Too much reading between sessions for our children.']];
+      this.db.users.filter((x) => x.role === 'family' && x.email !== 'margaret@lau.family').slice(0, 3).forEach((u, i) => {
+        if (course) rows.push({ id: id(), userId: u.id, familyId: u.familyId, kind: 'course', target: course.id, targetTitle: course.title, rating: said[i][0], comment: said[i][1], createdAt: day(4 + i * 5), updatedAt: day(4 + i * 5), status: 'new', note: '' });
+        rows.push({ id: id(), userId: u.id, familyId: u.familyId, kind: 'portal', target: '', targetTitle: 'The portal', rating: 5 - (i % 2), comment: '', createdAt: day(14 + i * 9), updatedAt: day(14 + i * 9), status: 'closed', note: '' });
+      });
+      this.db.feedback = rows;
+    }
+    return this.db.feedback;
+  }
+
+  async giveRating(kind: FeedbackKind, target: string, rating: number, comment: string): Promise<void> {
+    const u = this.me();
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Choose from one to five stars');
+    let title = 'The portal';
+    if (kind === 'portal') target = '';
+    else if (u.role !== 'family' || !u.familyId) throw new AccessDenied('Only family members rate courses, documents and stages');
+    else if (kind === 'course') { const c = this.db.courses.find((x) => x.id === target); if (!c) throw new Error('No such course'); title = c.title; }
+    else if (kind === 'document') { const d = this.db.docs.find((x) => x.id === target && x.familyId === u.familyId && x.status === 'published' && x.audience === 'family'); if (!d) throw new Error('No such document'); title = d.title; }
+    else if (kind === 'stage') { if (!STAGE_ORDER.includes(target as never)) throw new Error('No such stage'); title = target[0].toUpperCase() + target.slice(1); }
+    const all = this.feedbackDb();
+    const text = comment.trim().slice(0, 2000);
+    const was = all.find((f) => f.userId === u.id && f.kind === kind && f.target === target);
+    if (was) {
+      const changed = was.rating !== rating || was.comment !== text;
+      Object.assign(was, { rating, comment: text, targetTitle: title, updatedAt: nowIso(), status: changed ? 'new' : was.status });
+      if (!changed) { this.persist(); return; }
+    } else {
+      all.push({ id: id(), userId: u.id, familyId: u.role === 'family' ? u.familyId : undefined, kind, target, targetTitle: title, rating, comment: text, createdAt: nowIso(), updatedAt: nowIso(), status: 'new', note: '' });
+    }
+    for (const o of this.db.users.filter((x) => this.isOps(x))) this.notify(o.id, u.id, 'feedback', 'New feedback to read', u.familyId, '/family', '/advisor/feedback');
+    this.persist();
+  }
+
+  async myRatings(): Promise<MyFeedback[]> {
+    const u = this.me();
+    return this.feedbackDb().filter((f) => f.userId === u.id).map(({ userId: _u, familyId: _f, status: _s, note: _n, handledBy: _h, handledAt: _a, ...r }) => r)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async teamRatings(): Promise<TeamFeedback[]> {
+    const u = this.requireRole('advisor');
+    const ops = this.isOps(u);
+    return this.feedbackDb().filter((f) => ops || (f.familyId && this.getFamily(f.familyId).advisorId === u.id)).map((f) => {
+      const who = this.db.users.find((x) => x.id === f.userId);
+      const { handledBy, ...rest } = f;
+      return { ...rest, name: who?.name ?? 'Someone', role: who?.role ?? 'family', familyName: f.familyId ? this.getFamily(f.familyId).name : undefined,
+        handledByName: handledBy ? this.db.users.find((x) => x.id === handledBy)?.name : undefined };
+    }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async handleFeedback(fid: string, status: FeedbackStatus, note: string): Promise<void> {
+    const u = this.requireRole('advisor');
+    const f = this.feedbackDb().find((x) => x.id === fid);
+    if (!f || !(this.isOps(u) || (f.familyId && this.getFamily(f.familyId).advisorId === u.id))) throw new AccessDenied();
+    Object.assign(f, { status, note: note.slice(0, 2000), handledBy: u.id, handledAt: nowIso() });
+    this.persist();
   }
 
   async saveFormAnswers(sid: string, given: FormAnswers, submit: boolean): Promise<void> {

@@ -55,6 +55,7 @@ import FamilySpecialists from './pages/family/Specialists';
 import SpecialistsConsole from './pages/advisor/Specialists';
 import Dashboard from './pages/advisor/Dashboard';
 import Insights, { InsightArticle } from './pages/Insights';
+import TeamFeedbackPage from './pages/advisor/Feedback';
 import { PartnerPlan, PartnerAgreement, PartnerDocuments, PartnerDocument } from './pages/partner/Workspace';
 import { PartnersList, PartnerConsole } from './pages/advisor/Partners';
 
@@ -135,6 +136,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="today" element={<Navigate to="/advisor" replace />} />
         <Route path="forms" element={<StaffForms />} />
+        <Route path="feedback" element={<TeamFeedbackPage />} />
         <Route path="families" element={<Families />} />
         <Route path="families/:id" element={<FamilyDetail />} />
         <Route path="tasks" element={<AllTasks />} />

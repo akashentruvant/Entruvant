@@ -1,6 +1,7 @@
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
+import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditEvent,
@@ -340,6 +341,14 @@ export interface PortalApi {
   closeFormSend(id: string, closed: boolean): Promise<void>;
   myForms(): Promise<MyForm[]>;
   saveFormAnswers(sendId: string, answers: FormAnswers, submit: boolean): Promise<void>;
+
+  // Ratings and feedback (0052). Families rate courses, published documents and stages; anyone rates the portal.
+  /** One rating per person per thing; giving it again replaces the earlier one. Operations is told there is feedback, never what. */
+  giveRating(kind: FeedbackKind, target: string, rating: number, comment: string): Promise<void>;
+  myRatings(): Promise<MyFeedback[]>;
+  /** Operations: everything. An adviser: their own families'. */
+  teamRatings(): Promise<TeamFeedback[]>;
+  handleFeedback(id: string, status: FeedbackStatus, note: string): Promise<void>;
 
   // Assistant (Phase C): families and the team. Answers only from what the person asking may see.
   /** Whether the assistant is switched on for this portal. */

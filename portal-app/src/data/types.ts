@@ -496,7 +496,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
@@ -985,4 +985,13 @@ export interface FormSend {
 export interface MyForm {
   id: string; title: string; intro: string; questions: FormQuestion[]; message: string; due?: string; sentByName: string; sentAt: string;
   closed: boolean; status: FormRecipient['status']; answers: FormAnswers; updatedAt?: string; submittedAt?: string;
+}
+
+/** Ratings and feedback (0052): one rating per person per thing; rating again replaces it. */
+export type FeedbackKind = 'course' | 'document' | 'stage' | 'portal';
+export type FeedbackStatus = 'new' | 'in_hand' | 'closed';
+export interface MyFeedback { id: string; kind: FeedbackKind; target: string; targetTitle: string; rating: number; comment: string; createdAt: string; updatedAt: string }
+export interface TeamFeedback extends MyFeedback {
+  userId: string; name: string; role: Role; familyId?: string; familyName?: string;
+  status: FeedbackStatus; note: string; handledByName?: string; handledAt?: string;
 }

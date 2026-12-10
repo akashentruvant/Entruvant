@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import RateIt from '../../ui/RateIt';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { useUser } from '../../auth/AuthContext';
@@ -118,9 +119,11 @@ function Overview({ course, lessons, n, resume, go }: { course: Course; lessons:
             <Link className="btn ghost" to="/family/profile">See your badges</Link>
           </div>
         </div>
-      ) : (
-        resume && <button className="btn" onClick={() => go(resume)}>{n ? `Continue: ${resume.title}` : 'Start the course'}</button>
+      ) : null}
+      {!complete && resume && (
+        <button className="btn" onClick={() => go(resume)}>{n ? `Continue: ${resume.title}` : 'Start the course'}</button>
       )}
+      {n > 0 && <RateIt kind="course" target={course.id} title={course.title} question={complete ? undefined : 'How is the course going so far?'} />}
     </section>
   );
 }

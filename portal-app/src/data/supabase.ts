@@ -5,6 +5,7 @@ import { cleanQuiz, cleanResources } from '../academy';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
+import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -312,7 +313,8 @@ export class SupabaseBackend implements PortalApi {
     const fm = await this.sb.rpc('export_my_forms');
     const pc = await this.sb.rpc('export_my_profile');
     const tm = await this.sb.rpc('export_my_time');
-    return { ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const fb = await this.sb.rpc('my_ratings');
+    return { ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1727,6 +1729,29 @@ export class SupabaseBackend implements PortalApi {
     check(await this.sb.rpc('close_form_send', { sid: id, on_: closed }));
   }
 
+  async giveRating(kind: FeedbackKind, target: string, rating: number, comment: string): Promise<void> {
+    this.me();
+    check(await this.sb.rpc('give_rating', { kind_: kind, target_: target, rating_: rating, comment_: comment }));
+  }
+
+  async myRatings(): Promise<MyFeedback[]> {
+    this.me();
+    return (check(await this.sb.rpc('my_ratings')) as Row[]).map(fbRow);
+  }
+
+  async teamRatings(): Promise<TeamFeedback[]> {
+    this.role('advisor');
+    return (check(await this.sb.rpc('team_ratings')) as Row[]).map((r) => ({
+      ...fbRow(r), userId: r.user_id, name: r.name, role: r.role, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined,
+      status: r.status, note: r.note ?? '', handledByName: r.handled_by_name ?? undefined, handledAt: r.handled_at ?? undefined,
+    }));
+  }
+
+  async handleFeedback(id: string, status: FeedbackStatus, note: string): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('handle_feedback', { fid: id, status_: status, note_: note }));
+  }
+
   async myForms(): Promise<MyForm[]> {
     this.role('family');
     return (check(await this.sb.rpc('my_forms')) as Row[]).map((r) => ({
@@ -1891,3 +1916,7 @@ function toConnection(r: Row): Connection {
     progress: r.progress ?? undefined, sharedNotes: r.shared_notes ?? '', nextSteps: r.next_steps ?? '', development: r.development ?? '', recordedAt: r.recorded_at ?? undefined,
   };
 }
+
+const fbRow = (r: Row): MyFeedback => ({
+  id: r.id, kind: r.kind, target: r.target, targetTitle: r.target_title, rating: r.rating, comment: r.comment ?? '', createdAt: r.created_at, updatedAt: r.updated_at,
+});

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RateIt from '../ui/RateIt';
 import { Link } from 'react-router-dom';
 import { api } from '../data';
 import { useUser } from '../auth/AuthContext';
@@ -29,6 +30,7 @@ export default function Suggest() {
       <PageHead label="Your ideas" title="Suggest a feature">
         Something you wish the portal did? Tell us. {me.role === 'family' || me.role === 'partner' ? <>To back something already planned, open it on the <Link to="/roadmap">roadmap</Link>.</> : null}
       </PageHead>
+      <RateIt kind="portal" title="the portal" question="How are you finding the portal?" who="the Entruvant team" />
       <div className="sg">
         <form className="card sg-form" onSubmit={send}>
           <label>What would you like?

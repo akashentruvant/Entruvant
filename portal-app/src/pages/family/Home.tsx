@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import RateIt from '../../ui/RateIt';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import { QUESTIONS, STAGES, STAGE_PAGE, stageIndex, stageName } from '../../content';
@@ -71,6 +72,9 @@ export default function FamilyHome() {
         </div>
         <Highlights label="Your journey" items={journey(family.stage)} start={at} />
       </section>
+
+      {at > 0 && <RateIt kind="stage" target={STAGES[at - 1].id} title={STAGES[at - 1].name} onlyIfNew
+        question={<>You have finished <i>{STAGES[at - 1].name}</i>. How was it for you?</>} />}
 
       <div className="fh-top">
         <section className="card fh-todo-card">
