@@ -47,7 +47,7 @@ export default function FirmView() {
       </section>
 
       <section className="card">
-        <div className="hr-head"><h2>Team this month</h2><span className="muted small">Capacity is working days less approved time off, at each person’s hours a week.</span></div>
+        <div className="hr-head"><h2>Team this month</h2><span className="muted small">Capacity is working days less approved time off, at each person’s hours a week. The mark on each ring is the {target}% billable target.</span></div>
         <div className="rings bi-rings">
           {month.map((r) => (
             <Ring key={r.userId} value={r.worked} of={r.capacity} size={112} target={target} label={r.who.split(' ')[0]}
