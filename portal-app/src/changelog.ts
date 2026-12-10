@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Your monthly connection in the Academy',
     changes: [
       { audience: 'family', text: 'Trusted partners lists a firm only once we have checked it in the last eighteen months and set out any commercial relationship we have with it.' },
