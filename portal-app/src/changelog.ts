@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Your whole journey, and one home for the team',
     changes: [
       { audience: 'team', text: 'Your time (in the menu under The firm): log time with a timer that survives a refresh, by the day (hours, or from and to), on a weekly timesheet, or from a calendar week. Time is for a family (and a line in its plan) or for the firm: admin, sales, partners, training, travel. Your day shows the connections you held and the time you booked, ready to log in one click. Submit each week for the Ops lead to approve.' },
