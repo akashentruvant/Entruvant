@@ -48,6 +48,8 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
+  MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson,
+  InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson,
   CallDay, MemberProfile, FamilyBadge, ProfileCard, ProfileCardFields } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -278,6 +280,42 @@ export interface PortalApi {
   hoursSummary(): Promise<HoursSummaryRow[]>;
   /** Marks billable time up to the date as invoiced; returns the hours marked. */
   markInvoiced(familyId: string, upto: string, ref: string): Promise<number>;
+
+  // Time tracking (0051). Everyone their own; the Ops lead everyone's. Families never.
+  saveTime(id: string | null, t: TimeDraft): Promise<string>;
+  myTime(from: string, to: string, who?: string): Promise<MyTimeEntry[]>;
+  /** A timesheet cell: make the day's timesheet time for this target add up to the hours. */
+  setDayHours(day: string, target: TimeTarget, hours: number): Promise<void>;
+  myTimer(): Promise<RunningTimer | null>;
+  startTimer(t: TimeTarget & { taskId?: string; billable?: boolean; note?: string }): Promise<void>;
+  /** Saves the running timer as an entry; returns the hours saved. */
+  stopTimer(note?: string): Promise<number>;
+  discardTimer(): Promise<void>;
+  workLog(day: string): Promise<WorkLog>;
+  submitWeek(weekStart: string): Promise<void>;
+  decideWeek(userId: string, weekStart: string, approve: boolean, note?: string): Promise<void>;
+  timesheetWeeks(from: string, to: string): Promise<TimesheetWeek[]>;
+  requestTimeOff(r: { kind: TimeOffKind; starts: string; ends: string; halfDay: boolean; note: string }): Promise<string>;
+  decideTimeOff(id: string, approve: boolean): Promise<void>;
+  cancelTimeOff(id: string): Promise<void>;
+  timeOff(from: string, to: string): Promise<TimeOff[]>;
+  leaveBalance(userId?: string): Promise<LeaveBalance | null>;
+  utilisation(from: string, to: string): Promise<UtilisationRow[]>;
+  utilisationForecast(months: number): Promise<ForecastRow[]>;
+  timePolicy(): Promise<TimePolicy | null>;
+  saveTimePolicy(p: Omit<TimePolicy, 'people' | 'lockDate' | 'overtimeAllowed'>): Promise<void>;
+  saveTimePerson(userId: string, p: Omit<TimePerson, 'userId' | 'name'>): Promise<void>;
+  createInvoiceDraft(familyId: string, from: string, to: string): Promise<string>;
+  invoiceEntry(invoiceId: string, entryId: string, include: boolean): Promise<void>;
+  issueInvoice(invoiceId: string, ref: string, note: string): Promise<void>;
+  deleteInvoiceDraft(invoiceId: string): Promise<void>;
+  invoices(familyId?: string): Promise<InvoiceRow[]>;
+  invoiceLines(invoiceId: string): Promise<InvoiceLine[]>;
+  saveBooking(id: string | null, b: BookingDraft): Promise<string>;
+  deleteBooking(id: string): Promise<void>;
+  bookings(from: string, to: string): Promise<Booking[]>;
+  hoursBudgets(): Promise<HoursBudget[]>;
+  timeByPerson(from: string, to: string): Promise<TimeByPerson[]>;
 
   // Admin console (Ops lead only)
   adminFamilies(): Promise<AdminFamily[]>;

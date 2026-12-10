@@ -888,9 +888,63 @@ export interface HourLine extends PlanLine { id: string; position: number; logge
 export interface TimeEntry {
   id: string; lineId?: string; item?: string; userId: string; who: string; workedOn: string; hours: number; billable: boolean; note: string;
   invoicedAt?: string; invoiceRef?: string;
+  /** 0051: where it came from, the task it was for, in an invoice draft, and whether the viewer may still change it. */
+  source?: TimeSource; taskTitle?: string; inDraft?: boolean; editable?: boolean;
 }
 export interface NewTime { familyId: string; lineId?: string; workedOn: string; hours: number; billable: boolean; note: string }
 export interface HoursSummaryRow { familyId: string; familyName: string; stage: Stage; allocated: number; allocatedMax: number; logged: number; unbilled: number; lastWorked?: string }
+
+// ---------- Time tracking (0051). Hours only: money is the Finance module (roadmap G).
+export type FirmWork = 'admin' | 'sales' | 'partners' | 'training' | 'travel' | 'giving' | 'other';
+export const FIRM_WORK: { id: FirmWork; name: string }[] = [
+  { id: 'admin', name: 'Admin' }, { id: 'sales', name: 'Sales and introductions' }, { id: 'partners', name: 'Partners' },
+  { id: 'training', name: 'Training' }, { id: 'travel', name: 'Travel' }, { id: 'giving', name: 'Giving (firm)' }, { id: 'other', name: 'Other firm work' },
+];
+export type TimeSource = 'manual' | 'timer' | 'timesheet' | 'diary' | 'booking';
+/** What the time was for: a family (and a line in its plan), or work for the firm. */
+export interface TimeTarget { familyId?: string; internal?: FirmWork; lineId?: string }
+export interface MyTimeEntry extends TimeTarget {
+  id: string; familyName?: string; item?: string; taskId?: string; taskTitle?: string; workedOn: string; hours: number; billable: boolean; note: string;
+  startedAt?: string; endedAt?: string; source: TimeSource; invoiced: boolean; editable: boolean; overtime: boolean;
+}
+export interface TimeDraft extends TimeTarget {
+  taskId?: string; workedOn: string; hours?: number; billable: boolean; note: string; startedAt?: string; endedAt?: string;
+  source?: TimeSource; connectionId?: string; bookingId?: string; overtime?: boolean; userId?: string;
+}
+export interface RunningTimer extends TimeTarget { familyName?: string; item?: string; taskId?: string; taskTitle?: string; billable: boolean; note: string; startedAt: string }
+export interface WorkLog {
+  connections: { id: string; familyId: string; familyName: string; who: string; startsAt: string; minutes: number; status: string; logged: boolean }[];
+  messages: number; messageFamilies: string[];
+  tasksDone: { id: string; title: string; familyName?: string }[];
+  bookings: { id: string; familyId?: string; familyName?: string; internal?: FirmWork; lineId?: string; item?: string; hours: number; note: string; logged: boolean }[];
+  documents: { target: string; action: string }[];
+}
+export type WeekStatus = 'submitted' | 'approved' | 'returned';
+export interface TimesheetWeek { userId: string; who: string; weekStart: string; status: WeekStatus; submittedAt: string; note: string; hours: number }
+export type TimeOffKind = 'holiday' | 'sick' | 'training' | 'family' | 'other';
+export interface TimeOff { id: string; userId: string; who: string; kind: TimeOffKind; starts: string; ends: string; halfDay: boolean; days: number; note: string; status: 'requested' | 'approved' }
+export interface LeaveBalance { allowance: number; used: number; requested: number }
+export interface UtilisationRow { userId: string; who: string; teamRole?: TeamRole; capacity: number; timeOff: number; worked: number; billable: number; familyHours: number; firmHours: number }
+export interface TimePerson { userId: string; name: string; weekHours?: number; leaveDays?: number; tracks: boolean; overtime: boolean }
+export interface TimePolicy {
+  lockMode: 'none' | 'weekly' | 'monthly'; lockGraceDays: number; lockedBefore?: string; lockDate?: string; maxHoursDay: number;
+  allowWeekends: boolean; requireNote: boolean; weekHours: number; leaveDays: number; utilisationTarget: number; overtimeAllowed: boolean;
+  /** The Ops lead only. */
+  people?: TimePerson[];
+}
+export interface InvoiceRow {
+  id: string; familyId: string; familyName: string; periodFrom: string; periodTo: string; status: 'draft' | 'issued'; ref?: string; note: string;
+  createdAt: string; issuedAt?: string; hours: number; entries: number;
+}
+export interface InvoiceLine { id: string; included: boolean; workedOn: string; who: string; stage?: Stage; item?: string; hours: number; note: string }
+export interface Booking extends TimeTarget { id: string; userId: string; who: string; familyName?: string; item?: string; starts: string; ends: string; hoursDay: number; note: string; mine: boolean }
+export interface BookingDraft extends TimeTarget { userId?: string; starts: string; ends: string; hoursDay: number; note: string }
+export interface ForecastRow { month: string; userId: string; who: string; capacity: number; booked: number; connections: number }
+export interface HoursBudget {
+  familyId: string; familyName: string; stage: Stage; allocated: number; allocatedMax: number; yearly: number;
+  used: number; usedThisYear: number; unbilled: number; inDraft: number;
+}
+export interface TimeByPerson { userId: string; who: string; familyId?: string; familyName?: string; internal?: FirmWork; worked: number; billable: number; overtime: number }
 
 /** F8: the Monday page. Counts only; a family is named only to someone who can open it. */
 export interface TeamDashboard {

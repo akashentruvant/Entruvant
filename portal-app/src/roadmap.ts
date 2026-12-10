@@ -32,6 +32,7 @@ export const PROJECTS: { id: string; name: string; when: string }[] = [
   { id: 'D', name: 'Release 2', when: 'partners late Jan; the rest Feb–March' },
   { id: 'E', name: 'TechVision: finishing and security', when: 'mid-Jan – end Feb; before any real family signs in' },
   { id: 'F', name: 'Our own CRM', when: 'write to HubSpot early Jan; decide by end of March' },
+  { id: 'G', name: 'Finance', when: 'quotes first (Feb), then budgets and profit (March–April)' },
 ];
 
 export const ROADMAP: RItem[] = [
@@ -118,4 +119,14 @@ export const ROADMAP: RItem[] = [
   { id: 'F4', project: 'F', title: 'Relationship timeline per family', status: 'exploring', horizon: 'later', target: 'Feb', for: ['team'], detail: 'CRM activity joined with the portal journey, partners, charities and introductions.' },
   { id: 'F5', project: 'F', title: 'Decide: keep or drop HubSpot', status: 'planned', horizon: 'later', target: 'end of March', owner: 'Akash', for: ['team'], detail: 'If F2–F4 cover daily work, drop to the free tier or keep HubSpot for email only.' },
   { id: 'F8', project: 'F', title: 'Management dashboard', status: 'exploring', horizon: 'later', target: 'Q2', owner: 'Akash', for: ['team'], detail: 'One page for the team each Monday: pipeline and conversion (HubSpot), families by stage and how long they have been there, families that look stuck, Academy and Discovery progress, giving activity and charity readiness (counts, never amounts), partner introductions. Numbers chosen from Heath, Bob and Lawrence\u2019s answers (question A5). Counts only: never what a family wrote. Needs F3 for anything beyond the pipeline.' },
+  // ---------------- G: Finance. Amounts seen by the Ops lead (and Heath for quotes) only; never by families except their own proposal; never Giving amounts.
+  { id: 'G1', project: 'G', title: 'Quotes and proposals', status: 'planned', horizon: 'next', target: 'Feb', owner: 'Heath', for: ['team', 'family'], detail: 'Heath builds a scenario from the standard journey (stages, hours, fees), with discounts and placeholders by role; duplicates it to compare; turns it into a letter-headed proposal the family reads and accepts in the portal. Accepting sets up the family’s plan, fees and bookings.',
+    family: { title: 'Your proposal in the portal', detail: 'Read your proposal, ask questions and accept it, all in one place.' } },
+  { id: 'G2', project: 'G', title: 'Rate cards', status: 'planned', horizon: 'later', target: 'March', owner: 'Akash', for: ['team'], detail: 'Standard services and prices kept once and pulled into any quote.' },
+  { id: 'G3', project: 'G', title: 'Family budgets: fixed fee, time and materials, non-billable', status: 'planned', horizon: 'later', target: 'March', for: ['team'], detail: 'Each family’s budget by stage, from the accepted proposal; a warning before a budget runs out; caps that stop more time being logged.' },
+  { id: 'G4', project: 'G', title: 'Cost rates, overheads and profitability', status: 'planned', horizon: 'later', target: 'March', owner: 'Akash', for: ['team'], detail: 'Each person’s cost an hour plus the firm’s overheads; profit and margin by family, stage and month; overtime at its own rate.' },
+  { id: 'G5', project: 'G', title: 'Expenses', status: 'planned', horizon: 'later', target: 'April', for: ['team'], detail: 'Travel, venues and specialists logged against a family, with receipts, approval and reimbursement.' },
+  { id: 'G6', project: 'G', title: 'Revenue recognition and forecast revenue', status: 'planned', horizon: 'later', target: 'April', for: ['team'], detail: 'Revenue spread across the months work is delivered; forecast revenue by family and month from accepted proposals and the pipeline.' },
+  { id: 'G7', project: 'G', title: 'Invoices with amounts, linked to the accounts system', status: 'exploring', horizon: 'later', target: 'April', owner: 'Akash', for: ['team'], detail: 'Invoice drafts from the Hours page carry amounts and go to the accounts system; payments come back.' },
+  { id: 'G8', project: 'G', title: 'Approval policies for time and expenses', status: 'planned', horizon: 'later', target: 'April', for: ['team'], detail: 'Who signs off on time and expenses, so only approved work reaches budgets and invoices.' },
 ];

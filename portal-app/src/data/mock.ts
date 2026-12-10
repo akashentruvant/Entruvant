@@ -1,6 +1,7 @@
 import { listing } from '../ui/specialists';
 import { STAGE_ORDER, STAGE_ALERT_DAYS } from '../ui/dashboard';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
+import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
@@ -63,6 +64,16 @@ import type { TeamDashboard, Specialist, SpecialistRequest, SpecialistRequestSta
 /** A task as kept in the demo store; board fields are filled in when read (older demo data lacks them). */
 export type StoredTask = Omit<Task, 'status' | 'priority' | 'notes' | 'position' | 'checklist' | 'commentCount' | 'visibility'> &
   Partial<Pick<Task, 'status' | 'priority' | 'notes' | 'position' | 'visibility'>>;
+
+type StoredTime = Omit<TimeEntry, 'who' | 'item' | 'source' | 'taskTitle' | 'inDraft' | 'editable'> & {
+  familyId?: string; internal?: FirmWork; taskId?: string; startedAt?: string; endedAt?: string; source?: TimeSource; overtime?: boolean;
+  bookingId?: string; invoiceId?: string; connectionId?: string; updatedAt?: string;
+};
+const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const plusDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n); return dayOf(d); };
+const weekOf = (day: string) => { const d = new Date(`${day}T12:00:00`); return plusDays(day, -((d.getDay() + 6) % 7)); };
+const isWeekend = (day: string) => [0, 6].includes(new Date(`${day}T12:00:00`).getDay());
+const workingDays = (a: string, b: string) => { let n = 0; for (let d = a; d <= b; d = plusDays(d, 1)) if (!isWeekend(d)) n++; return n; };
 
 type StoredConnection = Omit<StaffConnection, 'familyName' | 'memberName' | 'runnerName'> & { remindedAt?: string };
 
@@ -131,7 +142,16 @@ export interface DB {
   memberProfiles?: Record<string, { about: string; public: boolean } & Partial<ProfileCardFields> & { photo?: string }>;
   cardsSeeded?: boolean;
   hourLines?: (Omit<HourLine, 'logged' | 'billable'> & { familyId: string })[];
-  timeEntries?: (Omit<TimeEntry, 'who' | 'item'> & { familyId: string })[];
+  timeEntries?: StoredTime[];
+  time?: {
+    settings: Omit<TimePolicy, 'people' | 'lockDate' | 'overtimeAllowed'>;
+    people: Record<string, Omit<TimePerson, 'userId' | 'name'>>;
+    timers: Record<string, Omit<RunningTimer, 'familyName' | 'item' | 'taskTitle'>>;
+    weeks: { userId: string; weekStart: string; status: TimesheetWeek['status']; submittedAt: string; note: string }[];
+    off: (Omit<TimeOff, 'who' | 'status'> & { status: TimeOff['status'] | 'declined' | 'cancelled' })[];
+    invoices: { id: string; familyId: string; periodFrom: string; periodTo: string; status: 'draft' | 'issued'; ref?: string; note: string; createdAt: string; issuedAt?: string }[];
+    bookings: (BookingDraft & { id: string; userId: string })[];
+  };
   events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
   eventReplies?: { eventId: string; userId: string; familyId: string; going: boolean; at: string }[];
   adminLog?: { at: string; actorId: string; action: string; target: string; detail?: string }[];
@@ -1966,7 +1986,8 @@ export class MockBackend implements PortalApi {
     if (!(t.hours > 0 && t.hours <= 24)) throw new Error('Hours are more than 0 and at most 24.');
     const { lines, entries } = this.hrs();
     if (t.lineId && !lines.some((l) => l.id === t.lineId && l.familyId === t.familyId)) throw new Error('That line is not in this family\'s plan.');
-    entries.push({ id: id(), familyId: t.familyId, lineId: t.lineId || undefined, userId: u.id, workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note.trim() });
+    this.timeCheck(u, u.id, t.familyId, undefined, t.workedOn, t.hours, t.note, undefined, undefined, undefined, false);
+    entries.push({ id: id(), familyId: t.familyId, lineId: t.lineId || undefined, userId: u.id, workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note.trim(), source: 'manual' });
     this.persist();
   }
 
@@ -1974,7 +1995,7 @@ export class MockBackend implements PortalApi {
     const u = this.me();
     const { entries } = this.hrs();
     const t = entries.find((x) => x.id === tid);
-    if (!t || t.invoicedAt || !this.hoursCan(u, t.familyId) || (t.userId !== u.id && u.teamRole !== 'ops')) throw new AccessDenied('You can remove only your own entries that are not yet invoiced.');
+    if (!t || !this.timeEditable(u, t)) throw new AccessDenied('You can remove only your own entries that are not invoiced, locked or submitted.');
     this.db.timeEntries = entries.filter((x) => x.id !== tid);
     this.persist();
   }
@@ -1984,7 +2005,9 @@ export class MockBackend implements PortalApi {
     if (!this.hoursCan(u, familyId)) return [];
     const { lines, entries } = this.hrs();
     return entries.filter((t) => t.familyId === familyId).sort((a, b) => b.workedOn.localeCompare(a.workedOn))
-      .map(({ familyId: _f, ...t }) => ({ ...t, item: lines.find((l) => l.id === t.lineId)?.item, who: this.db.users.find((x) => x.id === t.userId)?.name ?? '' }));
+      .map((t) => ({ id: t.id, lineId: t.lineId, userId: t.userId, workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note, invoicedAt: t.invoicedAt, invoiceRef: t.invoiceRef,
+        item: lines.find((l) => l.id === t.lineId)?.item, who: this.db.users.find((x) => x.id === t.userId)?.name ?? '', source: t.source ?? 'manual',
+        taskTitle: t.taskId ? this.db.tasks.find((k) => k.id === t.taskId)?.title : undefined, inDraft: !!t.invoiceId && !t.invoicedAt, editable: this.timeEditable(u, t) }));
   }
 
   async hoursSummary(): Promise<HoursSummaryRow[]> {
@@ -2005,9 +2028,457 @@ export class MockBackend implements PortalApi {
     if (u.role !== 'advisor' || u.teamRole !== 'ops') throw new AccessDenied('Only the Ops lead invoices.');
     if (!ref.trim()) throw new Error('Give the invoice number.');
     let n = 0;
-    for (const t of this.hrs().entries) if (t.familyId === familyId && t.billable && !t.invoicedAt && t.workedOn <= upto) { t.invoicedAt = nowIso(); t.invoiceRef = ref.trim(); n += t.hours; }
+    for (const t of this.hrs().entries) if (t.familyId === familyId && t.billable && !t.invoicedAt && !t.invoiceId && t.workedOn <= upto) { t.invoicedAt = nowIso(); t.invoiceRef = ref.trim(); n += t.hours; }
     this.persist();
     return n;
+  }
+
+  // ---------- Time tracking (mirrors 0051: everyone their own; the Ops lead everyone's; families never)
+  private tt() {
+    const { entries } = this.hrs();
+    if (!this.db.time) {
+      const today = dayOf(new Date()), wk = weekOf(today);
+      this.db.time = {
+        settings: { lockMode: 'weekly', lockGraceDays: 3, maxHoursDay: 12, allowWeekends: true, requireNote: false, weekHours: 37.5, leaveDays: 25, utilisationTarget: 70 },
+        people: { 'u-bob': { tracks: true, overtime: true }, 'u-lawrence': { weekHours: 22.5, tracks: true, overtime: false } },
+        timers: {}, weeks: [], off: [], invoices: [], bookings: [],
+      };
+      // Six weeks of demo time for the team, so the reports have something to show.
+      const lau = this.db.hourLines ?? [];
+      const ln = (item: string) => lau.find((l) => l.item === item)?.id;
+      const fam = (fid: string, lid?: string) => ({ familyId: fid, lineId: lid, billable: true });
+      const firm = (k: FirmWork) => ({ internal: k, billable: false });
+      const plan: Record<string, ((d: number) => [ReturnType<typeof fam> | ReturnType<typeof firm>, number, string][])> = {
+        'u-bob': (d) => [[fam('f-lau', ln(d % 2 ? 'Writing your Discovery Report' : 'Reading your Discovery')), 3 + (d % 3) * 0.5, ''], [fam('f-okafor'), 1.5 + (d % 2), ''], [firm('admin'), 1, 'Notes and follow-ups']],
+        'u-heath': (d) => [[firm('sales'), 3 + (d % 4) * 0.5, 'Introductions'], [fam('f-okafor'), 1.5, ''], [firm('partners'), d % 3 ? 1 : 2, '']],
+        'u-akash': (d) => [[firm('admin'), 2.5, 'Portal and operations'], [fam('f-lau'), d % 3 ? 0.5 : 1, ''], [firm('other'), 1.5 + (d % 2), 'Finance and compliance']],
+        'u-lawrence': (d) => [[fam('f-lau'), 1.5 + (d % 2), ''], [firm('giving'), 2, 'Charity due diligence']],
+      };
+      for (let back = 41; back >= 1; back--) {
+        const day = plusDays(today, -back);
+        if (isWeekend(day)) continue;
+        for (const [uid, f] of Object.entries(plan)) {
+          if (uid === 'u-heath' && back >= 22 && back <= 24) continue; // a short holiday
+          for (const [t, h, note] of f(back)) {
+            if ('familyId' in t && !this.db.families.some((x) => x.id === t.familyId)) continue;
+            entries.push({ id: id(), ...t, userId: uid, workedOn: day, hours: h, note, source: back % 3 ? 'timesheet' : 'timer', overtime: false });
+          }
+        }
+      }
+      const s = this.db.time;
+      s.weeks.push({ userId: 'u-bob', weekStart: plusDays(wk, -7), status: 'submitted', submittedAt: nowIso(), note: '' });
+      s.weeks.push({ userId: 'u-heath', weekStart: plusDays(wk, -14), status: 'approved', submittedAt: nowIso(), note: '' });
+      s.off.push({ id: id(), userId: 'u-heath', kind: 'holiday', starts: plusDays(today, -24), ends: plusDays(today, -22), halfDay: false, days: workingDays(plusDays(today, -24), plusDays(today, -22)), note: '', status: 'approved' });
+      s.off.push({ id: id(), userId: 'u-bob', kind: 'holiday', starts: plusDays(wk, 21), ends: plusDays(wk, 25), halfDay: false, days: 5, note: 'Family wedding', status: 'requested' });
+      s.off.push({ id: id(), userId: 'u-lawrence', kind: 'training', starts: plusDays(wk, 9), ends: plusDays(wk, 9), halfDay: false, days: 1, note: 'Philanthropy course', status: 'approved' });
+      s.bookings.push({ id: id(), userId: 'u-bob', familyId: 'f-lau', lineId: ln('Presenting your Discovery Report'), starts: plusDays(wk, 7), ends: plusDays(wk, 18), hoursDay: 3, note: 'Discovery report and presentation' });
+      s.bookings.push({ id: id(), userId: 'u-heath', internal: 'sales', starts: today, ends: plusDays(today, 60), hoursDay: 3, note: 'Introductions pipeline' });
+      s.bookings.push({ id: id(), userId: 'u-lawrence', familyId: 'f-lau', starts: plusDays(wk, 14), ends: plusDays(wk, 40), hoursDay: 2, note: 'Giving strategy draft' });
+      s.bookings.push({ id: id(), userId: 'u-akash', internal: 'admin', starts: today, ends: plusDays(today, 90), hoursDay: 2.5, note: 'Operations' });
+      this.persist();
+    }
+    return { ...this.db.time, entries };
+  }
+
+  private staff(): User {
+    const u = this.me();
+    if (u.role !== 'advisor') throw new AccessDenied('Time is logged by the Entruvant team.');
+    return u;
+  }
+  private lockDate(): string | undefined {
+    const s = this.tt().settings, today = dayOf(new Date());
+    const rolling = s.lockMode === 'weekly' ? plusDays(weekOf(plusDays(today, -s.lockGraceDays)), 0)
+      : s.lockMode === 'monthly' ? (() => { const d = new Date(`${plusDays(today, -s.lockGraceDays)}T12:00:00`); return dayOf(new Date(d.getFullYear(), d.getMonth(), 1)); })() : undefined;
+    return [rolling, s.lockedBefore].filter(Boolean).sort().pop();
+  }
+  private timeEditable(u: User, t: StoredTime) {
+    if (u.role !== 'advisor' || t.invoicedAt || t.invoiceId) return false;
+    if (this.isOps(u)) return true;
+    if (t.userId !== u.id) return false;
+    const lock = this.lockDate();
+    if (lock && t.workedOn < lock) return false;
+    return !this.tt().weeks.some((w) => w.userId === t.userId && w.weekStart === weekOf(t.workedOn) && w.status !== 'returned');
+  }
+  private timeCheck(u: User, who: string, fid: string | undefined, internal: FirmWork | undefined, day: string, hrs: number, note: string, s0?: string, e0?: string, skip?: string, ot = false) {
+    const { settings: s, people, weeks, entries } = this.tt();
+    if (who !== u.id && !this.isOps(u)) throw new AccessDenied('You log your own time.');
+    if (fid && !this.hoursCan(u, fid)) throw new AccessDenied('Not a family you look after.');
+    if (!fid && !internal) throw new Error('Choose a family, or the kind of work for the firm.');
+    if (!(hrs > 0 && hrs <= 24)) throw new Error('Hours must be more than 0 and at most 24.');
+    if (day > plusDays(dayOf(new Date()), 7)) throw new Error('Time cannot be logged more than a week ahead.');
+    const lock = this.lockDate();
+    if (!this.isOps(u) && lock && day < lock) throw new Error(`Time before ${lock} is locked. Ask the Ops lead.`);
+    if (!this.isOps(u) && weeks.some((w) => w.userId === who && w.weekStart === weekOf(day) && w.status !== 'returned')) throw new Error('That week\'s timesheet is submitted. Ask the Ops lead to return it.');
+    if (!s.allowWeekends && isWeekend(day)) throw new Error('Time is not logged at weekends under the current policy.');
+    if (s.requireNote && !note.trim()) throw new Error('Add a note saying what the time was for.');
+    if (ot && !this.isOps(u) && !people[who]?.overtime) throw new Error('Overtime is not switched on for you. Ask the Ops lead.');
+    if (!ot && entries.filter((t) => t.userId === who && t.workedOn === day && !t.overtime && t.id !== skip).reduce((n, t) => n + t.hours, 0) + hrs > s.maxHoursDay)
+      throw new Error(`That would be more than ${s.maxHoursDay} hours on one day. Mark the extra as overtime if it is.`);
+    if (s0 && e0 && entries.some((t) => t.userId === who && t.id !== skip && t.startedAt && t.endedAt && t.startedAt < e0 && s0 < t.endedAt)) throw new Error('That overlaps time you have already logged.');
+  }
+
+  async saveTime(tid: string | null, x: TimeDraft) {
+    const u = this.staff();
+    const { entries } = this.tt();
+    let fid = x.familyId || undefined, internal = fid ? undefined : x.internal, lineId = x.lineId || undefined, bill = x.billable, day = x.workedOn || dayOf(new Date()), hrs = x.hours ?? 0;
+    if (internal) { bill = false; lineId = undefined; }
+    if (x.startedAt && x.endedAt) { hrs = Math.round(((Date.parse(x.endedAt) - Date.parse(x.startedAt)) / 36e5) * 100) / 100; day = x.workedOn || dayOf(new Date(x.startedAt)); }
+    let who = x.userId || u.id;
+    const old = tid ? entries.find((t) => t.id === tid) : undefined;
+    if (tid) { if (!old || !this.timeEditable(u, old)) throw new Error('This entry cannot be changed: it is invoiced, locked, in a submitted week, or not yours.'); who = old.userId; }
+    this.timeCheck(u, who, fid, internal, day, hrs, x.note ?? '', x.startedAt, x.endedAt, tid ?? undefined, !!x.overtime);
+    if (lineId && !this.hrs().lines.some((l) => l.id === lineId && l.familyId === fid)) throw new Error('That line is not in this family\'s plan.');
+    const v = { familyId: fid, internal, lineId, taskId: x.taskId, workedOn: day, hours: hrs, billable: bill, note: (x.note ?? '').trim(), startedAt: x.startedAt, endedAt: x.endedAt, overtime: !!x.overtime, updatedAt: nowIso() };
+    if (old) { Object.assign(old, v); this.persist(); return old.id; }
+    const nid = id();
+    entries.push({ id: nid, userId: who, ...v, source: x.source ?? 'manual', connectionId: x.connectionId, bookingId: x.bookingId });
+    this.persist();
+    return nid;
+  }
+
+  async myTime(from: string, to: string, who?: string): Promise<MyTimeEntry[]> {
+    const u = this.staff();
+    const uid = who && this.isOps(u) ? who : u.id;
+    const { entries } = this.tt(), lines = this.hrs().lines;
+    return entries.filter((t) => t.userId === uid && t.workedOn >= from && t.workedOn <= to)
+      .sort((a, b) => a.workedOn.localeCompare(b.workedOn) || (a.startedAt ?? '~').localeCompare(b.startedAt ?? '~'))
+      .map((t) => ({ id: t.id, familyId: t.familyId, familyName: this.db.families.find((f) => f.id === t.familyId)?.name, internal: t.internal, lineId: t.lineId,
+        item: lines.find((l) => l.id === t.lineId)?.item, taskId: t.taskId, taskTitle: t.taskId ? this.db.tasks.find((k) => k.id === t.taskId)?.title : undefined,
+        workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note, startedAt: t.startedAt, endedAt: t.endedAt, source: t.source ?? 'manual',
+        invoiced: !!(t.invoicedAt || t.invoiceId), editable: this.timeEditable(u, t), overtime: !!t.overtime }));
+  }
+
+  async setDayHours(day: string, t: TimeTarget, hours: number) {
+    const u = this.staff();
+    const { entries } = this.tt();
+    const same = (e: StoredTime) => e.userId === u.id && e.workedOn === day && (e.familyId ?? null) === (t.familyId ?? null) && (e.internal ?? null) === (t.familyId ? null : t.internal ?? null) && (e.lineId ?? null) === (t.lineId ?? null);
+    const other = entries.filter((e) => same(e) && e.source !== 'timesheet').reduce((n, e) => n + e.hours, 0);
+    if (hours < other) throw new Error(`There are already ${other} hours from the timer or the day view. Change those there.`);
+    const own = entries.find((e) => same(e) && e.source === 'timesheet');
+    if (hours - other <= 0) { if (own) await this.deleteTime(own.id); return; }
+    await this.saveTime(own?.id ?? null, { ...t, workedOn: day, hours: Math.round((hours - other) * 100) / 100, billable: !!t.familyId, note: own?.note ?? '', source: 'timesheet' });
+  }
+
+  async myTimer(): Promise<RunningTimer | null> {
+    const u = this.me();
+    if (u.role !== 'advisor') return null;
+    const t = this.tt().timers[u.id];
+    if (!t) return null;
+    return { ...t, familyName: this.db.families.find((f) => f.id === t.familyId)?.name, item: this.hrs().lines.find((l) => l.id === t.lineId)?.item,
+      taskTitle: t.taskId ? this.db.tasks.find((k) => k.id === t.taskId)?.title : undefined };
+  }
+
+  async startTimer(x: TimeTarget & { taskId?: string; billable?: boolean; note?: string }) {
+    const u = this.staff();
+    let fid = x.familyId, internal = x.internal;
+    if (x.taskId && !fid && !internal) { fid = this.db.tasks.find((k) => k.id === x.taskId)?.familyId; if (!fid) internal = 'admin'; }
+    if (!fid && !internal) throw new Error('Choose a family, or the kind of work for the firm.');
+    if (fid && !this.hoursCan(u, fid)) throw new AccessDenied('Not a family you look after.');
+    if (this.tt().timers[u.id]) await this.stopTimer();
+    this.tt().timers[u.id] = { familyId: fid, internal: fid ? undefined : internal, lineId: x.lineId, taskId: x.taskId, billable: !!fid && (x.billable ?? true), note: (x.note ?? '').trim(), startedAt: nowIso() };
+    this.persist();
+  }
+
+  async stopTimer(note?: string) {
+    const u = this.staff();
+    const t = this.tt().timers[u.id];
+    if (!t) throw new Error('No timer is running.');
+    const s = Date.parse(t.startedAt);
+    const e = Math.max(s + 6e4, Math.min(Date.now(), s + 12 * 36e5));
+    delete this.tt().timers[u.id];
+    await this.saveTime(null, { familyId: t.familyId, internal: t.internal, lineId: t.lineId, taskId: t.taskId, billable: t.billable, note: note?.trim() || t.note,
+      startedAt: t.startedAt, endedAt: new Date(e).toISOString(), workedOn: dayOf(new Date(s)), source: 'timer' });
+    return Math.round(((e - s) / 36e5) * 100) / 100;
+  }
+
+  async discardTimer() { const u = this.staff(); delete this.tt().timers[u.id]; this.persist(); }
+
+  async workLog(day: string): Promise<WorkLog> {
+    const u = this.staff();
+    const { bookings, entries } = this.tt();
+    const conns = (this.db.connections ?? []).filter((c) => {
+      const f = this.db.families.find((x) => x.id === c.familyId);
+      return (c.runnerId ?? f?.advisorId) === u.id && dayOf(new Date(c.startsAt)) === day && ['scheduled', 'held'].includes(c.status);
+    });
+    return {
+      connections: conns.map((c) => ({ id: c.id, familyId: c.familyId, familyName: this.db.families.find((f) => f.id === c.familyId)?.name ?? '',
+        who: this.db.users.find((x) => x.id === c.memberId)?.name ?? '', startsAt: c.startsAt, minutes: c.minutes, status: c.status,
+        logged: entries.some((t) => t.connectionId === c.id && t.userId === u.id) })),
+      messages: 0, messageFamilies: [],
+      tasksDone: this.db.tasks.filter((k) => k.assigneeId === u.id && k.doneAt && dayOf(new Date(k.doneAt)) === day)
+        .map((k) => ({ id: k.id, title: k.title, familyName: this.db.families.find((f) => f.id === k.familyId)?.name })),
+      bookings: isWeekend(day) ? [] : bookings.filter((b) => b.userId === u.id && b.starts <= day && b.ends >= day).map((b) => ({
+        id: b.id, familyId: b.familyId, familyName: this.db.families.find((f) => f.id === b.familyId)?.name, internal: b.internal, lineId: b.lineId,
+        item: this.hrs().lines.find((l) => l.id === b.lineId)?.item, hours: b.hoursDay, note: b.note, logged: entries.some((t) => t.bookingId === b.id && t.workedOn === day) })),
+      documents: [],
+    };
+  }
+
+  async submitWeek(ws: string) {
+    const u = this.staff();
+    if (weekOf(ws) !== ws) throw new Error('A week starts on a Monday.');
+    if (ws > weekOf(dayOf(new Date()))) throw new Error('That week has not started.');
+    const { weeks } = this.tt();
+    const w = weeks.find((x) => x.userId === u.id && x.weekStart === ws);
+    if (w && w.status !== 'returned') throw new Error('That week is already submitted.');
+    if (w) Object.assign(w, { status: 'submitted', submittedAt: nowIso(), note: '' });
+    else weeks.push({ userId: u.id, weekStart: ws, status: 'submitted', submittedAt: nowIso(), note: '' });
+    this.persist();
+  }
+
+  async decideWeek(who: string, ws: string, approve: boolean, note = '') {
+    const u = this.me();
+    if (!this.isOps(u)) throw new AccessDenied('Only the Ops lead approves timesheets.');
+    if (!approve && !note.trim()) throw new Error('Say why it is returned.');
+    const w = this.tt().weeks.find((x) => x.userId === who && x.weekStart === ws && x.status === 'submitted');
+    if (!w) throw new Error('That week is not waiting for approval.');
+    w.status = approve ? 'approved' : 'returned'; w.note = note.trim();
+    this.persist();
+  }
+
+  async timesheetWeeks(from: string, to: string): Promise<TimesheetWeek[]> {
+    const u = this.staff();
+    const { weeks, entries } = this.tt();
+    return weeks.filter((w) => (w.userId === u.id || this.isOps(u)) && w.weekStart >= weekOf(from) && w.weekStart <= to)
+      .sort((a, b) => b.weekStart.localeCompare(a.weekStart))
+      .map((w) => ({ ...w, who: this.db.users.find((x) => x.id === w.userId)?.name ?? '',
+        hours: entries.filter((t) => t.userId === w.userId && t.workedOn >= w.weekStart && t.workedOn <= plusDays(w.weekStart, 6)).reduce((n, t) => n + t.hours, 0) }));
+  }
+
+  async requestTimeOff(r: { kind: TimeOffKind; starts: string; ends: string; halfDay: boolean; note: string }) {
+    const u = this.staff();
+    const b = r.ends || r.starts;
+    if (b < r.starts) throw new Error('The last day is before the first.');
+    let d = workingDays(r.starts, b);
+    if (r.halfDay) { if (r.starts !== b) throw new Error('A half day is a single day.'); d = 0.5; }
+    if (d === 0) throw new Error('Those days are a weekend.');
+    const { off } = this.tt();
+    if (off.some((o) => o.userId === u.id && ['requested', 'approved'].includes(o.status) && o.starts <= b && r.starts <= o.ends)) throw new Error('You already have time off on those days.');
+    const nid = id();
+    off.push({ id: nid, userId: u.id, kind: r.kind, starts: r.starts, ends: b, halfDay: r.halfDay, days: d, note: r.note.trim(), status: r.kind === 'sick' || this.isOps(u) ? 'approved' : 'requested' });
+    this.persist();
+    return nid;
+  }
+
+  async decideTimeOff(oid: string, approve: boolean) {
+    if (!this.isOps(this.me())) throw new AccessDenied('Only the Ops lead approves time off.');
+    const o = this.tt().off.find((x) => x.id === oid && x.status === 'requested');
+    if (!o) throw new Error('That request is not waiting.');
+    o.status = approve ? 'approved' : 'declined';
+    this.persist();
+  }
+
+  async cancelTimeOff(oid: string) {
+    const u = this.staff();
+    const o = this.tt().off.find((x) => x.id === oid && ['requested', 'approved'].includes(x.status) && ((x.userId === u.id && x.starts > dayOf(new Date())) || this.isOps(u)));
+    if (!o) throw new Error('Only your own time off that has not started can be cancelled.');
+    o.status = 'cancelled';
+    this.persist();
+  }
+
+  async timeOff(from: string, to: string): Promise<TimeOff[]> {
+    const u = this.staff(), ops = this.isOps(u);
+    return this.tt().off.filter((o) => (o.status === 'approved' || (o.status === 'requested' && (o.userId === u.id || ops))) && o.ends >= from && o.starts <= to)
+      .sort((a, b) => a.starts.localeCompare(b.starts))
+      .map((o) => ({ ...o, status: o.status as TimeOff['status'], who: this.db.users.find((x) => x.id === o.userId)?.name ?? '',
+        kind: o.userId === u.id || ops || o.kind !== 'sick' ? o.kind : 'other', note: o.userId === u.id || ops ? o.note : '' }));
+  }
+
+  async leaveBalance(who?: string): Promise<LeaveBalance | null> {
+    const u = this.me();
+    const uid = who ?? u.id;
+    if (u.role !== 'advisor' || (uid !== u.id && !this.isOps(u))) return null;
+    const { settings, people, off } = this.tt(), yr = String(new Date().getFullYear());
+    const mine = off.filter((o) => o.userId === uid && o.kind === 'holiday' && o.starts.startsWith(yr));
+    return { allowance: people[uid]?.leaveDays ?? settings.leaveDays, used: mine.filter((o) => o.status === 'approved').reduce((n, o) => n + o.days, 0),
+      requested: mine.filter((o) => o.status === 'requested').reduce((n, o) => n + o.days, 0) };
+  }
+
+  private trackers(u: User) {
+    const { settings, people } = this.tt();
+    return this.db.users.filter((p) => p.role === 'advisor' && p.status === 'active' && (people[p.id]?.tracks ?? true) && (p.id === u.id || this.isOps(u)))
+      .sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ p, wh: people[p.id]?.weekHours ?? settings.weekHours }));
+  }
+  private offDays(uid: string, a: string, b: string) {
+    return this.tt().off.filter((o) => o.userId === uid && o.status === 'approved' && o.ends >= a && o.starts <= b)
+      .reduce((n, o) => n + (o.halfDay ? 0.5 : workingDays(o.starts > a ? o.starts : a, o.ends < b ? o.ends : b)), 0);
+  }
+
+  async utilisation(from: string, to: string): Promise<UtilisationRow[]> {
+    const u = this.staff();
+    const { entries } = this.tt();
+    return this.trackers(u).map(({ p, wh }) => {
+      const od = this.offDays(p.id, from, to), es = entries.filter((t) => t.userId === p.id && t.workedOn >= from && t.workedOn <= to);
+      const sum = (f: (t: StoredTime) => boolean) => es.filter(f).reduce((n, t) => n + t.hours, 0);
+      return { userId: p.id, who: p.name, teamRole: p.teamRole, capacity: Math.round((wh / 5) * (workingDays(from, to) - od) * 10) / 10, timeOff: Math.round((wh / 5) * od * 10) / 10,
+        worked: sum(() => true), billable: sum((t) => t.billable), familyHours: sum((t) => !!t.familyId), firmHours: sum((t) => !t.familyId) };
+    });
+  }
+
+  async utilisationForecast(months: number): Promise<ForecastRow[]> {
+    const u = this.staff();
+    const { bookings } = this.tt();
+    const now = new Date(), out: ForecastRow[] = [];
+    for (let i = 0; i < Math.min(Math.max(months, 1), 12); i++) {
+      const m = dayOf(new Date(now.getFullYear(), now.getMonth() + i, 1)), e = dayOf(new Date(now.getFullYear(), now.getMonth() + i + 1, 0));
+      for (const { p, wh } of this.trackers(u)) {
+        const booked = bookings.filter((b) => b.userId === p.id && b.ends >= m && b.starts <= e).reduce((n, b) => n + b.hoursDay * workingDays(b.starts > m ? b.starts : m, b.ends < e ? b.ends : e), 0);
+        const conns = (this.db.connections ?? []).filter((c) => { const f = this.db.families.find((x) => x.id === c.familyId); return (c.runnerId ?? f?.advisorId) === p.id && c.status === 'scheduled' && c.startsAt.slice(0, 10) >= m && c.startsAt.slice(0, 10) <= e; })
+          .reduce((n, c) => n + c.minutes / 60, 0);
+        out.push({ month: m, userId: p.id, who: p.name, capacity: Math.round((wh / 5) * (workingDays(m, e) - this.offDays(p.id, m, e)) * 10) / 10, booked, connections: conns });
+      }
+    }
+    return out;
+  }
+
+  async timePolicy(): Promise<TimePolicy | null> {
+    const u = this.me();
+    if (u.role !== 'advisor') return null;
+    const { settings, people } = this.tt();
+    return { ...settings, lockDate: this.lockDate(), overtimeAllowed: this.isOps(u) || !!people[u.id]?.overtime,
+      people: this.isOps(u) ? this.db.users.filter((p) => p.role === 'advisor' && p.status === 'active').sort((a, b) => a.name.localeCompare(b.name))
+        .map((p) => ({ userId: p.id, name: p.name, weekHours: people[p.id]?.weekHours, leaveDays: people[p.id]?.leaveDays, tracks: people[p.id]?.tracks ?? true, overtime: !!people[p.id]?.overtime })) : undefined };
+  }
+
+  async saveTimePolicy(p: Omit<TimePolicy, 'people' | 'lockDate' | 'overtimeAllowed'>) {
+    if (!this.isOps(this.me())) throw new AccessDenied('Only the Ops lead sets the time policy.');
+    if (!(p.maxHoursDay >= 1 && p.maxHoursDay <= 24)) throw new Error('The daily maximum is between 1 and 24 hours.');
+    this.tt().settings = { ...p, lockedBefore: p.lockedBefore || undefined };
+    this.persist();
+  }
+
+  async saveTimePerson(who: string, p: Omit<TimePerson, 'userId' | 'name'>) {
+    if (!this.isOps(this.me())) throw new AccessDenied('Only the Ops lead sets this.');
+    this.tt().people[who] = { ...p };
+    this.persist();
+  }
+
+  private opsOnly() { if (!this.isOps(this.me())) throw new AccessDenied('Only the Ops lead invoices.'); }
+
+  async createInvoiceDraft(fid: string, from: string, to: string) {
+    this.opsOnly();
+    if (to < from) throw new Error('The end is before the start.');
+    const { entries, invoices } = this.tt();
+    const take = entries.filter((t) => t.familyId === fid && t.billable && !t.invoicedAt && !t.invoiceId && t.workedOn >= from && t.workedOn <= to);
+    if (!take.length) throw new Error('There is no billable time to invoice in that period.');
+    const nid = id();
+    invoices.push({ id: nid, familyId: fid, periodFrom: from, periodTo: to, status: 'draft', note: '', createdAt: nowIso() });
+    for (const t of take) t.invoiceId = nid;
+    this.persist();
+    return nid;
+  }
+
+  async invoiceEntry(iid: string, tid: string, include: boolean) {
+    this.opsOnly();
+    const { entries, invoices } = this.tt();
+    const i = invoices.find((x) => x.id === iid && x.status === 'draft');
+    if (!i) throw new Error('That is not a draft.');
+    const t = entries.find((x) => x.id === tid && x.familyId === i.familyId && x.billable && !x.invoicedAt && (x.invoiceId === iid || (include && !x.invoiceId)));
+    if (!t) throw new Error('That entry cannot be changed on this draft.');
+    t.invoiceId = include ? iid : undefined;
+    this.persist();
+  }
+
+  async issueInvoice(iid: string, ref: string, note: string) {
+    this.opsOnly();
+    if (!ref.trim()) throw new Error('Give the invoice number from the accounts system.');
+    const { entries, invoices } = this.tt();
+    const i = invoices.find((x) => x.id === iid && x.status === 'draft');
+    if (!i) throw new Error('That is not a draft.');
+    Object.assign(i, { status: 'issued', ref: ref.trim(), note: note.trim(), issuedAt: nowIso() });
+    for (const t of entries) if (t.invoiceId === iid) { t.invoicedAt = nowIso(); t.invoiceRef = ref.trim(); }
+    this.persist();
+  }
+
+  async deleteInvoiceDraft(iid: string) {
+    this.opsOnly();
+    const s = this.tt();
+    if (!s.invoices.some((x) => x.id === iid && x.status === 'draft')) throw new Error('That is not a draft.');
+    for (const t of s.entries) if (t.invoiceId === iid && !t.invoicedAt) t.invoiceId = undefined;
+    this.db.time!.invoices = s.invoices.filter((x) => x.id !== iid);
+    this.persist();
+  }
+
+  async invoices(fid?: string): Promise<InvoiceRow[]> {
+    if (!this.isOps(this.me())) return [];
+    const { entries, invoices } = this.tt();
+    return invoices.filter((i) => !fid || i.familyId === fid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => {
+      const es = entries.filter((t) => t.invoiceId === i.id);
+      return { ...i, familyName: this.db.families.find((f) => f.id === i.familyId)?.name ?? '', hours: es.reduce((n, t) => n + t.hours, 0), entries: es.length };
+    });
+  }
+
+  async invoiceLines(iid: string): Promise<InvoiceLine[]> {
+    if (!this.isOps(this.me())) return [];
+    const { entries, invoices } = this.tt(), lines = this.hrs().lines;
+    const i = invoices.find((x) => x.id === iid);
+    if (!i) return [];
+    return entries.filter((t) => t.familyId === i.familyId && (t.invoiceId === iid || (i.status === 'draft' && !t.invoiceId && t.billable && !t.invoicedAt && t.workedOn >= i.periodFrom && t.workedOn <= i.periodTo)))
+      .sort((a, b) => a.workedOn.localeCompare(b.workedOn))
+      .map((t) => { const l = lines.find((x) => x.id === t.lineId); return { id: t.id, included: t.invoiceId === iid, workedOn: t.workedOn, who: this.db.users.find((x) => x.id === t.userId)?.name ?? '', stage: l?.stage, item: l?.item, hours: t.hours, note: t.note }; });
+  }
+
+  async saveBooking(bid: string | null, b: BookingDraft) {
+    const u = this.staff();
+    const who = b.userId || u.id;
+    if (who !== u.id && !this.isOps(u)) throw new AccessDenied('You book your own time; the Ops lead books for others.');
+    if (b.familyId && !(this.hoursCan(u, b.familyId) || this.isOps(u))) throw new AccessDenied('Not a family you look after.');
+    if (!(b.hoursDay > 0 && b.hoursDay <= 12)) throw new Error('Hours a day are more than 0 and at most 12.');
+    const ends = b.ends || b.starts;
+    if (ends < b.starts) throw new Error('The end is before the start.');
+    const v = { userId: who, familyId: b.familyId || undefined, internal: b.familyId ? undefined : b.internal ?? 'other', lineId: b.lineId || undefined, starts: b.starts, ends, hoursDay: b.hoursDay, note: b.note.trim() };
+    const { bookings } = this.tt();
+    if (bid) {
+      const x = bookings.find((y) => y.id === bid && (y.userId === u.id || this.isOps(u)));
+      if (!x) throw new Error('No such booking, or not yours.');
+      Object.assign(x, v); this.persist(); return bid;
+    }
+    const nid = id();
+    bookings.push({ id: nid, ...v });
+    this.persist();
+    return nid;
+  }
+
+  async deleteBooking(bid: string) {
+    const u = this.staff();
+    const s = this.tt();
+    if (!s.bookings.some((y) => y.id === bid && (y.userId === u.id || this.isOps(u)))) throw new Error('No such booking, or not yours.');
+    this.db.time!.bookings = s.bookings.filter((y) => y.id !== bid);
+    this.persist();
+  }
+
+  async bookings(from: string, to: string): Promise<Booking[]> {
+    const u = this.staff();
+    return this.tt().bookings.filter((b) => b.ends >= from && b.starts <= to).sort((a, b) => a.starts.localeCompare(b.starts)).map((b) => ({
+      ...b, id: b.id, userId: b.userId, who: this.db.users.find((x) => x.id === b.userId)?.name ?? '', familyName: this.db.families.find((f) => f.id === b.familyId)?.name,
+      item: this.hrs().lines.find((l) => l.id === b.lineId)?.item, mine: b.userId === u.id || this.isOps(u) }));
+  }
+
+  async hoursBudgets(): Promise<HoursBudget[]> {
+    if (!this.isOps(this.me())) return [];
+    const { entries } = this.tt(), lines = this.hrs().lines, yr = String(new Date().getFullYear());
+    return [...this.db.families].sort((a, b) => a.name.localeCompare(b.name)).map((f) => {
+      const ls = lines.filter((l) => l.familyId === f.id), es = entries.filter((t) => t.familyId === f.id);
+      const perYear = (t: StoredTime) => !!ls.find((l) => l.id === t.lineId)?.perYear;
+      return { familyId: f.id, familyName: f.name, stage: f.stage,
+        allocated: ls.filter((l) => !l.perYear).reduce((n, l) => n + l.allocated, 0), allocatedMax: ls.filter((l) => !l.perYear).reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0),
+        yearly: ls.filter((l) => l.perYear).reduce((n, l) => n + (l.allocatedMax ?? l.allocated), 0),
+        used: es.filter((t) => !perYear(t)).reduce((n, t) => n + t.hours, 0), usedThisYear: es.filter((t) => perYear(t) && t.workedOn.startsWith(yr)).reduce((n, t) => n + t.hours, 0),
+        unbilled: es.filter((t) => t.billable && !t.invoicedAt && !t.invoiceId).reduce((n, t) => n + t.hours, 0), inDraft: es.filter((t) => t.invoiceId && !t.invoicedAt).reduce((n, t) => n + t.hours, 0) };
+    });
+  }
+
+  async timeByPerson(from: string, to: string): Promise<TimeByPerson[]> {
+    const u = this.staff();
+    const m = new Map<string, TimeByPerson>();
+    for (const t of this.tt().entries) {
+      if (t.workedOn < from || t.workedOn > to || (t.userId !== u.id && !this.isOps(u))) continue;
+      const k = `${t.userId}|${t.familyId ?? ''}|${t.internal ?? ''}`;
+      const r = m.get(k) ?? { userId: t.userId, who: this.db.users.find((x) => x.id === t.userId)?.name ?? '', familyId: t.familyId, familyName: this.db.families.find((f) => f.id === t.familyId)?.name, internal: t.internal, worked: 0, billable: 0, overtime: 0 };
+      r.worked += t.hours; if (t.billable) r.billable += t.hours; if (t.overtime) r.overtime += t.hours;
+      m.set(k, r);
+    }
+    return [...m.values()].sort((a, b) => a.who.localeCompare(b.who) || (a.familyName ?? '~').localeCompare(b.familyName ?? '~'));
   }
 
   // ---------- Calendar (mirrors 0024: families never see planning notes, other families only as a count)

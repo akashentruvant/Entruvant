@@ -1771,3 +1771,72 @@ img.face{background:var(--sand)}
   .pp-form{grid-template-columns:1fr}
   .pp-photo{flex-direction:column;align-items:flex-start}
 }
+
+/* Charts: progress ring and line chart (src/ui/charts.tsx) */
+.ring{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+.ring-svg{position:relative}
+.ring-svg svg{display:block}
+.ring-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Lora',Georgia,serif;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1}
+.ring-n small{font-size:.55em;margin-left:1px;color:var(--mute)}
+.ring-s .ring-n{font-size:16px}.ring-m .ring-n{font-size:24px}.ring-l .ring-n{font-size:34px}
+.ring figcaption{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13.5px;line-height:1.3}
+.ring figcaption b{color:var(--navy);font-weight:600}.ring figcaption span{color:var(--mute);font-size:12.5px}
+.rings{display:flex;flex-wrap:wrap;gap:24px 32px;align-items:flex-start}
+.lc{margin:0;display:flex;flex-direction:column;gap:10px}
+.lc-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.lc-title{color:var(--navy);font-weight:600;margin-right:10px}
+.lc-total{font-family:'Lora',Georgia,serif;color:var(--navy);font-size:22px;font-variant-numeric:tabular-nums}
+.lc-legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.lc-legend span,.lc-tip span{display:inline-flex;align-items:center;gap:6px}
+.lc-legend i,.lc-tip i{width:10px;height:2px;border-radius:1px;display:inline-block}
+.lc-dash{background:repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 5px)!important}
+.lc-plot{position:relative;touch-action:pan-y;cursor:crosshair}
+.lc-plot svg{display:block;overflow:visible}
+.lc-ax{font-size:11.5px;fill:var(--mute);font-variant-numeric:tabular-nums}
+.lc-dot{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff;pointer-events:none}
+.lc-tip{position:absolute;top:4px;transform:translateX(12px);background:#fff;border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:3px;min-width:150px;pointer-events:none;box-shadow:0 4px 14px rgba(7,27,51,.08);z-index:2}
+.lc-tip.left{transform:translateX(calc(-100% - 12px))}
+.lc-tip b{color:var(--navy)}.lc-tip em{font-style:normal;margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.lc-table{font-size:14px}
+
+/* Star rating and star loader (src/ui/stars.tsx). Adapted from Uiverse.io, SelfMadeSystem, MIT. */
+.st-field{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.st-legend{padding:0;font-weight:600;font-size:15px;color:var(--navy);margin-bottom:4px}
+.st-rating{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:.3rem;--st-stroke:#666;--st-fill:var(--gold2)}
+.st-rating input{appearance:none;-webkit-appearance:none;position:absolute;width:1px;height:1px;opacity:0;margin:0}
+.st-rating label{cursor:pointer;display:inline-flex;border-radius:4px;font-weight:400}
+.st-rating input:focus-visible+label{outline:2px solid var(--gold2);outline-offset:3px}
+.st-rating svg{width:var(--st-size,2rem);height:var(--st-size,2rem);overflow:visible;fill:transparent;stroke:var(--st-stroke);stroke-linejoin:bevel;stroke-dasharray:12;animation:st-idle 4s linear infinite;transition:stroke .2s,fill .5s}
+.st-rating label:hover svg{stroke:var(--st-fill)}
+.st-rating input:checked~label svg{transition:0s;animation:st-idle 4s linear infinite,st-yippee .75s backwards;fill:var(--st-fill);stroke:var(--st-fill);stroke-opacity:0;stroke-dasharray:0;stroke-linejoin:miter;stroke-width:8px}
+.st-word{font-size:13.5px;color:var(--goldtx);font-weight:600;min-height:1.2em}
+@keyframes st-idle{from{stroke-dashoffset:24}}
+@keyframes st-yippee{
+  0%{transform:scale(1);fill:var(--st-fill);fill-opacity:0;stroke-opacity:1;stroke:var(--st-stroke);stroke-dasharray:10;stroke-width:1px;stroke-linejoin:bevel}
+  30%{transform:scale(0);fill:var(--st-fill);fill-opacity:0;stroke-opacity:1;stroke:var(--st-stroke);stroke-dasharray:10;stroke-width:1px;stroke-linejoin:bevel}
+  30.1%{stroke:var(--st-fill);stroke-dasharray:0;stroke-linejoin:miter;stroke-width:8px}
+  60%{transform:scale(1.2);fill:var(--st-fill)}
+}
+.st-rating svg,.st-load svg{transform-origin:center;transform-box:fill-box}
+.st-show{display:inline-flex;gap:2px;vertical-align:-2px}
+.st-cell{position:relative;display:inline-flex;width:var(--st-size);height:var(--st-size)}
+.st-cell svg{width:var(--st-size);height:var(--st-size);fill:transparent;stroke:#9a9a9a;stroke-width:1.5}
+.st-fillpart{position:absolute;inset:0 auto 0 0;overflow:hidden}
+.st-fillpart svg{fill:var(--gold2);stroke:var(--gold2)}
+.st-load{display:inline-flex;gap:3px;align-items:center;--st-stroke:#666;--st-fill:var(--gold2)}
+.st-load svg{width:var(--st-size);height:var(--st-size);overflow:visible;fill:transparent;stroke:var(--st-stroke);stroke-linejoin:bevel;stroke-dasharray:12;animation:st-idle 4s linear infinite,st-loadstep 1.6s calc(var(--st-i) * .16s) infinite both}
+.btn .st-load{--st-stroke:currentColor}
+@keyframes st-loadstep{
+  0%{transform:scale(1);fill-opacity:0;stroke-opacity:1;stroke:var(--st-stroke);stroke-dasharray:10;stroke-width:1px}
+  18%{transform:scale(0);fill:var(--st-fill);fill-opacity:0;stroke:var(--st-stroke);stroke-dasharray:10;stroke-width:1px}
+  18.1%{stroke:var(--st-fill);stroke-dasharray:0;stroke-width:6px;stroke-opacity:0}
+  36%{transform:scale(1.2);fill:var(--st-fill);fill-opacity:1}
+  46%,72%{transform:scale(1);fill:var(--st-fill);fill-opacity:1;stroke-opacity:0}
+  100%{transform:scale(1);fill-opacity:0;stroke-opacity:1;stroke:var(--st-stroke);stroke-dasharray:12;stroke-width:1px}
+}
+.st-busybtn{gap:10px}
+.st-busybtn.is-busy{opacity:1!important;cursor:progress}
+@media (prefers-reduced-motion:reduce){
+  .st-rating svg,.st-load svg{animation:none!important}
+  .st-load span:nth-child(odd) svg{fill:var(--st-fill);stroke:var(--st-fill)}
+}

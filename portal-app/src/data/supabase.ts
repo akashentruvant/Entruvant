@@ -5,6 +5,7 @@ import { cleanQuiz, cleanResources } from '../academy';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
+import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
@@ -310,7 +311,8 @@ export class SupabaseBackend implements PortalApi {
     const ac = await this.sb.rpc('export_my_connections');
     const fm = await this.sb.rpc('export_my_forms');
     const pc = await this.sb.rpc('export_my_profile');
-    return { ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const tm = await this.sb.rpc('export_my_time');
+    return { ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1079,10 +1081,150 @@ export class SupabaseBackend implements PortalApi {
   async deleteTime(id: string) { check(await this.sb.rpc('delete_time', { tid: id })); }
 
   async timeEntries(familyId: string): Promise<TimeEntry[]> {
-    return (check(await this.sb.rpc('team_time_entries', { fid: familyId })) as Row[]).map((r) => ({
+    // 0051 adds source, task and draft; before it is on a database, the 0025 list still works.
+    let res = await this.sb.rpc('team_time_entries2', { fid: familyId });
+    if (res.error && /function .* does not exist|Could not find the function/i.test(res.error.message)) res = await this.sb.rpc('team_time_entries', { fid: familyId });
+    return (check(res) as Row[]).map((r) => ({
       id: r.id, lineId: r.line_id ?? undefined, item: r.item ?? undefined, userId: r.user_id, who: r.who, workedOn: r.worked_on, hours: Number(r.hours),
       billable: r.billable, note: r.note, invoicedAt: r.invoiced_at ?? undefined, invoiceRef: r.invoice_ref ?? undefined,
+      source: r.source ?? undefined, taskTitle: r.task_title ?? undefined, inDraft: r.in_draft ?? undefined, editable: r.editable ?? undefined,
     }));
+  }
+
+  // ---------- Time tracking (0051)
+  async saveTime(id: string | null, t: TimeDraft) {
+    return String(check(await this.sb.rpc('save_time', { tid: id, x: {
+      family_id: t.familyId ?? '', internal: t.familyId ? '' : t.internal ?? '', line_id: t.lineId ?? '', task_id: t.taskId ?? '', worked_on: t.workedOn,
+      hours: t.hours == null ? '' : String(t.hours), billable: t.billable, note: t.note, started_at: t.startedAt ?? '', ended_at: t.endedAt ?? '',
+      source: t.source ?? '', connection_id: t.connectionId ?? '', booking_id: t.bookingId ?? '', overtime: !!t.overtime, user_id: t.userId ?? '' } })));
+  }
+
+  async myTime(from: string, to: string, who?: string): Promise<MyTimeEntry[]> {
+    return (check(await this.sb.rpc('my_time', { from_: from, to_: to, who: who ?? null })) as Row[]).map((r) => ({
+      id: r.id, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, internal: r.internal ?? undefined, lineId: r.line_id ?? undefined,
+      item: r.item ?? undefined, taskId: r.task_id ?? undefined, taskTitle: r.task_title ?? undefined, workedOn: r.worked_on, hours: Number(r.hours),
+      billable: r.billable, note: r.note, startedAt: r.started_at ?? undefined, endedAt: r.ended_at ?? undefined, source: r.source,
+      invoiced: !!r.invoiced, editable: !!r.editable, overtime: !!r.overtime,
+    }));
+  }
+
+  async setDayHours(day: string, t: TimeTarget, hours: number) {
+    check(await this.sb.rpc('set_day_hours', { day, fid: t.familyId ?? null, internal_: t.familyId ? null : t.internal ?? null, lid: t.lineId ?? null, hrs: hours }));
+  }
+
+  async myTimer(): Promise<RunningTimer | null> {
+    const r = (await this.sb.rpc('my_timer')) as Res<Row | null>;
+    if (r.error) fail(r.error);
+    const x = r.data;
+    if (!x) return null;
+    return { familyId: x.familyId ?? undefined, familyName: x.familyName ?? undefined, internal: x.internal ?? undefined, lineId: x.lineId ?? undefined,
+      item: x.item ?? undefined, taskId: x.taskId ?? undefined, taskTitle: x.taskTitle ?? undefined, billable: !!x.billable, note: x.note ?? '', startedAt: x.startedAt };
+  }
+
+  async startTimer(t: TimeTarget & { taskId?: string; billable?: boolean; note?: string }) {
+    check(await this.sb.rpc('start_timer', { x: { family_id: t.familyId ?? '', internal: t.internal ?? '', line_id: t.lineId ?? '', task_id: t.taskId ?? '',
+      billable: t.billable ?? true, note: t.note ?? '' } }));
+  }
+
+  async stopTimer(note?: string) { return Number(check(await this.sb.rpc('stop_timer', { note_: note ?? null }))); }
+  async discardTimer() { check(await this.sb.rpc('discard_timer')); }
+
+  async workLog(day: string): Promise<WorkLog> {
+    const x = check(await this.sb.rpc('my_work_log', { day })) as Row;
+    return {
+      connections: (x.connections ?? []).map((c: Row) => ({ ...c, minutes: Number(c.minutes) })), messages: Number(x.messages ?? 0),
+      messageFamilies: x.messageFamilies ?? [], tasksDone: (x.tasksDone ?? []).map((k: Row) => ({ id: k.id, title: k.title, familyName: k.familyName ?? undefined })),
+      bookings: (x.bookings ?? []).map((b: Row) => ({ id: b.id, familyId: b.familyId ?? undefined, familyName: b.familyName ?? undefined, internal: b.internal ?? undefined,
+        lineId: b.lineId ?? undefined, item: b.item ?? undefined, hours: Number(b.hours), note: b.note ?? '', logged: !!b.logged })),
+      documents: x.documents ?? [],
+    };
+  }
+
+  async submitWeek(weekStart: string) { check(await this.sb.rpc('submit_week', { ws: weekStart })); }
+  async decideWeek(userId: string, weekStart: string, approve: boolean, note = '') { check(await this.sb.rpc('decide_week', { who: userId, ws: weekStart, approve, note_: note })); }
+  async timesheetWeeks(from: string, to: string): Promise<TimesheetWeek[]> {
+    return (check(await this.sb.rpc('timesheet_weeks_list', { from_: from, to_: to })) as Row[]).map((r) => ({
+      userId: r.user_id, who: r.who, weekStart: r.week_start, status: r.status, submittedAt: r.submitted_at, note: r.note, hours: Number(r.hours) }));
+  }
+
+  async requestTimeOff(r: { kind: TimeOffKind; starts: string; ends: string; halfDay: boolean; note: string }) {
+    return String(check(await this.sb.rpc('request_time_off', { x: { kind: r.kind, starts: r.starts, ends: r.ends, half_day: r.halfDay, note: r.note } })));
+  }
+  async decideTimeOff(id: string, approve: boolean) { check(await this.sb.rpc('decide_time_off', { oid: id, approve })); }
+  async cancelTimeOff(id: string) { check(await this.sb.rpc('cancel_time_off', { oid: id })); }
+  async timeOff(from: string, to: string): Promise<TimeOff[]> {
+    return (check(await this.sb.rpc('time_off_list', { from_: from, to_: to })) as Row[]).map((r) => ({
+      id: r.id, userId: r.user_id, who: r.who, kind: r.kind, starts: r.starts, ends: r.ends, halfDay: r.half_day, days: Number(r.days), note: r.note, status: r.status }));
+  }
+  async leaveBalance(userId?: string): Promise<LeaveBalance | null> {
+    const x = (await this.sb.rpc('leave_balance', { who: userId ?? null })) as Res<Row | null>;
+    if (x.error) fail(x.error);
+    return x.data ? { allowance: Number(x.data.allowance), used: Number(x.data.used), requested: Number(x.data.requested) } : null;
+  }
+
+  async utilisation(from: string, to: string): Promise<UtilisationRow[]> {
+    return (check(await this.sb.rpc('utilisation', { from_: from, to_: to })) as Row[]).map((r) => ({
+      userId: r.user_id, who: r.who, teamRole: r.team_role ?? undefined, capacity: Number(r.capacity), timeOff: Number(r.time_off), worked: Number(r.worked),
+      billable: Number(r.billable), familyHours: Number(r.family_hours), firmHours: Number(r.firm_hours) }));
+  }
+  async utilisationForecast(months: number): Promise<ForecastRow[]> {
+    return (check(await this.sb.rpc('utilisation_forecast', { months })) as Row[]).map((r) => ({
+      month: r.month, userId: r.user_id, who: r.who, capacity: Number(r.capacity), booked: Number(r.booked), connections: Number(r.connections) }));
+  }
+
+  async timePolicy(): Promise<TimePolicy | null> {
+    const x = (await this.sb.rpc('time_policy')) as Res<Row | null>;
+    if (x.error) fail(x.error);
+    const p = x.data;
+    if (!p) return null;
+    return { lockMode: p.lockMode, lockGraceDays: Number(p.lockGraceDays), lockedBefore: p.lockedBefore ?? undefined, lockDate: p.lockDate ?? undefined,
+      maxHoursDay: Number(p.maxHoursDay), allowWeekends: !!p.allowWeekends, requireNote: !!p.requireNote, weekHours: Number(p.weekHours), leaveDays: Number(p.leaveDays),
+      utilisationTarget: Number(p.utilisationTarget), overtimeAllowed: !!p.overtimeAllowed,
+      people: p.people ? (p.people as Row[]).map((q) => ({ userId: q.userId, name: q.name, weekHours: q.weekHours == null ? undefined : Number(q.weekHours),
+        leaveDays: q.leaveDays == null ? undefined : Number(q.leaveDays), tracks: !!q.tracks, overtime: !!q.overtime })) : undefined };
+  }
+  async saveTimePolicy(p: Omit<TimePolicy, 'people' | 'lockDate' | 'overtimeAllowed'>) {
+    check(await this.sb.rpc('save_time_policy', { x: { ...p, lockedBefore: p.lockedBefore ?? '' } }));
+  }
+  async saveTimePerson(userId: string, p: Omit<TimePerson, 'userId' | 'name'>) {
+    check(await this.sb.rpc('save_time_person', { who: userId, x: { weekHours: p.weekHours == null ? '' : String(p.weekHours),
+      leaveDays: p.leaveDays == null ? '' : String(p.leaveDays), tracks: p.tracks, overtime: p.overtime } }));
+  }
+
+  async createInvoiceDraft(familyId: string, from: string, to: string) { return String(check(await this.sb.rpc('create_invoice_draft', { fid: familyId, from_: from, to_: to }))); }
+  async invoiceEntry(invoiceId: string, entryId: string, include: boolean) { check(await this.sb.rpc('invoice_entry', { iid: invoiceId, tid: entryId, include })); }
+  async issueInvoice(invoiceId: string, ref: string, note: string) { check(await this.sb.rpc('issue_invoice', { iid: invoiceId, ref_: ref, note_: note })); }
+  async deleteInvoiceDraft(invoiceId: string) { check(await this.sb.rpc('delete_invoice_draft', { iid: invoiceId })); }
+  async invoices(familyId?: string): Promise<InvoiceRow[]> {
+    return (check(await this.sb.rpc('invoices_list', { fid: familyId ?? null })) as Row[]).map((r) => ({
+      id: r.id, familyId: r.family_id, familyName: r.family_name, periodFrom: r.period_from, periodTo: r.period_to, status: r.status, ref: r.ref ?? undefined,
+      note: r.note, createdAt: r.created_at, issuedAt: r.issued_at ?? undefined, hours: Number(r.hours), entries: Number(r.entries) }));
+  }
+  async invoiceLines(invoiceId: string): Promise<InvoiceLine[]> {
+    return (check(await this.sb.rpc('invoice_lines', { iid: invoiceId })) as Row[]).map((r) => ({
+      id: r.id, included: r.included, workedOn: r.worked_on, who: r.who, stage: r.stage ?? undefined, item: r.item ?? undefined, hours: Number(r.hours), note: r.note }));
+  }
+
+  async saveBooking(id: string | null, b: BookingDraft) {
+    return String(check(await this.sb.rpc('save_booking', { bid: id, x: { user_id: b.userId ?? '', family_id: b.familyId ?? '', internal: b.internal ?? '',
+      line_id: b.lineId ?? '', starts: b.starts, ends: b.ends, hours_day: String(b.hoursDay), note: b.note } })));
+  }
+  async deleteBooking(id: string) { check(await this.sb.rpc('delete_booking', { bid: id })); }
+  async bookings(from: string, to: string): Promise<Booking[]> {
+    return (check(await this.sb.rpc('bookings_list', { from_: from, to_: to })) as Row[]).map((r) => ({
+      id: r.id, userId: r.user_id, who: r.who, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, internal: r.internal ?? undefined,
+      lineId: r.line_id ?? undefined, item: r.item ?? undefined, starts: r.starts, ends: r.ends, hoursDay: Number(r.hours_day), note: r.note, mine: !!r.mine }));
+  }
+
+  async hoursBudgets(): Promise<HoursBudget[]> {
+    return (check(await this.sb.rpc('hours_budgets')) as Row[]).map((r) => ({
+      familyId: r.family_id, familyName: r.family_name, stage: r.stage, allocated: Number(r.allocated), allocatedMax: Number(r.allocated_max), yearly: Number(r.yearly),
+      used: Number(r.used), usedThisYear: Number(r.used_this_year), unbilled: Number(r.unbilled), inDraft: Number(r.in_draft) }));
+  }
+  async timeByPerson(from: string, to: string): Promise<TimeByPerson[]> {
+    return (check(await this.sb.rpc('time_by_person', { from_: from, to_: to })) as Row[]).map((r) => ({
+      userId: r.user_id, who: r.who, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, internal: r.internal ?? undefined,
+      worked: Number(r.worked), billable: Number(r.billable), overtime: Number(r.overtime) }));
   }
 
   async hoursSummary(): Promise<HoursSummaryRow[]> {
