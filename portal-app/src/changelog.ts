@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Quotes, finance and proposals',
     titles: { family: 'Proposals in the portal' },
     changes: [
