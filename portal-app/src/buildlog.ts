@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 129,
+  commits: 130,
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
   liveChecks: 22,
   appChecks: 96,
   linesOfCode: 17000,
-  screens: 56,
+  screens: 57,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B20', area: 'Families', status: 'built',
+    title: 'My journey, and one home page for the team',
+    detail: [
+      'Families get a page of their own for the whole road: the seven stages with the website’s photograph and words, what each involves for them, what they have already done (tasks finished, Snapshot and Discovery questions answered, lessons completed) and what to expect next. Later stages are greyed and say they open when reached. Nothing new is stored.',
+      'For the team, Today and This week are one page and it is where everyone lands: headline numbers, then today’s desk for your role with the other roles a tab away, then the week’s charts.',
+    ],
+    proof: 'Type check and app checks pass; checked on desktop and phone with demo data for a family member and Ops',
+    commits: ['213de29'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B2', area: 'Families', status: 'live',
     title: 'Discovery as an explorer',
