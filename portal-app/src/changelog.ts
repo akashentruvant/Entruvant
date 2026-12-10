@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Replying in the Inbox keeps the conversation open',
     changes: [
       { audience: 'team', text: 'Inbox: after you reply, the conversation stays open on Waiting for you instead of disappearing. It drops off the list when you choose another conversation.' },
