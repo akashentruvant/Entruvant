@@ -6,7 +6,8 @@ export type Block =
   | { t: 'h2' | 'h3'; text: string; id: string }
   | { t: 'p'; text: string }
   | { t: 'note'; text: string }
-  | { t: 'ul' | 'ol'; items: string[] };
+  | { t: 'ul' | 'ol'; items: string[] }
+  | { t: 'shot'; id: string };
 
 export const slugify = (s: string) => s.toLowerCase().replace(/\*\*/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -20,6 +21,7 @@ export function parse(body: string): Block[] {
     const line = raw.trim();
     if (!line) { flush(); continue; }
     let m: RegExpMatchArray | null;
+    if ((m = line.match(/^!\[([a-z0-9-]+)\]$/))) { flush(); out.push({ t: 'shot', id: m[1] }); continue; }
     if ((m = line.match(/^(#{2,3}) (.+)$/))) { flush(); const t = m[1].length === 2 ? 'h2' : 'h3'; out.push({ t, text: m[2], id: id(m[2]) }); continue; }
     if ((m = line.match(/^> ?(.*)$/))) {
       flush();
@@ -60,7 +62,9 @@ export function Inline({ text }: { text: string }) {
   return <>{parts.map((p, i) => <Fragment key={i}>{p}</Fragment>)}</>;
 }
 
-export function Body({ blocks }: { blocks: Block[] }) {
+export interface Figure { src: string; alt: string; caption?: string }
+
+export function Body({ blocks, figure }: { blocks: Block[]; figure?: (id: string) => Figure | undefined }) {
   return (
     <>
       {blocks.map((b, i) => {
@@ -71,6 +75,16 @@ export function Body({ blocks }: { blocks: Block[] }) {
           case 'note': return <aside key={i} className="dc-note"><Inline text={b.text} /></aside>;
           case 'ul': return <ul key={i}>{b.items.map((x, j) => <li key={j}><Inline text={x} /></li>)}</ul>;
           case 'ol': return <ol key={i}>{b.items.map((x, j) => <li key={j}><Inline text={x} /></li>)}</ol>;
+          case 'shot': {
+            const f = figure?.(b.id);
+            if (!f) return null;
+            return (
+              <figure key={i} className="dc-shot">
+                <div className="dc-mat"><img src={f.src} alt={f.alt} loading="lazy" width={1600} height={1025} /></div>
+                {f.caption && <figcaption>{f.caption}</figcaption>}
+              </figure>
+            );
+          }
         }
       })}
     </>

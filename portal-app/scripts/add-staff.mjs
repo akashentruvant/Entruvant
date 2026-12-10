@@ -19,6 +19,8 @@ if (error) throw error;
 const uid = data.user.id;
 const p = await db.from('profiles').insert({ id: uid, email: e, name, role: 'advisor', status: 'invited' });
 if (p.error) { await db.auth.admin.deleteUser(uid); throw p.error; }
+// Everyone on the team gets the daily What's new email (migration 0040).
+await db.from('changelog_recipients').upsert({ email: e }, { onConflict: 'email', ignoreDuplicates: true });
 
 const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const raw = [...crypto.getRandomValues(new Uint8Array(8))].map((x) => chars[x % chars.length]).join('');

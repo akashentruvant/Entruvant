@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPACES, type Space } from './content';
+import { SPACES, shotFile, type Space } from './content';
 import { links, parse, plain } from './md';
 import { menuFor } from '../ui/Layout';
 import { changesFor, menuPath, searchDocs, spacesFor, SPACES_FOR } from '../pages/Docs';
@@ -7,7 +7,7 @@ import { CHANGELOG } from '../changelog';
 import app from '../App.tsx?raw';
 import type { Role } from '../data/types';
 
-const FILES = new Set(Object.keys(import.meta.glob('/src/**/*.{ts,tsx}')).map((f) => f.slice(1)));
+const FILES = new Set(Object.keys(import.meta.glob(['/src/**/*.{ts,tsx}', '/public/img/docs/*.webp'])).map((f) => f.slice(1)));
 const ROLE: Record<Space, Role> = { family: 'family', partner: 'partner', charity: 'charity', team: 'advisor' };
 /** Pages reachable without being in the menu. */
 const EXTRA: Partial<Record<Space, string[]>> = { family: ['/family/areas', '/family/questions'] };
@@ -29,7 +29,7 @@ describe('guides', () => {
 
     it(`${s.id}: safe to read in public (the text ships in the app)`, () => {
       for (const p of s.sections.flatMap((x) => x.pages)) {
-        const t = `${p.title} ${p.summary} ${p.body}`;
+        const t = `${p.title} ${p.summary} ${p.body} ${(p.shots ?? []).map((x) => `${x.alt} ${x.caption ?? ''}`).join(' ')}`;
         expect(t, p.slug).not.toMatch(/\b(Akash|Heath|Bob|Lawrence|Catherine|Lau|TechVision|HubSpot|Supabase|Cloudflare|Resend|Anthropic|Claude)\b/);
         expect(t, p.slug).not.toMatch(/\b20\d\d\b|\b(January|February|March|April|June|July|August|September|October|November|December)\b/);
         expect(t, p.slug).not.toMatch(/@|https?:|migration|£|\$|€|\b0\d{3}\b/i);
@@ -88,4 +88,17 @@ describe('guides', () => {
       else expect(app.includes(`path="${x.split('/').pop()}"`) || app.includes(`path="${x}"`), x).toBe(true);
     }
   });
+
+  it('every screenshot is placed, described and taken', () => {
+    for (const s of SPACES) for (const p of s.sections.flatMap((x) => x.pages)) {
+      const placed = parse(p.body).filter((b) => b.t === 'shot').map((b) => (b as { id: string }).id);
+      const defined = (p.shots ?? []).map((x) => x.id);
+      expect(placed.sort(), `${s.id}/${p.slug}`).toEqual([...defined].sort());
+      for (const sh of p.shots ?? []) {
+        expect(sh.alt.length, `${s.id}/${p.slug}#${sh.id} alt`).toBeGreaterThan(20);
+        expect(FILES.has(`public/${shotFile(s.id, p.slug, sh.id)}`), `run node scripts/docs-shots.cjs ${s.id}/${p.slug}`).toBe(true);
+      }
+    }
+  });
 });
+

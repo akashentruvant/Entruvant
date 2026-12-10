@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useUser } from '../auth/AuthContext';
-import { SPACES, type DocPage, type DocSpace, type Space } from '../docs/content';
+import { SPACES, shotFile, type DocPage, type DocSpace, type Space } from '../docs/content';
 import { Body, links, parse, plain } from '../docs/md';
 import { CHANGELOG, type Audience } from '../changelog';
 import { menuFor } from '../ui/Layout';
@@ -43,7 +43,7 @@ export function searchDocs(spaces: DocSpace[], q: string) {
   return spaces.flatMap((s) => flat(s).map((p) => {
     const title = p.title.toLowerCase(), all = `${title} ${p.summary.toLowerCase()} ${plain(p.body).toLowerCase()}`;
     if (!words.every((w) => all.includes(w))) return null;
-    const text = plain(p.body).replace(/^#+ .*$/gm, '').replace(/\s+/g, ' ');
+    const text = plain(p.body).replace(/^(#+ .*|!\[[^\]]*\])$/gm, '').replace(/\s+/g, ' ');
     const at = text.toLowerCase().indexOf(words[0]);
     // A snippet around the first match, cut at word edges.
     const from = at > 40 ? text.indexOf(' ', at - 40) + 1 : 0;
@@ -154,7 +154,10 @@ function Article({ space, page }: { space: DocSpace; page: DocPage & { section: 
         <h1>{page.title}</h1>
         <p className="dc-lead">{page.summary}</p>
         {where && <p className="dc-where">In the menu: <b>{where}</b></p>}
-        <div className="dc-body"><Body blocks={blocks} /></div>
+        <div className="dc-body"><Body blocks={blocks} figure={(id) => {
+          const s = page.shots?.find((x) => x.id === id);
+          return s && { src: `${import.meta.env.BASE_URL}${shotFile(space.id, page.slug, s.id)}`, alt: s.alt, caption: s.caption };
+        }} /></div>
         {recent.length > 0 && (
           <section className="dc-recent" aria-labelledby="dc-recent-h">
             <h2 id="dc-recent-h">Recent changes</h2>

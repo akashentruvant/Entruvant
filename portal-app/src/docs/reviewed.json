@@ -332,7 +332,7 @@
   ]
  },
  "family/discovery": {
-  "hash": "568d415de4680686",
+  "hash": "400f2a98ac88e3ca",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/family/Discovery.tsx",
@@ -347,6 +347,7 @@
    "Explore the ten areas",
    "From 1 to 10: where it is today, and where you hope it will be in a year. Only you and your advisor see your ratings.",
    "In a year",
+   "Legacy Snapshot",
    "Me and my advisor",
    "My family and my advisor",
    "Next question",
@@ -358,6 +359,7 @@
    "What it leads to",
    "What you receive",
    "Your Discovery",
+   "Your fifteen questions",
    "answered(mine, a)"
   ]
  },
@@ -1330,20 +1332,16 @@
   ]
  },
  "team/this-week": {
-  "hash": "03981b7932c75cee",
+  "hash": "cb562b19dd38d703",
   "reviewed": "2026-12-10",
   "files": [
-   "src/pages/advisor/AllTasks.tsx",
    "src/pages/advisor/Dashboard.tsx",
    "src/pages/advisor/Inbox.tsx"
   ],
   "copy": [
-   "A family",
    "A family you do not advise",
    "Advisor console",
    "All (…)",
-   "All families and team",
-   "All open",
    "Choose a conversation.",
    "Connections held",
    "Due diligence under way",
@@ -1352,18 +1350,12 @@
    "How the firm stands: people, time, families and the pipeline. Hours and counts only.",
    "Lessons completed",
    "Longer than usual in a stage",
-   "Mark done",
-   "Mark not done",
    "Members answering Discovery",
    "Monthly connections this month",
-   "New task",
    "No conversations yet.",
    "No giving strategies yet.",
    "Nobody is waiting for a reply.",
-   "Nobody yet",
    "None scheduled this month.",
-   "Nothing assigned to you. Press c to create a task.",
-   "Nothing open. Well done.",
    "Nothing recorded in the last eight weeks yet. Lessons completed, members answering Discovery, connections held and stage moves will show here week by week.",
    "Open family",
    "Partner introductions",
@@ -1371,7 +1363,6 @@
    "Pipeline and conversion (enquiries to Snapshot to signed families) come with our own records (F3), so they do not rely on HubSpot’s reports. The “flagged after” days are a first guess until the team sets them.",
    "Private with …",
    "Stage moves",
-   "Team tasks (no family)",
    "The firm",
    "The last eight weeks",
    "This week",
@@ -1380,7 +1371,6 @@
    "Weeks start on Monday. Stage moves are recorded from 10 December 2026.",
    "What needs you today, and how the firm stands this week. Counts only: nothing anyone wrote, and no amounts.",
    "Where families are",
-   "Whole family",
    "Whole family thread",
    "Your day and this week",
    "“Waiting” means the family had the last word. It clears when someone at Entruvant replies."
