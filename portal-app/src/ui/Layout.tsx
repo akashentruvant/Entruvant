@@ -113,8 +113,9 @@ export default function Layout() {
   }, [user.role, user.id]);
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
-  const extra: [string, string][] = [...items.filter(([to]) => !PRIMARY[user.role].includes(to)), ...(user.role === 'family' ? [...(communityOn ? [['/family/community', 'Community'] as [string, string]] : []), ['/family/profile', 'Your profile'] as [string, string]] : []),
-    ...(user.role === 'advisor' ? [['/advisor/dashboard', 'This week'] as [string, string], ['/advisor/calendar', 'Calendar'] as [string, string], ['/advisor/community', 'Community'] as [string, string], ['/advisor/specialists', 'Trusted partners'] as [string, string], ['/advisor/insights', 'Insights'] as [string, string], ['/advisor/partners', 'Partners'] as [string, string], ['/advisor/charities', 'Charities'] as [string, string], ...(user.teamRole === 'ops' ? [['/advisor/hours', 'Hours'] as [string, string], ['/advisor/travel', 'Travel requests'] as [string, string], ['/advisor/admin', 'Admin'] as [string, string], ['/advisor/build-log', 'Build log'] as [string, string]] : []), ['/advisor/team', 'Team'] as [string, string]] : []), ...(user.role !== 'charity' ? [['/roadmap', 'Roadmap'] as [string, string]] : []), ...(user.role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as [string, string]] : []), ['/suggest', 'Suggest a feature'], ['/updates', 'What’s new'], ['/security', 'Security']];
+  const { groups, utility } = menuFor(user.role, user.teamRole === 'ops', communityOn);
+  // On phones, More opens the menu whenever there is anything beyond the bottom bar.
+  const extra = [...groups.flatMap((g) => g.items), ...utility].filter(([to]) => !PRIMARY[user.role].includes(to));
   const out = async () => { await signOut(); nav('/'); };
   const end = (to: string) => to.split('/').length < 3;
   const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));
@@ -168,12 +169,49 @@ export default function Layout() {
 
       {menu && (
         <Menu role={user.role} name={user.name} roleLabel={ROLE_LABEL[user.role]} onClose={() => setMenu(false)} onSignOut={out}
-          main={[...items, ...extra.filter(([to]) => to === '/advisor/team')].map(([to, label]) => ({ to, label, current: here(to) }))}
-          account={extra.filter(([to]) => !items.some(([t]) => t === to) && to !== '/advisor/team')
-            .map(([to, label]) => ({ to, label, current: here(to), badge: to === '/updates' && fresh }))} />
+          groups={groups.map((g) => ({ title: g.title, items: g.items.map(([to, label]) => ({ to, label, current: here(to) })) }))}
+          utility={utility.map(([to, label]) => ({ to, label, current: here(to), badge: to === '/updates' && fresh }))} />
       )}
     </>
   );
+}
+
+type Entry = [string, string];
+
+/** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
+export function menuFor(role: Role, ops: boolean, communityOn: boolean): { groups: { title: string; items: Entry[] }[]; utility: Entry[] } {
+  const util: Entry[] = [['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ['/security', 'Security']];
+  switch (role) {
+    case 'advisor':
+      return {
+        groups: [
+          { title: 'Your day', items: [['/advisor', 'Today'], ['/advisor/dashboard', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/calendar', 'Calendar']] },
+          { title: 'Families', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
+          { title: 'Network', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
+          { title: 'The firm', items: [['/advisor/team', 'Team'], ...(ops ? [['/advisor/hours', 'Hours'] as Entry, ['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/requests', 'Feature requests']] },
+        ],
+        utility: util,
+      };
+    case 'family':
+      return {
+        groups: [
+          { title: 'Your journey', items: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/discovery', 'Discovery'], ['/family/questions', 'My answers'], ['/family/academy', 'Academy'], ['/family/calendar', 'Calendar']] },
+          { title: 'Your family’s work', items: [['/family/giving', 'Giving'], ['/family/documents', 'Documents'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']] },
+          { title: 'Keep in touch', items: [['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ...(communityOn ? [['/family/community', 'Community'] as Entry] : []), ['/family/profile', 'Your profile']] },
+        ],
+        utility: util,
+      };
+    case 'partner':
+      return { groups: [{ title: 'Your partnership', items: NAV.partner }], utility: util };
+    case 'charity':
+      return {
+        groups: [
+          { title: 'With our families', items: [['/charity', 'Overview'], ['/charity/visits', 'In person'], ['/charity/rota', 'Volunteer rota'], ['/charity/messages', 'Messages']] },
+          { title: 'Your organisation', items: [['/charity/reports', 'Reports'], ['/charity/updates', 'Updates'], ['/charity/documents', 'Due diligence'], ['/charity/profile', 'Profile']] },
+        ],
+        utility: util,
+      };
+  }
 }
 
 export function MockBanner() {

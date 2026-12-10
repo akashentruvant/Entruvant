@@ -28,13 +28,23 @@ export const BUILD_TOTALS = {
   serverFunctions: 12,
   databaseChecks: 789,
   liveChecks: 22,
-  appChecks: 91,
+  appChecks: 96,
   linesOfCode: 17000,
   screens: 56,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:58', ref: 'Menu', area: 'Design', status: 'built',
+    title: 'The menu, regrouped',
+    detail: [
+      'Two lists (nine large sections and seventeen “account” links, several of them daily work) become named groups read left to right: for the team, your day, families, network and the firm; for families, your journey, your family’s work, keeping in touch and your advisor. Housekeeping is one quiet line at the foot. No group holds more than seven pages.',
+      'The Roman numerals are gone. On a phone the groups sit two across, so the whole menu fits on one screen.',
+    ],
+    proof: '5 new app checks: every page appears in the menu exactly once for every portal, no group is crowded, Ops-only pages stay hidden from the rest of the team; checked on desktop and phone',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '23:55', ref: 'F8', area: 'Team console', status: 'live',
     title: 'This week: the Monday numbers',

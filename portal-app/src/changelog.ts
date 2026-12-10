@@ -25,6 +25,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'A simpler menu',
+    changes: [
+      { audience: 'family', text: 'The menu is now one page in three groups: your journey, your family’s work, and keeping in touch, with your advisor beside them. What’s new, the roadmap, security and signing out sit in one line at the foot.' },
+      { audience: 'team', text: 'The menu is now four groups instead of two long lists: your day (Today, This week, Inbox, Tasks, Calendar), families, network, and the firm. Housekeeping is one line at the foot. On a phone it fits on one screen.' },
+      { audience: 'charity', text: 'The menu is now two groups: work with our families, and your organisation.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Your monthly connection in the Academy',
     changes: [
