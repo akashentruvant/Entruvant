@@ -55,7 +55,7 @@ export default function AcceptInvite() {
             <label>Confirm password<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
             <p className="err" role="alert">{err}</p>
             <button className="btn" disabled={!who}>Create my account</button>
-            {mock && <div className="hint"><b>Demo:</b> code GRACE-2027 signs you in as Grace Lau.</div>}
+            {mock && <div className="hint"><b>Demo:</b> code GRACE-2027 signs you in as Grace Avery.</div>}
           </form>
         </div>
       </div>

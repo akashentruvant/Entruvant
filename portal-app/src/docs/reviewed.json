@@ -1085,7 +1085,7 @@
   ]
  },
  "team/expenses": {
-  "hash": "2599aa0d7ea4d700",
+  "hash": "e5e5163981c42b9f",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/advisor/Expenses.tsx"
@@ -1106,7 +1106,7 @@
    "Delete this claim?",
    "Download CSV",
    "Drafts stay private to the person until they submit them.",
-   "Drive to the Lau family gathering and back",
+   "Drive to the Avery family gathering and back",
    "Every status",
    "For a family",
    "From and to",

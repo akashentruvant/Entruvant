@@ -30,7 +30,7 @@ describe('guides', () => {
     it(`${s.id}: safe to read in public (the text ships in the app)`, () => {
       for (const p of s.sections.flatMap((x) => x.pages)) {
         const t = `${p.title} ${p.summary} ${p.body} ${(p.shots ?? []).map((x) => `${x.alt} ${x.caption ?? ''}`).join(' ')}`;
-        expect(t, p.slug).not.toMatch(/\b(Akash|Heath|Bob|Lawrence|Catherine|Lau|TechVision|HubSpot|Supabase|Cloudflare|Resend|Anthropic|Claude)\b/);
+        expect(t, p.slug).not.toMatch(/\b(Akash|Heath|Bob|Lawrence|Catherine|Lau|Avery|CEF|Harbour|TechVision|HubSpot|Supabase|Cloudflare|Resend|Anthropic|Claude)\b/);
         expect(t, p.slug).not.toMatch(/\b20\d\d\b|\b(January|February|March|April|June|July|August|September|October|November|December)\b/);
         expect(t, p.slug).not.toMatch(/@|https?:|migration|£|\$|€|\b0\d{3}\b/i);
       }

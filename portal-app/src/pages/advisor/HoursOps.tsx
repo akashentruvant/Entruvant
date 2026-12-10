@@ -182,7 +182,7 @@ function WeekItem({ w, onDone }: { w: TimesheetWeek; onDone: () => void }) {
         <BusyButton busy={busy} className="btn sm" onClick={() => decide(true)} type="button">Approve</BusyButton>
         <button className="btn ghost sm" onClick={() => (returning ? decide(false) : setReturning(true))} disabled={busy}>{returning ? 'Send back' : 'Return'}</button>
       </div>
-      {returning && <label className="ho-full">Why it is going back (they see this)<input autoFocus maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tuesday is missing the Lau meeting" /></label>}
+      {returning && <label className="ho-full">Why it is going back (they see this)<input autoFocus maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tuesday is missing the Avery meeting" /></label>}
       {open && (
         <div className="ho-full ho-detail">
           {!entries ? <p className="muted small">Loading…</p> : (

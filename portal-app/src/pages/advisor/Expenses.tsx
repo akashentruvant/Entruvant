@@ -259,7 +259,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
             <label><span>Currency</span><select value={d.currency} onChange={(e) => set({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></label>
           </div>
         )}
-        <label className="ex-wide"><span>What it was for</span><input maxLength={300} value={d.description} onChange={(e) => set({ description: e.target.value })} placeholder={mileage ? 'Drive to the Lau family gathering and back' : 'Train to Edinburgh for a Snapshot session'} /></label>
+        <label className="ex-wide"><span>What it was for</span><input maxLength={300} value={d.description} onChange={(e) => set({ description: e.target.value })} placeholder={mileage ? 'Drive to the Avery family gathering and back' : 'Train to Edinburgh for a Snapshot session'} /></label>
         <label><span>Where <span className="muted">(optional)</span></span><input maxLength={120} value={d.merchant} onChange={(e) => set({ merchant: e.target.value })} placeholder={mileage ? 'From and to' : 'LNER'} /></label>
         <label><span>For a family <span className="muted">(optional)</span></span>
           <select value={d.familyId ?? ''} onChange={(e) => set({ familyId: e.target.value || null })}>

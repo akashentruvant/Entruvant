@@ -10,8 +10,8 @@ import { resumeTo } from '../ui/IdleGuard';
 type Tab = 'family' | 'partner' | 'charity' | 'advisor';
 
 const COPY: Record<Tab, { label: string; h1: string; p: string; foot: string; demo: string }> = {
-  family: { label: 'Client sign in', h1: 'Your family’s journey, in one private place.', p: 'Each person sees only their own step. Every answer is private to you and your advisor unless you choose otherwise.', foot: 'Accounts are by invitation from your advisor. There is no public sign-up.', demo: 'margaret@lau.family' },
-  partner: { label: 'Partner sign in', h1: 'Reaching more families, together.', p: 'Introductions and cohorts with Entruvant. You see where each family is. What they say stays with them.', foot: 'Partner accounts are set up by Entruvant under a signed partner agreement.', demo: 'cef@partners.entruvant.com' },
+  family: { label: 'Client sign in', h1: 'Your family’s journey, in one private place.', p: 'Each person sees only their own step. Every answer is private to you and your advisor unless you choose otherwise.', foot: 'Accounts are by invitation from your advisor. There is no public sign-up.', demo: 'margaret@avery.family' },
+  partner: { label: 'Partner sign in', h1: 'Reaching more families, together.', p: 'Introductions and cohorts with Entruvant. You see where each family is. What they say stays with them.', foot: 'Partner accounts are set up by Entruvant under a signed partner agreement.', demo: 'harbour@partners.entruvant.com' },
   charity: { label: 'Charity sign in', h1: 'Your giving, in plain sight.', p: 'See what families are giving and what is scheduled. Each family chooses whether you see their name.', foot: 'Charity accounts are opened by Entruvant once a family names you in their giving.', demo: 'eastside@charities.entruvant.com' },
   advisor: { label: 'Entruvant team', h1: 'Advisor console.', p: 'Invite families, follow each member’s progress, publish Snapshots and Blueprints.', foot: 'Staff accounts only.', demo: 'bob@entruvant.com' },
 };

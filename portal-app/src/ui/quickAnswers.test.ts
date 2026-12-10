@@ -19,6 +19,6 @@ describe('assistant: answered from the portal first', () => {
   });
   it('anything else is left for the AI (or the list of topics)', () => {
     expect(matchIntent('How should we think about succession for the farm?', 'family')).toBeNull();
-    expect(matchIntent('Draft a note to the Lau family', 'advisor')).toBeNull();
+    expect(matchIntent('Draft a note to the Avery family', 'advisor')).toBeNull();
   });
 });

@@ -190,7 +190,7 @@ export const browserKV = (store: Storage): KV => ({
   set: (k, v) => (v === null ? store.removeItem(k) : store.setItem(k, v)),
 });
 
-const DB_KEY = 'entruvant_mock_db_v6';
+const DB_KEY = 'entruvant_mock_db_v7';
 const SESSION_KEY = 'entruvant_mock_session_v1';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -715,24 +715,24 @@ export class MockBackend implements PortalApi {
   private partnerSeed() {
     if (!this.db.partnerWorkspaces) {
       this.db.partnerWorkspaces = [{
-        partnerId: 'p-cef', leadId: 'u-heath', updatedAt: nowIso(),
-        opportunity: 'CEF members lead companies and families, and many face a transition they have not planned for. Together we offer them a faith-led path to prepare the next generation: a Legacy Snapshot for any member who asks, and a cohort that walks the Entruvant Journey together.',
+        partnerId: 'p-harbour', leadId: 'u-heath', updatedAt: nowIso(),
+        opportunity: 'Harbour Forum members lead companies and families, and many face a transition they have not planned for. Together we offer them a faith-led path to prepare the next generation: a Legacy Snapshot for any member who asks, and a cohort that walks the Entruvant Journey together.',
         agreement: [
-          { heading: 'Purpose', text: 'To bring the Entruvant Journey to CEF members and their families.' },
+          { heading: 'Purpose', text: 'To bring the Entruvant Journey to Harbour Forum members and their families.' },
           { heading: 'Term', text: 'Twelve months from signing, reviewed together at six months.' },
-          { heading: 'What CEF does', text: 'Introduces the cohort to members, hosts one gathering, and names a contact.' },
-          { heading: 'What Entruvant does', text: 'Runs the cohort, reports progress to CEF as counts only, and never shares what a family says.' },
-          { heading: 'Confidentiality', text: 'CEF sees which families it introduced and their stage. Nothing a family writes, answers or uploads is shared.' },
+          { heading: 'What Harbour Forum does', text: 'Introduces the cohort to members, hosts one gathering, and names a contact.' },
+          { heading: 'What Entruvant does', text: 'Runs the cohort, reports progress to Harbour Forum as counts only, and never shares what a family says.' },
+          { heading: 'Confidentiality', text: 'Harbour Forum sees which families it introduced and their stage. Nothing a family writes, answers or uploads is shared.' },
         ],
       }];
       this.db.partnerPlan = [
-        { id: 'pp1', partnerId: 'p-cef', title: 'Announce the Spring cohort to members', owner: 'partner', due: '2027-01-20', createdBy: 'u-heath', createdAt: nowIso() },
-        { id: 'pp2', partnerId: 'p-cef', title: 'Send the co-branded invitation', owner: 'entruvant', due: '2027-01-15', doneAt: nowIso(), createdBy: 'u-heath', createdAt: nowIso() },
-        { id: 'pp3', partnerId: 'p-cef', title: 'Confirm the venue for the cohort gathering', owner: 'partner', due: '2027-02-10', createdBy: 'u-heath', createdAt: nowIso() },
+        { id: 'pp1', partnerId: 'p-harbour', title: 'Announce the Spring cohort to members', owner: 'partner', due: '2027-01-20', createdBy: 'u-heath', createdAt: nowIso() },
+        { id: 'pp2', partnerId: 'p-harbour', title: 'Send the co-branded invitation', owner: 'entruvant', due: '2027-01-15', doneAt: nowIso(), createdBy: 'u-heath', createdAt: nowIso() },
+        { id: 'pp3', partnerId: 'p-harbour', title: 'Confirm the venue for the cohort gathering', owner: 'partner', due: '2027-02-10', createdBy: 'u-heath', createdAt: nowIso() },
       ];
       this.db.partnerDocs = [{
-        id: 'pd1', partnerId: 'p-cef', title: 'An invitation to the Family Legacy Cohort', kind: 'invitation', published: true, createdAt: nowIso(), updatedAt: nowIso(),
-        body: 'Dear members,\n\nEvery family will hand over what it has built. Not every family is ready to receive it.\n\nThis spring, CEF and Entruvant invite you and your family to walk the Entruvant Journey together, as a cohort of up to forty families.\n\nIt begins with a Legacy Snapshot: fifteen questions, about one hour, complimentary.\n\nWith every blessing,\nCEF and Entruvant',
+        id: 'pd1', partnerId: 'p-harbour', title: 'An invitation to the Family Legacy Cohort', kind: 'invitation', published: true, createdAt: nowIso(), updatedAt: nowIso(),
+        body: 'Dear members,\n\nEvery family will hand over what it has built. Not every family is ready to receive it.\n\nThis spring, Harbour Forum and Entruvant invite you and your family to walk the Entruvant Journey together, as a cohort of up to forty families.\n\nIt begins with a Legacy Snapshot: fifteen questions, about one hour, complimentary.\n\nWith every blessing,\nCEF and Entruvant',
       }];
     }
   }
@@ -878,7 +878,7 @@ export class MockBackend implements PortalApi {
     if (this.db.gifts) return;
     const day = (n: number, h = 18) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
     this.db.gifts = [
-      { id: 'g1', charityId: 'c-eastside', familyId: 'f-lau', kind: 'pledge', purpose: 'Winter beds', giftDate: '2027-01-10', status: 'pledged', named: false, updatedAt: nowIso() },
+      { id: 'g1', charityId: 'c-eastside', familyId: 'f-avery', kind: 'pledge', purpose: 'Winter beds', giftDate: '2027-01-10', status: 'pledged', named: false, updatedAt: nowIso() },
       { id: 'g2', charityId: 'c-eastside', familyId: 'f-okafor', kind: 'gift', purpose: 'Evening meals', giftDate: '2026-11-28', status: 'received', named: true, updatedAt: nowIso() },
     ];
     this.db.charityUpdates = [{ id: 'cu1', charityId: 'c-eastside', title: 'Forty beds open this winter', body: 'Thanks to the families who give with us, the shelter opened forty beds on the first cold night of December. Every bed was taken by midnight.\n\nWe will write again in January.', createdAt: nowIso() }];
@@ -1863,7 +1863,7 @@ export class MockBackend implements PortalApi {
     add(member.id, 'message', `New message in the family thread from ${adv.name}`, '/family/messages', 60 * 26, true);
     add(adv.id, 'message', `New message in the family thread from ${member.name}`, staff, 12);
     add(adv.id, 'comment', `${member.name} commented on: Upload anything your advisor asked for`, '/advisor/tasks', 95);
-    add(adv.id, 'task', 'Heath Stone gave you a task: Prepare the CEF cohort deck', '/advisor/tasks', 60 * 5, true);
+    add(adv.id, 'task', 'Heath Stone gave you a task: Prepare the Harbour Forum cohort deck', '/advisor/tasks', 60 * 5, true);
   }
 
   async notifications(): Promise<PortalNotification[]> {
@@ -1901,12 +1901,12 @@ export class MockBackend implements PortalApi {
             body: 'A place for families on the same road to share what they are learning. Every post is read by our team before others see it, and you can post without your name.', status: 'approved', createdAt: ago(6) },
           { id: 'cp2', authorId: 'u-peter', familyId: 'f-okafor', topic: 'next_generation', audience: 'community', anonymous: true, title: 'When did you first talk to your children about money?',
             body: 'Ours are 14 and 17. We have never sat down properly. How did you start?', status: 'approved', createdAt: ago(3) },
-          { id: 'cp3', authorId: 'u-margaret', familyId: 'f-lau', topic: 'family', audience: 'family', anonymous: false, title: 'Our Cornerstone weekend: dates',
+          { id: 'cp3', authorId: 'u-margaret', familyId: 'f-avery', topic: 'family', audience: 'family', anonymous: false, title: 'Our Cornerstone weekend: dates',
             body: 'Can everyone hold the first weekend of May?', status: 'approved', createdAt: ago(1) },
         ],
         replies: [
-          { id: 'cr1', postId: 'cp2', authorId: 'u-margaret', familyId: 'f-lau', anonymous: false, body: 'We started with what we were grateful for, not the numbers. The numbers came a year later.', status: 'approved', createdAt: ago(2) },
-          { id: 'cr2', postId: 'cp2', authorId: 'u-david', familyId: 'f-lau', anonymous: true, body: 'Our first try went badly. Worth trying again with someone from Entruvant in the room.', status: 'held', createdAt: ago(0.2) },
+          { id: 'cr1', postId: 'cp2', authorId: 'u-margaret', familyId: 'f-avery', anonymous: false, body: 'We started with what we were grateful for, not the numbers. The numbers came a year later.', status: 'approved', createdAt: ago(2) },
+          { id: 'cr2', postId: 'cp2', authorId: 'u-david', familyId: 'f-avery', anonymous: true, body: 'Our first try went badly. Worth trying again with someone from Entruvant in the room.', status: 'held', createdAt: ago(0.2) },
         ],
         reports: [],
       };
@@ -1946,15 +1946,15 @@ export class MockBackend implements PortalApi {
   // ---------- Hours (mirrors 0025: families see their plan only; advisers their families; Ops invoices)
   private hrs() {
     if (!this.db.hourLines) {
-      this.db.hourLines = standardPlan(1, ['family', 'business', 'giving']).map((l, i) => ({ ...l, id: `hl${i + 1}`, position: i + 1, familyId: 'f-lau' }));
+      this.db.hourLines = standardPlan(1, ['family', 'business', 'giving']).map((l, i) => ({ ...l, id: `hl${i + 1}`, position: i + 1, familyId: 'f-avery' }));
       const d = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
       const e = (line: number, who: string, ago: number, hours: number, note = '', billable = true, inv?: string) =>
-        ({ id: id(), familyId: 'f-lau', lineId: `hl${line}`, userId: who, workedOn: d(ago), hours, billable, note, invoicedAt: inv ? new Date(Date.now() - 40 * 864e5).toISOString() : undefined, invoiceRef: inv });
+        ({ id: id(), familyId: 'f-avery', lineId: `hl${line}`, userId: who, workedOn: d(ago), hours, billable, note, invoicedAt: inv ? new Date(Date.now() - 40 * 864e5).toISOString() : undefined, invoiceRef: inv });
       this.db.timeEntries = [
         e(1, 'u-heath', 70, 1.5, 'First conversation with Margaret and David', true, 'INV-2026-014'),
         e(2, 'u-bob', 60, 0.75, '', true, 'INV-2026-014'), e(3, 'u-bob', 58, 2.5, ''), e(4, 'u-bob', 55, 2, ''), e(5, 'u-bob', 50, 1, 'Presented on a video call'),
         e(6, 'u-bob', 12, 3.25, 'Margaret, first half'), e(7, 'u-bob', 8, 1.5, ''),
-        { id: id(), familyId: 'f-lau', userId: 'u-akash', workedOn: d(9), hours: 0.5, billable: false, note: 'Portal set-up and invitations' },
+        { id: id(), familyId: 'f-avery', userId: 'u-akash', workedOn: d(9), hours: 0.5, billable: false, note: 'Portal set-up and invitations' },
       ];
     }
     return { lines: this.db.hourLines, entries: this.db.timeEntries! };
@@ -2077,20 +2077,20 @@ export class MockBackend implements PortalApi {
         timers: {}, weeks: [], off: [], invoices: [], bookings: [],
       };
       // Six weeks of demo time for the team, so the reports have something to show.
-      const lau = this.db.hourLines ?? [];
-      const ln = (item: string) => lau.find((l) => l.item === item)?.id;
+      const avery = this.db.hourLines ?? [];
+      const ln = (item: string) => avery.find((l) => l.item === item)?.id;
       const fam = (fid: string, lid?: string) => ({ familyId: fid, lineId: lid, billable: true });
       const firm = (k: FirmWork) => ({ internal: k, billable: false } as { internal: FirmWork; billable: boolean; dealRef?: string; dealName?: string; introId?: string; salesStep?: SalesStep });
-      // Heath's sales time by prospect, so time-to-convert has a story: the Lau deal (won) took the longest; Okafor and Lindqvist are open.
+      // Heath's sales time by prospect, so time-to-convert has a story: the Avery deal (won) took the longest; Okafor and Lindqvist are open.
       const steps: SalesStep[] = ['research', 'outreach', 'meeting', 'meeting', 'proposal', 'follow_up', 'admin'];
-      const prospect = (d: number) => d > 28 ? { dealRef: 'The Lau family', dealName: 'The Lau family: journey', salesStep: steps[d % 7] }
+      const prospect = (d: number) => d > 28 ? { dealRef: 'The Avery family', dealName: 'The Avery family: journey', salesStep: steps[d % 7] }
         : d > 14 ? { dealRef: 'The Okafor family', dealName: 'The Okafor family: journey', salesStep: steps[(d + 2) % 7] }
         : d % 2 ? { introId: 'i1', salesStep: steps[d % 3] } : {};
       const plan: Record<string, ((d: number) => [ReturnType<typeof fam> | ReturnType<typeof firm>, number, string][])> = {
-        'u-bob': (d) => [...(d % 3 === 0 ? [[fam('f-lau', ln(d % 2 ? 'Writing your Family Discovery Report' : 'Reading your Family Discovery')), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [fam('f-okafor'), 1 + (d % 2) * 0.5, ''], [firm('training'), 2, 'Course preparation'], [firm('admin'), 1.5, 'Notes and follow-ups']],
+        'u-bob': (d) => [...(d % 3 === 0 ? [[fam('f-avery', ln(d % 2 ? 'Writing your Family Discovery Report' : 'Reading your Family Discovery')), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [fam('f-okafor'), 1 + (d % 2) * 0.5, ''], [firm('training'), 2, 'Course preparation'], [firm('admin'), 1.5, 'Notes and follow-ups']],
         'u-heath': (d) => [[{ ...firm('sales'), ...prospect(d) }, 3 + (d % 4) * 0.5, 'Introductions'], [fam('f-okafor'), 1.5, ''], [firm('partners'), d % 3 ? 1 : 2, '']],
-        'u-akash': (d) => [[firm('admin'), 3, 'Portal and operations'], ...(d % 7 === 0 ? [[fam('f-lau'), 0.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('other'), 2 + (d % 2), 'Finance and compliance']],
-        'u-lawrence': (d) => [...(d % 4 === 0 ? [[fam('f-lau'), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('giving'), 3, 'Charity due diligence']],
+        'u-akash': (d) => [[firm('admin'), 3, 'Portal and operations'], ...(d % 7 === 0 ? [[fam('f-avery'), 0.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('other'), 2 + (d % 2), 'Finance and compliance']],
+        'u-lawrence': (d) => [...(d % 4 === 0 ? [[fam('f-avery'), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('giving'), 3, 'Charity due diligence']],
       };
       for (let back = 41; back >= 1; back--) {
         const day = plusDays(today, -back);
@@ -2109,9 +2109,9 @@ export class MockBackend implements PortalApi {
       s.off.push({ id: id(), userId: 'u-heath', kind: 'holiday', starts: plusDays(today, -24), ends: plusDays(today, -22), halfDay: false, days: workingDays(plusDays(today, -24), plusDays(today, -22)), note: '', status: 'approved' });
       s.off.push({ id: id(), userId: 'u-bob', kind: 'holiday', starts: plusDays(wk, 21), ends: plusDays(wk, 25), halfDay: false, days: 5, note: 'Family wedding', status: 'requested' });
       s.off.push({ id: id(), userId: 'u-lawrence', kind: 'training', starts: plusDays(wk, 9), ends: plusDays(wk, 9), halfDay: false, days: 1, note: 'Philanthropy course', status: 'approved' });
-      s.bookings.push({ id: id(), userId: 'u-bob', familyId: 'f-lau', lineId: ln('Presenting your Family Discovery Report'), starts: plusDays(wk, 7), ends: plusDays(wk, 18), hoursDay: 3, note: 'Discovery report and presentation' });
+      s.bookings.push({ id: id(), userId: 'u-bob', familyId: 'f-avery', lineId: ln('Presenting your Family Discovery Report'), starts: plusDays(wk, 7), ends: plusDays(wk, 18), hoursDay: 3, note: 'Discovery report and presentation' });
       s.bookings.push({ id: id(), userId: 'u-heath', internal: 'sales', starts: today, ends: plusDays(today, 60), hoursDay: 3, note: 'Introductions pipeline' });
-      s.bookings.push({ id: id(), userId: 'u-lawrence', familyId: 'f-lau', starts: plusDays(wk, 14), ends: plusDays(wk, 40), hoursDay: 2, note: 'Giving strategy draft' });
+      s.bookings.push({ id: id(), userId: 'u-lawrence', familyId: 'f-avery', starts: plusDays(wk, 14), ends: plusDays(wk, 40), hoursDay: 2, note: 'Giving strategy draft' });
       s.bookings.push({ id: id(), userId: 'u-akash', internal: 'admin', starts: today, ends: plusDays(today, 90), hoursDay: 2.5, note: 'Operations' });
       this.persist();
     }
@@ -2552,15 +2552,15 @@ export class MockBackend implements PortalApi {
       this.db.events.push(
         { id: 'ev-dinner', kind: 'entruvant', title: 'A private dinner for Entruvant families', starts: '2027-03-11', place: 'Vancouver, a private room', dateStatus: 'confirmed',
           summary: 'An evening for eight families walking the journey: no presentation, a good table and honest conversation. Hosted by Lawrence and Bob.', replyBy: '2027-02-15',
-          published: true, access: 'Invitation', cost: 'Hosted by Entruvant', lead: 'Lawrence', notes: 'Eight families maximum. Seat the Laus with the Okafors.' },
-        { id: 'ev-lau1', kind: 'family', title: 'Discovery session with Bob', starts: at(9), place: 'Video call', dateStatus: 'confirmed', familyId: 'f-lau',
+          published: true, access: 'Invitation', cost: 'Hosted by Entruvant', lead: 'Lawrence', notes: 'Eight families maximum. Seat the Averys with the Okafors.' },
+        { id: 'ev-lau1', kind: 'family', title: 'Discovery session with Bob', starts: at(9), place: 'Video call', dateStatus: 'confirmed', familyId: 'f-avery',
           summary: 'Your Full Discovery conversation, about three hours.', published: true, access: '', cost: '', lead: 'Bob', notes: '' },
-        { id: 'ev-lau2', kind: 'family', title: "Grace's graduation", starts: '2027-05-28', place: 'Toronto', dateStatus: 'confirmed', familyId: 'f-lau',
+        { id: 'ev-lau2', kind: 'family', title: "Grace's graduation", starts: '2027-05-28', place: 'Toronto', dateStatus: 'confirmed', familyId: 'f-avery',
           summary: '', published: true, access: '', cost: '', lead: '', notes: '', createdBy: 'u-margaret' },
       );
       const t = this.db.events.find((e) => e.title === 'The Gathering');
       this.db.eventReplies = [
-        { eventId: 'ev-dinner', userId: 'u-david', familyId: 'f-lau', going: true, at: nowIso() },
+        { eventId: 'ev-dinner', userId: 'u-david', familyId: 'f-avery', going: true, at: nowIso() },
         ...(t ? [{ eventId: t.id, userId: 'u-peter', familyId: 'f-okafor', going: true, at: nowIso() }] : []),
       ];
     }
@@ -3045,7 +3045,7 @@ export class MockBackend implements PortalApi {
       const ago = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
       this.db.featureRequests = [
         { id: id(), authorId: by('peter@okafor.family') ?? '', title: 'A shared family calendar', body: 'So we can all see Academy sessions and gatherings in one place.', status: 'planned', roadmapItem: 'B7', reply: 'Yes: calendar files for sessions are coming next.', repliedBy: by('akash@entruvant.com'), repliedAt: ago(1), at: ago(3) },
-        { id: id(), authorId: by('cef@partners.entruvant.com') ?? '', title: 'Cohort summary we can send to our board', status: 'new', at: ago(0.2) },
+        { id: id(), authorId: by('harbour@partners.entruvant.com') ?? '', title: 'Cohort summary we can send to our board', status: 'new', at: ago(0.2) },
       ].filter((r) => r.authorId) as NonNullable<typeof this.db.featureRequests>;
     }
     return this.db.featureRequests;
@@ -3183,15 +3183,15 @@ export class MockBackend implements PortalApi {
         });
       }
       // Margaret passed the check, so she has finished "Beginning well" and holds its badge.
-      if (!this.db.progress.some((p) => p.userId === 'u-margaret' && p.lessonId === 'l9')) this.db.progress.push({ userId: 'u-margaret', familyId: 'f-lau', lessonId: 'l9', completedAt: ago(1) });
+      if (!this.db.progress.some((p) => p.userId === 'u-margaret' && p.lessonId === 'l9')) this.db.progress.push({ userId: 'u-margaret', familyId: 'f-avery', lessonId: 'l9', completedAt: ago(1) });
       this.db.academy = {
         quizKeys: { l9: [0, 1, 0] },
-        quiz: [{ userId: 'u-margaret', lessonId: 'l9', familyId: 'f-lau', score: 100, at: ago(1) }],
+        quiz: [{ userId: 'u-margaret', lessonId: 'l9', familyId: 'f-avery', score: 100, at: ago(1) }],
         notes: [],
-        views: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-lau', seconds: 0, at: ago(2) }],
-        feedback: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-lau', body: 'Sunday dinner is exactly the kind of thing the Blueprint protects. Bring this to Cornerstone; I would like the whole family to hear it.', byId: 'u-bob', at: ago(1) }],
-        comments: [{ id: id(), lessonId: 'l3', familyId: 'f-lau', userId: 'u-david', body: 'I wrote about the business, but Sunday dinner is the better answer.', at: ago(1) }],
-        sessions: [{ id: id(), courseId: 'c-disc', familyId: 'f-lau', starts: ahead(9, 18), minutes: 90, place: 'The Lau home, with Bob', note: 'Bring your answer to the second lesson.' }],
+        views: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-avery', seconds: 0, at: ago(2) }],
+        feedback: [{ userId: 'u-margaret', lessonId: 'l3', familyId: 'f-avery', body: 'Sunday dinner is exactly the kind of thing the Blueprint protects. Bring this to Cornerstone; I would like the whole family to hear it.', byId: 'u-bob', at: ago(1) }],
+        comments: [{ id: id(), lessonId: 'l3', familyId: 'f-avery', userId: 'u-david', body: 'I wrote about the business, but Sunday dinner is the better answer.', at: ago(1) }],
+        sessions: [{ id: id(), courseId: 'c-disc', familyId: 'f-avery', starts: ahead(9, 18), minutes: 90, place: 'The Avery home, with Bob', note: 'Bring your answer to the second lesson.' }],
       };
     }
     return this.db.academy;
@@ -3736,7 +3736,7 @@ export class MockBackend implements PortalApi {
         { id: 'fm-intake', title: 'Getting to know your family', intro: 'Before we first meet.', questions: intake, archived: false, createdByName: 'Heath Stone', updatedAt: now, sent: 0 },
       ];
       const due = new Date(); due.setDate(due.getDate() + 10);
-      this.db.formSends = [{ id: 'fs-1', formId: 'fm-pre', familyId: 'f-lau', title: 'Before Cornerstone', intro: this.db.forms[0].intro, questions: pre, message: 'So we can get the weekend ready for you. Thank you.', due: due.toISOString().slice(0, 10), sentBy: 'u-bob', sentAt: now, closed: false }];
+      this.db.formSends = [{ id: 'fs-1', formId: 'fm-pre', familyId: 'f-avery', title: 'Before Cornerstone', intro: this.db.forms[0].intro, questions: pre, message: 'So we can get the weekend ready for you. Thank you.', due: due.toISOString().slice(0, 10), sentBy: 'u-bob', sentAt: now, closed: false }];
       this.db.formAnswers = [
         { sendId: 'fs-1', userId: 'u-margaret', answers: {}, status: 'waiting' },
         { sendId: 'fs-1', userId: 'u-david', answers: { diet: 'No shellfish', hope: 'Time with the children without phones.', room: 'Double', acts: ['A long walk'], ready: 7, first: true }, status: 'submitted', updatedAt: now, submittedAt: now },
@@ -3852,12 +3852,12 @@ export class MockBackend implements PortalApi {
       };
       const course = this.db.courses[0];
       const snap = this.db.docs.find((d) => d.kind === 'snapshot' && d.status === 'published');
-      add('margaret@lau.family', 'stage', 'snapshot', 'Snapshot', 5, 'The Snapshot conversation was the first time we had all sat down together in years. Thank you.', 40, 'closed', 'Shared with Bob.');
-      if (snap) add('margaret@lau.family', 'document', snap.id, snap.title, 4, 'Clear and kind. The section on the business could be shorter.', 33, 'in_hand', 'Bob to trim the business section in future reports.');
-      if (course) add('margaret@lau.family', 'course', course.id, course.title, 5, '', 20);
-      add('margaret@lau.family', 'portal', '', 'The portal', 4, 'Easy to find things. I would like to see the calendar on my phone more easily.', 9);
+      add('margaret@avery.family', 'stage', 'snapshot', 'Snapshot', 5, 'The Snapshot conversation was the first time we had all sat down together in years. Thank you.', 40, 'closed', 'Shared with Bob.');
+      if (snap) add('margaret@avery.family', 'document', snap.id, snap.title, 4, 'Clear and kind. The section on the business could be shorter.', 33, 'in_hand', 'Bob to trim the business section in future reports.');
+      if (course) add('margaret@avery.family', 'course', course.id, course.title, 5, '', 20);
+      add('margaret@avery.family', 'portal', '', 'The portal', 4, 'Easy to find things. I would like to see the calendar on my phone more easily.', 9);
       const said: [number, string][] = [[3, 'Good, but the second lesson felt rushed.'], [4, 'Useful. More time for questions at the end would help.'], [2, 'Too much reading between sessions for our children.']];
-      this.db.users.filter((x) => x.role === 'family' && x.email !== 'margaret@lau.family').slice(0, 3).forEach((u, i) => {
+      this.db.users.filter((x) => x.role === 'family' && x.email !== 'margaret@avery.family').slice(0, 3).forEach((u, i) => {
         if (course) rows.push({ id: id(), userId: u.id, familyId: u.familyId, kind: 'course', target: course.id, targetTitle: course.title, rating: said[i][0], comment: said[i][1], createdAt: day(4 + i * 5), updatedAt: day(4 + i * 5), status: 'new', note: '' });
         rows.push({ id: id(), userId: u.id, familyId: u.familyId, kind: 'portal', target: '', targetTitle: 'The portal', rating: 5 - (i % 2), comment: '', createdAt: day(14 + i * 9), updatedAt: day(14 + i * 9), status: 'closed', note: '' });
       });
@@ -3921,7 +3921,7 @@ export class MockBackend implements PortalApi {
       const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
       const ymd = (n: number) => day(n).slice(0, 10);
       const by = (email: string) => this.db.users.find((u) => u.email === email);
-      const lau = this.db.families.find((f) => f.name.includes('Lau'));
+      const avery = this.db.families.find((f) => f.name.includes('Avery'));
       const rows: Expense[] = [];
       const add = (email: string, n: number, x: Partial<Expense>) => {
         const u = by(email); if (!u) return;
@@ -3931,8 +3931,8 @@ export class MockBackend implements PortalApi {
           receipt: { name: 'receipt.pdf', type: 'application/pdf', size: 84_000, data: '' }, ...x });
       };
       const akash = by('akash@entruvant.com');
-      add('bob@entruvant.com', 12, { category: 'travel', description: 'Train to Edinburgh for the Snapshot session', merchant: 'LNER', amount: 186.4, familyId: lau?.id, familyName: lau?.name, status: 'submitted' });
-      add('bob@entruvant.com', 12, { category: 'accommodation', description: 'Hotel, one night', merchant: 'The Balmoral', amount: 245, familyId: lau?.id, familyName: lau?.name, status: 'submitted' });
+      add('bob@entruvant.com', 12, { category: 'travel', description: 'Train to Edinburgh for the Snapshot session', merchant: 'LNER', amount: 186.4, familyId: avery?.id, familyName: avery?.name, status: 'submitted' });
+      add('bob@entruvant.com', 12, { category: 'accommodation', description: 'Hotel, one night', merchant: 'The Balmoral', amount: 245, familyId: avery?.id, familyName: avery?.name, status: 'submitted' });
       add('heath@entruvant.com', 9, { category: 'hospitality', description: 'Lunch with a prospective family', merchant: 'The Wolseley', amount: 132.5, status: 'submitted', receipt: null, noReceiptReason: 'Card receipt lost; bank statement line available' });
       add('lawrence@entruvant.com', 21, { category: 'training', description: 'Philanthropy conference ticket', merchant: 'Philanthropy Impact', amount: 395, status: 'approved', reviewedByName: akash?.name, reviewedAt: day(15) });
       add('bob@entruvant.com', 40, { category: 'mileage', description: 'Drive to a family gathering, 84 miles', amount: 37.8, status: 'paid', reviewedByName: akash?.name, reviewedAt: day(35), paidByName: akash?.name, paidAt: day(30), paidRef: 'BACS Nov run' });
@@ -4094,7 +4094,7 @@ export class MockBackend implements PortalApi {
     if (!this.db.connections) {
       // Demo: Margaret's year with Bob, started three months ago; two held, one this week to prepare for.
       const at = (months: number, days = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); d.setHours(10, 0, 0, 0); return d.toISOString(); };
-      const base = { familyId: 'f-lau', memberId: 'u-margaret', minutes: 60, place: 'Video call', joinUrl: '', prepMoved: '', prepStalled: '', prepHelp: '', sharedNotes: '', privateNotes: '', nextSteps: '', development: '', agenda: [] as string[] };
+      const base = { familyId: 'f-avery', memberId: 'u-margaret', minutes: 60, place: 'Video call', joinUrl: '', prepMoved: '', prepStalled: '', prepHelp: '', sharedNotes: '', privateNotes: '', nextSteps: '', development: '', agenda: [] as string[] };
       this.db.connections = [
         { ...base, id: 'cn-1', startsAt: at(-2, 3), status: 'held', agenda: ['Your Blueprint actions', 'The family meeting'], prepMoved: 'Drafted the letter to the children.', prepStalled: 'The family meeting date.', prepHelp: 'How to open the meeting.', prepAt: at(-2, 2),
           progress: 'some_progress', sharedNotes: 'A good start on the letter. The meeting date is the next thing to settle.', privateNotes: 'Hesitant about David’s role.', nextSteps: 'Propose two dates to the family.', development: 'Course: Having the hard conversations', recordedAt: at(-2, 3) },
@@ -4221,10 +4221,10 @@ export class MockBackend implements PortalApi {
     const d = (name: string, s: number, owner: string, amount?: number, familyId?: string) => ({
       id: name, name: `${name}: journey`, stageId: `s${s}`, owner, amount, familyId, created: nowIso(), updated: nowIso(), url: 'https://app.hubspot.com/',
     });
-    const lau = this.db.families.find((f) => f.name.includes('Lau'))?.id;
+    const avery = this.db.families.find((f) => f.name.includes('Avery'))?.id;
     return {
       pipelines, pipelineId: pipelineId ?? 'default', stages, ownersShown: true, fetchedAt: nowIso(),
-      deals: [d('The Lau family', 2, 'Bob Embury', 48000, lau), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
+      deals: [d('The Avery family', 2, 'Bob Embury', 48000, avery), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
     };
   }
 
@@ -4262,7 +4262,7 @@ export class MockBackend implements PortalApi {
     void to;
     return {
       calls: [c('m1', 'Intro call: the Okafor family', 9, 30, 'Heath Stone', 'Completed'), c('m2', 'Discovery follow-up: Haddad', 11, 0, 'Heath Stone', 'Scheduled'),
-        c('m3', 'CEF partner check-in', 14, 0, 'Heath Stone', 'Scheduled'), c('m4', 'Lau family: Cornerstone prep', 15, 30, 'Bob Embury', 'Scheduled')],
+        c('m3', 'Harbour Forum partner check-in', 14, 0, 'Heath Stone', 'Scheduled'), c('m4', 'Avery family: Cornerstone prep', 15, 30, 'Bob Embury', 'Scheduled')],
       calendarsSynced: ['Heath Stone', 'Bob Embury'], fetchedAt: nowIso(),
     };
   }
@@ -4272,12 +4272,12 @@ export class MockBackend implements PortalApi {
     const last = dealId.replace(/^The | family$/g, '');
     return {
       id: dealId, name: `${dealId}: journey`, pipeline: 'Family Journey', stage: 'Discovery', amount: 36000,
-      fields: [{ label: 'Deal owner', value: 'Bob Embury' }, { label: 'Close Date', value: '30 Jan 2027' }, { label: 'Deal source', value: 'CEF Scotland introduction' }],
+      fields: [{ label: 'Deal owner', value: 'Bob Embury' }, { label: 'Close Date', value: '30 Jan 2027' }, { label: 'Deal source', value: 'Harbour Forum introduction' }],
       contacts: [{ id: 'c1', name: `Sam ${last}`, email: `sam.${last.toLowerCase()}@example.com`, title: 'Founder', fields: [{ label: 'Lifecycle stage', value: 'Opportunity' }], url: 'https://app.hubspot.com/' }],
       companies: [{ id: 'co1', name: dealId, fields: [{ label: 'City', value: 'Edinburgh' }], url: 'https://app.hubspot.com/' }],
       activity: [
         { id: 'a1', kind: 'Meeting', at: nowIso(), title: 'Discovery session one', body: 'Talked through the family\'s hopes for the next generation.' },
-        { id: 'a2', kind: 'Note', at: nowIso(), title: 'Note', body: 'Introduced by CEF Scotland. Keen to involve the grandchildren.' },
+        { id: 'a2', kind: 'Note', at: nowIso(), title: 'Note', body: 'Introduced by Harbour Forum. Keen to involve the grandchildren.' },
       ],
       activityHidden: [], url: 'https://app.hubspot.com/', fetchedAt: nowIso(),
     };

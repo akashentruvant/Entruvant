@@ -285,7 +285,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Reported from a phone: the charity bottom bar showed all eight pages, with labels wrapping and a placeholder icon on most. It now shows Overview, In person, Due diligence and Messages; the rest sit under More. Partners drop from five to four.',
       'New icons for In person, Due diligence and Joint plan.',
     ],
-    proof: '1 new app check (79): every role has at most four places in the bar, each with its own icon; phone screenshots as Eastside Night Shelter and CEF',
+    proof: '1 new app check (79): every role has at most four places in the bar, each with its own icon; phone screenshots as Eastside Night Shelter and Harbour Forum',
     commits: ['215bbbc'],
   },
   {
@@ -356,7 +356,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Impact: introductions, families and families per stage, which partners could already see; member, lesson and course totals only once three or more families are in, so a total never describes one family. Staff see all totals.',
       'Documents are written in the portal and shown under both names, ready to print or save as PDF. Drafts are hidden from the partner.',
     ],
-    proof: '32 new database checks (605 in all); 3 new app checks (68); browser run as the CEF partner and Heath',
+    proof: '32 new database checks (605 in all); 3 new app checks (68); browser run as the demo partner and Heath',
     commits: ['bd3edfb'],
   },
   {

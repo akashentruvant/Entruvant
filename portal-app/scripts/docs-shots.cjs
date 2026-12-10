@@ -17,8 +17,8 @@ const ROOT = join(__dirname, '..');
 const BASE = process.env.DOCS_BASE || 'http://localhost:4210';
 const OUT = join(ROOT, 'public/img/docs');
 const LOGIN = {
-  family: 'margaret@lau.family', ops: 'akash@entruvant.com', advisor: 'bob@entruvant.com', giving: 'lawrence@entruvant.com',
-  sales: 'heath@entruvant.com', partner: 'cef@partners.entruvant.com', charity: 'eastside@charities.entruvant.com',
+  family: 'margaret@avery.family', ops: 'akash@entruvant.com', advisor: 'bob@entruvant.com', giving: 'lawrence@entruvant.com',
+  sales: 'heath@entruvant.com', partner: 'harbour@partners.entruvant.com', charity: 'eastside@charities.entruvant.com',
 };
 const HIDE = '.demo, .as-fab { display: none !important; } * { caret-color: transparent !important; }';
 
