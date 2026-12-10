@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 171,
+  commits: 172,
   migrations: 58,
   serverFunctions: 13,
   databaseChecks: 1013,
@@ -44,7 +44,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Sales never sees costs, budgets, profit or invoices; families see only proposals sent to them, never the deal, the send list or the discount limit; no other team member sees any amount.',
     ],
     proof: '36 new database checks (1013 in all); 16 new app checks (143 in all); checked in the browser as the Ops lead, Sales and two family members, through accept, invoice, paid and export',
-    commits: [],
+    commits: ['c275a9c'],
   },
   {
     date: '2026-12-10', time: '23:59', ref: 'B34', area: 'Families', status: 'built',
