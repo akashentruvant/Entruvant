@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 137,
-  migrations: 50,
+  commits: 139,
+  migrations: 51,
   serverFunctions: 12,
-  databaseChecks: 823,
+  databaseChecks: 849,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
-  screens: 62,
+  screens: 65,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B22', area: 'Families', status: 'built',
+    title: 'A profile for everyone',
+    detail: [
+      'Every person in the portal (family, team, partner, charity) now has a profile: a photograph, title, pronouns, a line in their own words, where they are and their local time, working hours, a phone number and a status that clears itself on a chosen day.',
+      'Photographs are shrunk to a square in the browser, which also removes their hidden details, and kept in a private store, fetched through short-lived links. Phone and place are shown only to those close to the person; other families see a public profile without them. Faces now appear on the menu button, Team, Families, Tasks and Inbox.',
+    ],
+    proof: '26 new database checks (849 in all); applied on TEST; checked on desktop and phone with demo data',
+    commits: ['44d2b75'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B23', area: 'Families', status: 'built',
     title: 'Forms and questionnaires',
