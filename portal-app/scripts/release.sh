@@ -22,6 +22,8 @@ if [ -n "$CODE" ] && [ "$NEXT" -eq 0 ]; then
 fi
 npx tsc -b
 npx vitest run >/dev/null
+# The guides: any page whose screens changed since it was last read stops the release (scripts/docs-check.mjs).
+node --no-warnings scripts/docs-check.mjs
 if [ "$NEXT" -eq 1 ]; then
   TODAY=$(TZ=Europe/London date +%F)
   sed -i "s/date: 'next'/date: '$TODAY'/" "$LOG"

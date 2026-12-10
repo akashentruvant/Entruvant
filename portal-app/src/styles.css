@@ -2665,3 +2665,10 @@ p.ex-note{margin:0;font-size:14px}
   .dc-next{grid-column:1}
 }
 .dc-body>h2:first-child{border-top:0;padding-top:0;margin-top:8px}
+.dc-where{margin:12px 0 0;font-size:14px;color:var(--mute)}.dc-where b{color:var(--navy);font-weight:600}
+.dc-recent{margin-top:32px;padding:18px 22px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.dc-recent h2{font-size:18px;margin-bottom:10px}
+.dc-recent ul{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:10px}
+.dc-recent li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;font-size:15px;line-height:1.5}
+.dc-recent time{color:var(--goldtx);font-weight:600;font-size:13.5px;padding-top:1px}
+@media (max-width:760px){.dc-recent li{grid-template-columns:minmax(0,1fr);gap:2px}}

@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useUser } from '../auth/AuthContext';
 import { SPACES, type DocPage, type DocSpace, type Space } from '../docs/content';
-import { Body, parse, plain } from '../docs/md';
+import { Body, links, parse, plain } from '../docs/md';
+import { CHANGELOG, type Audience } from '../changelog';
+import { menuFor } from '../ui/Layout';
+import { fmtDate } from '../ui/hooks';
 import type { Role } from '../data/types';
 
 /** Which guides each kind of account may open. The team reads every guide, to help the people they serve. */
@@ -10,6 +13,25 @@ export const SPACES_FOR: Record<Role, Space[]> = { family: ['family'], partner: 
 
 export function spacesFor(role: Role): DocSpace[] {
   return SPACES_FOR[role].map((id) => SPACES.find((s) => s.id === id)!);
+}
+
+const ROLE_OF: Record<Space, Role> = { family: 'family', partner: 'partner', charity: 'charity', team: 'advisor' };
+
+/** Where the page's main screen sits in its readers' menu, read from the menu itself so it never drifts. */
+export function menuPath(space: Space, page: DocPage): string | null {
+  const { groups, utility } = menuFor(ROLE_OF[space], false, true);
+  for (const to of [...(page.screens ?? []).filter((x) => x.startsWith('/')), ...links(page.body)]) {
+    for (const g of groups) { const hit = g.items.find(([t]) => t === to); if (hit) return groups.length > 1 ? `${g.title} › ${hit[1]}` : hit[1]; }
+    const u = utility.find(([t]) => t === to); if (u) return u[1];
+  }
+  return null;
+}
+
+/** Released changes that name this guide page, newest first. Unreleased work ('next') is not shown. */
+export function changesFor(space: Space, slug: string) {
+  const aud: Audience = space;
+  return CHANGELOG.filter((r) => r.date !== 'next').flatMap((r) => r.changes
+    .filter((c) => c.audience === aud && c.docs?.includes(`${space}/${slug}`)).map((c) => ({ date: r.date, text: c.text })));
 }
 
 const flat = (s: DocSpace) => s.sections.flatMap((sec) => sec.pages.map((p) => ({ ...p, section: sec.title })));
@@ -115,6 +137,8 @@ function SpaceHome({ space }: { space: DocSpace }) {
 function Article({ space, page }: { space: DocSpace; page: DocPage & { section: string } }) {
   const blocks = useMemo(() => parse(page.body), [page.body]);
   const toc = blocks.filter((b): b is Extract<typeof b, { t: 'h2' | 'h3' }> => b.t === 'h2' || b.t === 'h3');
+  const where = menuPath(space.id, page);
+  const recent = changesFor(space.id, page.slug);
   const all = flat(space);
   const i = all.findIndex((p) => p.slug === page.slug);
   const prev = all[i - 1], next = all[i + 1];
@@ -129,7 +153,15 @@ function Article({ space, page }: { space: DocSpace; page: DocPage & { section: 
         <p className="dc-crumb"><Link to={`/docs/${space.id}`}>{space.title}</Link><span aria-hidden> / </span>{page.section}</p>
         <h1>{page.title}</h1>
         <p className="dc-lead">{page.summary}</p>
+        {where && <p className="dc-where">In the menu: <b>{where}</b></p>}
         <div className="dc-body"><Body blocks={blocks} /></div>
+        {recent.length > 0 && (
+          <section className="dc-recent" aria-labelledby="dc-recent-h">
+            <h2 id="dc-recent-h">Recent changes</h2>
+            <ul>{recent.slice(0, 4).map((c, k) => <li key={k}><time>{fmtDate(c.date)}</time><span>{c.text}</span></li>)}</ul>
+            {recent.length > 4 && <Link to="/updates">Everything that has changed</Link>}
+          </section>
+        )}
         <nav className="dc-pn" aria-label="Previous and next">
           {prev ? <Link to={`/docs/${space.id}/${prev.slug}`} className="dc-prev"><small>Previous</small><b>{prev.title}</b></Link> : <span />}
           {next ? <Link to={`/docs/${space.id}/${next.slug}`} className="dc-next"><small>Next</small><b>{next.title}</b></Link> : <span />}

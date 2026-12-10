@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { SPACES, type Space } from './content';
 import { links, parse, plain } from './md';
 import { menuFor } from '../ui/Layout';
-import { searchDocs, spacesFor, SPACES_FOR } from '../pages/Docs';
+import { changesFor, menuPath, searchDocs, spacesFor, SPACES_FOR } from '../pages/Docs';
+import { CHANGELOG } from '../changelog';
+import app from '../App.tsx?raw';
 import type { Role } from '../data/types';
 
+const FILES = new Set(Object.keys(import.meta.glob('/src/**/*.{ts,tsx}')).map((f) => f.slice(1)));
 const ROLE: Record<Space, Role> = { family: 'family', partner: 'partner', charity: 'charity', team: 'advisor' };
 /** Pages reachable without being in the menu. */
 const EXTRA: Partial<Record<Space, string[]>> = { family: ['/family/areas'] };
@@ -57,5 +60,32 @@ describe('guides', () => {
     const b = parse('## Same\ntext\n## Same\n- a\n- b\n> note\n> more');
     expect(b.filter((x) => x.t === 'h2').map((x) => (x as { id: string }).id)).toEqual(['same', 'same-2']);
     expect(b.find((x) => x.t === 'note')).toEqual({ t: 'note', text: 'note more' });
+  });
+
+  const ids = new Set(SPACES.flatMap((s) => s.sections.flatMap((x) => x.pages.map((p) => `${s.id}/${p.slug}`))));
+
+  it('changes in What’s new point only at guide pages that exist, in their own audience', () => {
+    for (const r of CHANGELOG) for (const c of r.changes) for (const d of c.docs ?? []) {
+      expect(ids.has(d), `${r.date}: ${d}`).toBe(true);
+      expect(d.split('/')[0], `${r.date}: ${d}`).toBe(c.audience);
+    }
+  });
+
+  it('every family, partner and charity change not yet released says which guide pages it touches', () => {
+    for (const r of CHANGELOG.filter((x) => x.date === 'next')) for (const c of r.changes)
+      if (c.audience !== 'team') expect(c.docs, `next: ${c.text.slice(0, 60)}`).toBeDefined();
+  });
+
+  it('recent changes and menu places come from the changelog and the menu', () => {
+    expect(changesFor('family', 'ten-areas').length).toBeGreaterThan(0);
+    const tasks = SPACES.find((s) => s.id === 'family')!.sections.flatMap((x) => x.pages).find((p) => p.slug === 'tasks')!;
+    expect(menuPath('family', tasks)).toBe('Your journey › Tasks');
+  });
+
+  it('screens named by a page exist', () => {
+    for (const s of SPACES) for (const p of s.sections.flatMap((x) => x.pages)) for (const x of p.screens ?? []) {
+      if (x.startsWith('src/')) expect(FILES.has(x), x).toBe(true);
+      else expect(app.includes(`path="${x.split('/').pop()}"`) || app.includes(`path="${x}"`), x).toBe(true);
+    }
   });
 });

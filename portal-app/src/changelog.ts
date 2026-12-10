@@ -12,12 +12,18 @@ export type Audience = 'team' | 'family' | 'partner' | 'charity';
 export interface Change {
   audience: Audience;
   text: string;
+  /** The guide pages this change touches ('family/tasks'), shown on them as a recent change. Required on family,
+   *  partner and charity lines from now on ([] when no guide is affected); docs.test.ts checks it. */
+  docs?: string[];
 }
 
 export interface Release {
   /** YYYY-MM-DD, or 'next' for work not yet released (release.sh stamps the date). */
   date: string;
+  /** The team's title. Families, partners and charities see their own title from `titles` when one is given:
+   *  a title naming team work must give one for every other audience in the release (changelog.test.ts). */
   title: string;
+  titles?: Partial<Record<Exclude<Audience, 'team'>, string>>;
   /** A picture of the release, from demo data only (never a real family): file in public/img/changes/. */
   shot?: { src: string; alt: string; caption?: string };
   changes: Change[];
@@ -28,25 +34,26 @@ export const CHANGELOG: Release[] = [
     date: '2026-12-10',
     title: 'Guides to the portal',
     changes: [
-      { audience: 'family', text: 'Guides, from the menu: how every part of your portal works, from signing in to your giving strategy, with search.' },
-      { audience: 'partner', text: 'Guides, from the menu: how your partner portal works, with search.' },
-      { audience: 'charity', text: 'Guides, from the menu: how your charity portal works, with search.' },
+      { audience: 'family', text: 'Guides, from the menu: how every part of your portal works, from signing in to your giving strategy, with search.', docs: ['family/welcome'] },
+      { audience: 'partner', text: 'Guides, from the menu: how your partner portal works, with search.', docs: ['partner/welcome'] },
+      { audience: 'charity', text: 'Guides, from the menu: how your charity portal works, with search.', docs: ['charity/welcome'] },
       { audience: 'team', text: 'Guides (/docs): a team handbook plus every client guide, so you can see what families, partners and charities are told. Edit src/docs/content.ts when a feature changes.' },
     ],
   },
   {
     date: '2026-12-10',
     title: 'Your ten areas over time, sales time, expenses and a sharper desk',
+    titles: { family: 'Your ten areas over time' },
     changes: [
-      { audience: 'family', text: 'Your ten areas now keep a history. Each time you check in, the page shows where you started, where you are now, whether you reached what you hoped for a year ago, and a chart for each area. Each slider saves as you move it. Only you and your advisor see it, never the rest of your family.' },
+      { audience: 'family', text: 'Your ten areas now keep a history. Each time you check in, the page shows where you started, where you are now, whether you reached what you hoped for a year ago, and a chart for each area. Each slider saves as you move it. Only you and your advisor see it, never the rest of your family.', docs: ['family/ten-areas'] },
       { audience: 'team', text: 'Ten areas over time on each family page: every member\u2019s check-ins, the change since their first, and the hopes they reached.' },
       { audience: 'team', text: 'Hours for Operations is now in tabs: families, approvals, utilisation, forecast, bookings, invoice drafts, sales time and policy, with counts on what is waiting.' },
       { audience: 'team', text: 'Each role has its own desk on This week: four headline figures and a ranked Do next list for Delivery, Sales and Giving.' },
       { audience: 'team', text: 'Sales time names the prospect (a HubSpot deal or an introduction) and the step: research, outreach, meetings, proposal, follow-up or admin. Time to convert shows the hours and weeks each family took to join and where the time went. You see your own; Operations sees everyone\u2019s.' },
       { audience: 'team', text: 'The Sales desk reads your HubSpot tasks, meetings and contacts\u2019 key dates. Overdue and this week\u2019s tasks join Do next; the rest wait in Coming up. Read live, never stored, and never the text of notes or tasks.' },
-      { audience: 'team', text: 'Expenses (The firm \u2192 Expenses): claim back anything you paid for the firm. Add the amount, what it was for, a family if it was for one, and a photo or PDF of the receipt, or say why there is none; mileage is worked out at 45p a mile. Submit one at a time or several together. Operations approves or sends back with a reason, then marks claims paid, and you are told at each step. Only you and Operations see the amounts. Nobody approves their own claim.' },
-      { audience: 'team', text: 'Admin console: a Needs attention page first (who has no two-step, open deletion requests and how long they have waited, invitations not taken up, families nobody has signed in to, and what is waiting). Team roles are set from People, with two-step shown for every account, filters and a download. The access log can be read for any dates, filtered by person and family, and downloaded.' },
-      { audience: 'team', text: 'An expenses deputy, named by Operations in the admin console, reviews and pays the Ops lead\u2019s own claims and sees no one else\u2019s.' },
+      { audience: 'team', text: 'Expenses (The firm \u2192 Expenses): claim back anything you paid for the firm. Add the amount, what it was for, a family if it was for one, and a photo or PDF of the receipt, or say why there is none; mileage is worked out at 45p a mile. Submit one at a time or several together. Operations approves or sends back with a reason, then marks claims paid, and you are told at each step. Only you and Operations see the amounts. Nobody approves their own claim.', docs: ['team/expenses'] },
+      { audience: 'team', text: 'Admin console: a Needs attention page first (who has no two-step, open deletion requests and how long they have waited, invitations not taken up, families nobody has signed in to, and what is waiting). Team roles are set from People, with two-step shown for every account, filters and a download. The access log can be read for any dates, filtered by person and family, and downloaded.', docs: ['team/admin'] },
+      { audience: 'team', text: 'An expenses deputy, named by Operations in the admin console, reviews and pays the Ops lead\u2019s own claims and sees no one else\u2019s.', docs: ['team/admin', 'team/expenses'] },
       { audience: 'team', text: 'Operations can now give a task to any family from New task, not only the families they advise.' },
       { audience: 'team', text: 'Team this month and the Hours tabs now show the whole team, including anyone invited who has not signed in yet.' },
       { audience: 'team', text: 'Tidier screens: the timer\u2019s Start button and every button beside a field now line up, the Your time page is styled throughout, and no page scrolls sideways on a phone. On a phone, tables of figures line up in even columns.' },
@@ -80,6 +87,7 @@ export const CHANGELOG: Release[] = [
   {
     date: '2026-12-10',
     title: 'Your whole journey, and one home for the team',
+    titles: { family: 'Your whole journey, forms and a new Giving page' },
     changes: [
       { audience: 'team', text: 'Your time (in the menu under The firm): log time with a timer that survives a refresh, by the day (hours, or from and to), on a weekly timesheet, or from a calendar week. Time is for a family (and a line in its plan) or for the firm: admin, sales, partners, training, travel. Your day shows the connections you held and the time you booked, ready to log in one click. Submit each week for the Ops lead to approve.' },
       { audience: 'team', text: 'Time off: ask for holiday, training or family time and see your allowance left; sick days are recorded at once. Everyone can see who is away. Your numbers shows your hours each week and day against your contracted hours.' },
@@ -205,6 +213,7 @@ export const CHANGELOG: Release[] = [
   {
     date: '2026-12-09',
     title: 'The community and the admin console',
+    titles: { family: 'The Entruvant community' },
     changes: [
       { audience: 'family', text: 'The Entruvant community: a private place to share what you are learning with other Entruvant families, or with your own family only. Posts for all families are read by the team first, and you can post without your name. It appears in your menu once it opens.' },
       { audience: 'team', text: 'Community (menu): the families’ conversations and a queue of posts and replies waiting for the team, with Publish or Do not publish and an optional note to the writer. Anything a family reports is hidden again until one of you looks.' },
@@ -226,6 +235,7 @@ export const CHANGELOG: Release[] = [
   {
     date: '2026-12-09',
     title: 'A new Academy, and the build log',
+    titles: { family: 'A new Academy' },
     changes: [
       { audience: 'family', text: 'The Academy, rebuilt: each course opens with what you will take away, then its lessons in sections, with a tick as you finish each one. Pick up where you left off from the Academy page.' },
       { audience: 'family', text: 'Videos play inside the portal. Knowledge checks show how you did straight away, and you can try again. Each lesson has its own resources, private notes only you can read, and a discussion for your family and your advisor.' },
@@ -238,6 +248,7 @@ export const CHANGELOG: Release[] = [
   {
     date: '2026-12-09',
     title: 'Your plan, and hours for the team',
+    titles: { family: 'Your plan, and documents for one person' },
     changes: [
       { audience: 'family', text: 'Your plan: the time Entruvant sets aside for your family at each stage, from the first conversation to the Mantle. Open it from Home, under “You are here”.' },
       { audience: 'family', text: 'A document written for one of you, such as your own Discovery Report, is now seen only by you and your advisor, not the rest of your family.' },
@@ -360,6 +371,7 @@ export const CHANGELOG: Release[] = [
   {
     date: '2026-12-08',
     title: 'Tasks you can work together, and a home page per role',
+    titles: { family: 'Tasks you can work together' },
     changes: [
       { audience: 'family', text: 'Tasks now have a board and a list. Move tasks between To do, In progress and Done, tick off checklists, and comment on a task with your family and advisor.' },
       { audience: 'team', text: 'Today page for each role: Delivery, Sales & Relationships, Giving, and Ops & Tech. Anyone can open any role’s view.' },

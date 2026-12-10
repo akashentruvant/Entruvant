@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useUser } from '../auth/AuthContext';
-import { CHANGELOG, type Audience } from '../changelog';
+import { CHANGELOG, type Audience, type Release } from '../changelog';
 import { PageHead } from '../ui/bits';
 import { fmtDate } from '../ui/hooks';
 import type { Role } from '../data/types';
@@ -12,6 +12,11 @@ const SEEN = 'entruvant_seen_changes';
 /** The releases, and the changes in them, that this person should see. */
 export function visibleChanges(role: Role) {
   return CHANGELOG.map((r) => ({ ...r, changes: r.changes.filter((c) => MINE[role].includes(c.audience)) })).filter((r) => r.changes.length);
+}
+
+/** The release's title as this person should read it: the team's own titles name team work. */
+export function titleFor(r: Release, role: Role) {
+  return role === 'advisor' ? r.title : r.titles?.[role] ?? r.title;
 }
 
 /** True when there are changes this person has not opened the page to see. */
@@ -67,7 +72,7 @@ export default function Updates() {
               <i className="clog-dot" aria-hidden="true" />
             </header>
             <div className="clog-body">
-              <h2>{r.title}</h2>
+              <h2>{titleFor(r, me.role)}</h2>
               {r.shot && (
                 <figure className="clog-shot">
                   <div className="clog-mat"><img src={`${import.meta.env.BASE_URL}${r.shot.src}`} alt={r.shot.alt} loading="lazy" width={1600} height={1000} /></div>

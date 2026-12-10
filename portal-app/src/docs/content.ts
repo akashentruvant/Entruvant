@@ -11,7 +11,11 @@
  */
 export type Space = 'family' | 'partner' | 'charity' | 'team';
 
-export interface DocPage { slug: string; title: string; summary: string; body: string }
+export interface DocPage {
+  slug: string; title: string; summary: string; body: string;
+  /** Screens this page describes beyond those it links to: routes, or files under src/ (scripts/docs-check.mjs). */
+  screens?: string[];
+}
 export interface DocSection { title: string; pages: DocPage[] }
 export interface DocSpace { id: Space; title: string; tagline: string; sections: DocSection[] }
 
@@ -25,6 +29,7 @@ const family: DocSpace = {
       pages: [
         {
           slug: 'welcome',
+          screens: ['/family'],
           title: 'Welcome to your portal',
           summary: 'What the portal is for and how it is laid out.',
           body: `
@@ -103,6 +108,7 @@ Our work with a family follows seven stages. [My journey](/family/journey) shows
         },
         {
           slug: 'tasks',
+          screens: ['src/ui/TaskBoard.tsx'],
           title: 'Tasks',
           summary: 'What is yours to do, and how to mark progress.',
           body: `
@@ -441,6 +447,7 @@ const team: DocSpace = {
         },
         {
           slug: 'tasks',
+          screens: ['/advisor/tasks', 'src/ui/NewTask.tsx'],
           title: 'Giving out tasks',
           summary: 'Tasks for families and for each other.',
           body: `
@@ -467,6 +474,7 @@ On [Forms](/advisor/forms), write a form once and send it to a whole family or c
       pages: [
         {
           slug: 'families',
+          screens: ['/advisor/families/:id'],
           title: 'Working with a family',
           summary: 'The family page and what it shows you.',
           body: `
@@ -481,6 +489,7 @@ Move the stage after you have spoken with the family. Tasks and documents for th
         },
         {
           slug: 'documents',
+          screens: ['/advisor/families/:id'],
           title: 'Publishing a document',
           summary: 'Folders, versions, and who a document is for.',
           body: `
@@ -551,6 +560,7 @@ Amounts and receipts are seen by you and Operations only. A claim charged to a f
         },
         {
           slug: 'security',
+          screens: ['/security'],
           title: 'Security for the team',
           summary: 'Two-step, devices and what never to do.',
           body: `

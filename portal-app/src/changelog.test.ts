@@ -43,4 +43,13 @@ describe('what is new, by role', () => {
     const all = visibleChanges('advisor').reduce((k, r) => k + r.changes.length, 0);
     expect(all).toBe(CHANGELOG.reduce((k, r) => k + r.changes.length, 0));
   });
+  it('families, partners and charities never see a title that names team work', () => {
+    const TEAM = /expense|sales|admin|build log|\bteam\b|hubspot|pipeline|console|desk|staff|hours|per role|invoice/i;
+    for (const r of CHANGELOG) for (const aud of ['family', 'partner', 'charity'] as const) {
+      if (!r.changes.some((c) => c.audience === aud)) continue;
+      const shown = r.titles?.[aud] ?? r.title;
+      expect(shown, `${r.date} ${aud}: ${r.title}`).not.toMatch(TEAM);
+    }
+  });
 });
+
