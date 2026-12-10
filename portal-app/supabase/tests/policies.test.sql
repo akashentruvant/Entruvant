@@ -1595,6 +1595,8 @@ select t.eq('hours are for Ops only', t.n($$select 1 where team_dashboard()->'ho
 select t.as_user('heath');
 select t.eq('the family''s own advisor sees its name', t.n($$select 1 from jsonb_array_elements(team_dashboard()->'needsAttention') e where e->>'name' = 'The Okafor family'$$), 1);
 select t.as_akash();
+select t.eq('an eight-week trend, oldest first', jsonb_array_length(team_dashboard()->'weeks'), 8);
+select t.eq('... ending this week', ((team_dashboard()->'weeks'->7->>'week')::date = date_trunc('week', now())::date)::int, 1);
 select t.eq('Ops sees hours', t.n($$select 1 where jsonb_typeof(team_dashboard()->'hours') = 'object'$$), 1);
 select t.eq('stages are listed in journey order', ((team_dashboard()->'stages'->0->>'stage') = 'snapshot')::int, 1);
 reset role;

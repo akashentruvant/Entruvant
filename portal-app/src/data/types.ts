@@ -875,6 +875,10 @@ export interface TeamDashboard {
   families: number;
   newThisWeek: number;
   movedThisWeek: number;
+  /** The seven days before this week's, for comparison. */
+  lastWeek: { newFamilies: number; moved: number; lessons: number };
+  /** Eight calendar weeks (Monday start), oldest first. */
+  weeks: { week: string; lessons: number; answering: number; moves: number; held: number; newFamilies: number }[];
   stages: { stage: Stage; families: number; medianDays: number | null; alertDays: number | null }[];
   needsAttention: { familyId: string | null; name: string | null; stage: Stage; days: number }[];
   tasksOverdue: number;

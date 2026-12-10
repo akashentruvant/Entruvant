@@ -24,9 +24,9 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 124,
-  migrations: 46,
+  migrations: 47,
   serverFunctions: 12,
-  databaseChecks: 787,
+  databaseChecks: 789,
   liveChecks: 21,
   appChecks: 91,
   linesOfCode: 17000,
@@ -41,8 +41,9 @@ export const BUILD_LOG: BuildEntry[] = [
     detail: [
       'Migration 0045 starts a stage history: every move is recorded with when and who. Until now only the current stage was kept, so time in stage could not be known; existing families start from their last known move.',
       'One page for the team: families by stage with the typical days in each, families past a first-guess threshold, Academy connections and lessons, Discovery activity, overdue tasks, giving strategies and due diligence, partner introductions, trusted-partner requests, and hours for Ops only. Counts only; a family is named only to someone who can already open it.',
+      'Drawn, not listed: an eight-week line of lessons, Discovery answers, connections held and stage moves (migration 0046); headline figures with last week beside them and a sparkline; families by stage as bars; time in stage against each stage’s threshold; connections and giving strategies as rings; introductions as a funnel; and for each family past its threshold, a bar with the overrun in red.',
     ],
-    proof: '15 new database checks (787 in all); 1 new app check; checked on desktop and phone',
+    proof: '17 new database checks (789 in all); 1 new app check; checked on desktop and phone',
     commits: ['5cf79c1'],
   },
   {

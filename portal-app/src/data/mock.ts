@@ -2107,6 +2107,15 @@ export class MockBackend implements PortalApi {
       families: fams.length,
       newThisWeek: fams.filter((f) => t(f.createdAt) >= week).length,
       movedThisWeek: 0,
+      lastWeek: { newFamilies: fams.filter((f) => t(f.createdAt) >= week - 7 * DAY && t(f.createdAt) < week).length, moved: 0,
+        lessons: ours(this.db.progress).filter((p) => t(p.completedAt) >= week - 7 * DAY && t(p.completedAt) < week).length },
+      weeks: Array.from({ length: 8 }, (_, k) => {
+        const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - (7 - k) * 7);
+        const a = mon.getTime(), b = a + 7 * DAY, inW = (x?: string) => t(x) >= a && t(x) < b;
+        return { week: mon.toISOString().slice(0, 10), lessons: ours(this.db.progress).filter((p) => inW(p.completedAt)).length,
+          answering: new Set(ours(this.db.answers).filter((x) => inW(x.updatedAt)).map((x) => x.userId)).size, moves: 0,
+          held: conns.filter((c) => c.status === 'held' && inW(c.startsAt)).length, newFamilies: fams.filter((f) => inW(f.createdAt)).length };
+      }),
       stages,
       needsAttention,
       tasksOverdue: ours(this.db.tasks).filter((x) => !x.done && x.due && x.due < today).length,
