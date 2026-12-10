@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Tell us how we are doing',
     changes: [
       { audience: 'family', text: 'You can now rate what we deliver, from one to five stars with a comment if you wish: each course in the Academy, each document we prepare for you, and each stage of your journey once you have finished it. Only your advisor and our Operations lead read it, never the rest of your family. You can change a rating at any time.' },
