@@ -5,6 +5,7 @@ import { api } from '../data';
 import type { RoadmapVote, RoadmapVoteRow } from '../data/types';
 import type { Audience } from '../changelog';
 import { PROJECTS, ROADMAP, type Horizon, type RItem, type RStatus } from '../roadmap';
+import { MORE } from '../roadmapMore';
 
 // Roadmap, in the spirit of a fast issue tracker: dense rows, status icons, a
 // side panel, keyboard navigation (j/k or arrows, Enter, Esc).
@@ -216,6 +217,7 @@ export default function Roadmap() {
               {team && <><dt>Owner</dt><dd>{current.owner ?? <span className="muted">Not set</span>}</dd></>}
               {team && <><dt>Seen by</dt><dd>{['Team', ...current.for.filter((a) => a !== 'team').map((a) => AUD[a])].join(', ')}</dd></>}
             </dl>
+            <MorePanel item={current} audience={audience} onOpen={(id) => { const n = flat.findIndex((x) => x.id === id); if (n >= 0) { setCursor(n); setOpen(id); } }} known={(id) => flat.some((x) => x.id === id)} />
             {canVote(current) && <VoteBox key={current.id} item={current.id} votes={familyVotes(current.id)} onChange={loadVotes} />}
             {team && (
               <div className="rm-asked">
@@ -239,6 +241,39 @@ export default function Roadmap() {
           </aside>
         </>
       )}
+    </div>
+  );
+}
+
+/** The fuller description of an item. Families and partners read only their own block. */
+function MorePanel({ item, audience, onOpen, known }: { item: RItem; audience: Audience | null; onOpen: (id: string) => void; known: (id: string) => boolean }) {
+  const m = MORE[item.id];
+  if (!m) return null;
+  const team = audience === null;
+  const own = team ? m.team : audience === 'family' ? m.family : audience === 'partner' ? m.partner : undefined;
+  if (!own) return null;
+  const done = item.status === 'done';
+  const t = team ? m.team : null;
+  const needs = (t?.needs ?? []).filter(known);
+  return (
+    <div className="rm-more">
+      <section>
+        <p className="lbl">{done ? 'What it does' : team ? 'What it will do' : 'What you will be able to do'}</p>
+        <ul className="rm-pts">{own.what.map((w) => <li key={w}>{w}</li>)}</ul>
+      </section>
+      {own.why && <section><p className="lbl">Why it matters</p><p className="rm-why">{own.why}</p></section>}
+      {t?.left && t.left.length > 0 && (
+        <section><p className="lbl">Still to do</p><ul className="rm-pts rm-todo">{t.left.map((w) => <li key={w}>{w}</li>)}</ul></section>
+      )}
+      {needs.length > 0 && (
+        <section><p className="lbl">Waits on</p>
+          <div className="rm-needs">{needs.map((id) => { const n = ROADMAP.find((x) => x.id === id)!; return (
+            <button key={id} className="rm-need" onClick={() => onOpen(id)}><StatusIcon s={n.status} /><span className="rm-id">{id}</span><span>{n.title}</span></button>
+          ); })}</div>
+        </section>
+      )}
+      {t?.ref && <p className="rm-ref"><span className="lbl">Reference</span>{t.ref}</p>}
+      {done && own.open && <Link className="btn ghost rm-open" to={own.open}>Open it in the portal</Link>}
     </div>
   );
 }

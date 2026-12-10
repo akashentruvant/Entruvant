@@ -26,7 +26,7 @@ export const BUILD_TOTALS = {
   commits: 150,
   migrations: 54,
   serverFunctions: 13,
-  databaseChecks: 928,
+  databaseChecks: 931,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
