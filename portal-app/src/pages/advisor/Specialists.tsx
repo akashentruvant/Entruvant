@@ -5,7 +5,7 @@ import { api } from '../../data';
 import type { Specialist, SpecialistArea, SpecialistRequest, SpecialistRequestStatus } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { AREA, REQ_STATUS, checkedLabel } from '../../ui/specialists';
+import { AREA, REQ_STATUS, checkedLabel, listing } from '../../ui/specialists';
 
 const STATUSES: SpecialistRequestStatus[] = ['requested', 'introduced', 'declined', 'closed'];
 
@@ -85,7 +85,7 @@ function Directory({ firms, ops, onDone }: { firms: Specialist[]; ops: boolean; 
         <div key={f.id} className="row">
           <span style={{ flex: 1 }}>
             <b>{f.name}</b> <span className="muted small">{AREA[f.area]}{f.location ? ` · ${f.location}` : ''}</span>
-            {!f.active && <span className="tv-pill" style={{ marginLeft: 8 }}>Hidden from families</span>}
+            {listing(f).note && <span className="tv-pill" style={{ marginLeft: 8 }}>{listing(f).note}</span>}
             {f.commercial && <><br /><span className="small">Commercial: {f.commercial}</span></>}
             <br /><span className="muted small">{checkedLabel(f.checkedOn) || 'Not yet checked'}</span>
           </span>
@@ -97,8 +97,9 @@ function Directory({ firms, ops, onDone }: { firms: Specialist[]; ops: boolean; 
 }
 
 function Edit({ firm, onDone, onCancel }: { firm?: Specialist; onDone: () => void; onCancel: () => void }) {
-  const [f, setF] = useState<Omit<Specialist, 'id'> & { id?: string }>(firm ?? { name: '', area: 'legal', summary: '', askedFor: [], location: '', website: '', commercial: '', checkedOn: '', active: true });
+  const [f, setF] = useState<Omit<Specialist, 'id'> & { id?: string }>(firm ?? { name: '', area: 'legal', summary: '', askedFor: [], location: '', website: '', commercial: null, checkedOn: '', active: true });
   const [asked, setAsked] = useState((firm?.askedFor ?? []).join('\n'));
+  const [rel, setRel] = useState(firm?.commercial ?? '');
   const [err, setErr] = useState('');
   const set = <K extends keyof Specialist>(k: K, v: Specialist[K]) => setF({ ...f, [k]: v });
   async function save(e: FormEvent) {
@@ -111,14 +112,22 @@ function Edit({ firm, onDone, onCancel }: { firm?: Specialist; onDone: () => voi
         <label>Firm<input required maxLength={120} value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
         <label>Area<select value={f.area} onChange={(e) => set('area', e.target.value as SpecialistArea)}>{Object.entries(AREA).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label>Where<input maxLength={120} value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. London and remote" /></label>
-        <label>Checked by us on<input type="date" value={f.checkedOn ?? ''} onChange={(e) => set('checkedOn', e.target.value)} /></label>
+        <label>Checked by us on<input type="date" max={new Date().toISOString().slice(0, 10)} value={f.checkedOn ?? ''} onChange={(e) => set('checkedOn', e.target.value)} /></label>
       </div>
       <label>What they do (shown to families)<textarea rows={2} maxLength={600} value={f.summary} onChange={(e) => set('summary', e.target.value)} /></label>
       <label>Often asked for (one per line, up to eight)<textarea rows={3} value={asked} onChange={(e) => setAsked(e.target.value)} /></label>
-      <label>Our commercial relationship (leave empty if none; families must confirm they have read it before asking)
-        <textarea rows={2} maxLength={400} value={f.commercial} onChange={(e) => set('commercial', e.target.value)} placeholder="e.g. Entruvant receives a referral fee when an introduction becomes an engagement." />
-      </label>
+      <fieldset className="sp-rel">
+        <legend>Our commercial relationship with this firm</legend>
+        <label className="chk"><input type="radio" name="rel" checked={f.commercial === ''} onChange={() => set('commercial', '')} /> We have none: no fee, payment or other benefit either way</label>
+        <label className="chk"><input type="radio" name="rel" checked={f.commercial !== null && f.commercial !== ''} onChange={() => set('commercial', rel || ' ')} /> We have one, described below</label>
+        {f.commercial !== null && f.commercial !== '' && (
+          <textarea rows={2} maxLength={400} required value={f.commercial.trimStart()} onChange={(e) => { setRel(e.target.value); set('commercial', e.target.value || ' '); }}
+            placeholder="e.g. Entruvant receives a referral fee when an introduction becomes an engagement. It does not change what you pay them." />
+        )}
+        <p className="muted small" style={{ margin: 0 }}>Families read this before they ask, and must confirm they have. Until you choose, the firm is not shown to families.</p>
+      </fieldset>
       <label className="chk"><input type="checkbox" checked={f.active} onChange={(e) => set('active', e.target.checked)} /> Show to families</label>
+      {(() => { const l = listing(f); return f.active && !l.shown ? <p className="muted small" style={{ margin: 0 }}>{l.note}. Families will not see it until that is put right.</p> : null; })()}
       {err && <p className="err" role="alert">{err}</p>}
       <div className="qrow" style={{ justifyContent: 'flex-start' }}>
         <button className="btn">Save</button>

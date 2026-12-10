@@ -1432,3 +1432,4 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
   .as-fab{right:16px;bottom:calc(84px + env(safe-area-inset-bottom))}
   .as-panel{right:0;left:0;bottom:0;width:100%;height:calc(100vh - 60px);border-radius:12px 12px 0 0}
 }
+.sp-rel{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:0;display:grid;gap:8px}.sp-rel legend{padding:0 6px;font-size:.9em}

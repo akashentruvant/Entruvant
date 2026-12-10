@@ -1,3 +1,4 @@
+import { listing } from '../ui/specialists';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply } from './types';
 import { seed } from './seed';
@@ -580,7 +581,7 @@ export class MockBackend implements PortalApi {
   async specialists(): Promise<Specialist[]> {
     const u = this.me();
     if (u.role !== 'family' && u.role !== 'advisor') return [];
-    return clone(this.specialistList().filter((x) => x.active || u.role === 'advisor').sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name)));
+    return clone(this.specialistList().filter((x) => u.role === 'advisor' || listing(x).shown).sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name)));
   }
 
   async saveSpecialist(x: Omit<Specialist, 'id'> & { id?: string }): Promise<string> {
@@ -588,8 +589,9 @@ export class MockBackend implements PortalApi {
     if (!this.isOps(u)) throw new AccessDenied('Only Operations edits the specialist list.');
     if (!x.name.trim()) throw new Error('Give the firm a name.');
     if (x.website && !/^https:\/\/\S+$/.test(x.website)) throw new Error('The website must start with https://');
+    if (x.checkedOn && x.checkedOn > new Date().toISOString().slice(0, 10)) throw new Error('The check date cannot be in the future.');
     const list = this.specialistList();
-    const row: Specialist = { ...x, id: x.id ?? id(), name: x.name.trim(), askedFor: x.askedFor.filter(Boolean).slice(0, 8) };
+    const row: Specialist = { ...x, id: x.id ?? id(), name: x.name.trim(), commercial: x.commercial === null ? null : x.commercial.trim(), checkedOn: x.checkedOn || undefined, askedFor: x.askedFor.filter(Boolean).slice(0, 8) };
     const i = list.findIndex((s) => s.id === x.id);
     if (x.id && i < 0) throw new Error('No such specialist.');
     if (i >= 0) list[i] = row; else list.push(row);
@@ -600,13 +602,13 @@ export class MockBackend implements PortalApi {
   async requestSpecialist(specialistId: string, need: string, shareJourney: boolean, commercialSeen: string): Promise<string> {
     const u = this.me();
     if (u.role !== 'family' || u.status !== 'active' || !u.familyId) throw new AccessDenied('Only family members ask for introductions.');
-    const sp = this.specialistList().find((x) => x.id === specialistId && x.active);
+    const sp = this.specialistList().find((x) => x.id === specialistId && listing(x).shown);
     if (!sp) throw new Error('This specialist is not available.');
     if (sp.commercial && commercialSeen !== sp.commercial) throw new Error('Please read how Entruvant works with this firm first.');
     if (!need.trim()) throw new Error('Say briefly what you need.');
     const all = (this.db.specialistRequests ??= []);
     if (all.some((r) => r.specialistId === specialistId && r.userId === u.id && r.status === 'requested')) throw new Error('You have already asked for this introduction. We will be in touch.');
-    const r = { id: id(), specialistId, familyId: u.familyId, userId: u.id, need: need.trim(), shareJourney, commercialSeen: sp.commercial, status: 'requested' as const, opsNote: '', createdAt: nowIso(), updatedAt: nowIso() };
+    const r = { id: id(), specialistId, familyId: u.familyId, userId: u.id, need: need.trim(), shareJourney, commercialSeen: sp.commercial ?? '', status: 'requested' as const, opsNote: '', createdAt: nowIso(), updatedAt: nowIso() };
     all.push(r);
     const ops = this.db.users.filter((x) => this.isOps(x));
     for (const s of ops) this.notify(s.id, u.id, 'request', `${u.name} asked for an introduction`, u.familyId, '/family/specialists', '/advisor/specialists');

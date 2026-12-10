@@ -28,6 +28,8 @@ export const CHANGELOG: Release[] = [
     date: 'next',
     title: 'Your monthly connection in the Academy',
     changes: [
+      { audience: 'family', text: 'Trusted partners lists a firm only once we have checked it in the last eighteen months and set out any commercial relationship we have with it.' },
+      { audience: 'team', text: 'Trusted partners: when adding a firm, Ops now chooses “we have no commercial relationship” or describes the one we have; until then the firm is not shown to families. A firm also needs a check date (not in the future). Checks fall due after twelve months, and a firm is hidden from families after eighteen until it is checked again. Each Monday Ops is told how many firms need checking. The directory shows why any firm is hidden.' },
       { audience: 'team', text: 'Team invitations now arrive by email, from the Ops lead, with a one-time code. Sending again replaces any unused code.' },
       { audience: 'team', text: 'The assistant (prototype, test portal only): a round button bottom right on every page for families and the team. It answers from what the person asking can see in the portal, reads only, and every question is kept for 90 days, closed to the team. Not on the live portal until the AI provider’s terms are agreed and TechVision has tested it.' },
       { audience: 'family', text: 'The Academy now begins with your monthly connection: a standing appointment in your name, scheduled for the year, with its agenda. Before each one, note what has moved, what has stalled and where you would like help. Afterwards, the notes written for you build into a record of your year, which your Mantle review rests on. Only you and your advisor see it, not the rest of your family.' },

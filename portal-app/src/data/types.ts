@@ -190,8 +190,9 @@ export interface Specialist {
   askedFor: string[];
   location: string;
   website: string;
-  /** Entruvant's commercial relationship with the firm, shown to the family before they ask. Empty when none. */
-  commercial: string;
+  /** Entruvant's commercial relationship with the firm, shown to the family before they ask.
+   *  '' means Ops has said there is none; null means not stated yet, and the firm is not shown to families. */
+  commercial: string | null;
   checkedOn?: string;
   active: boolean;
 }

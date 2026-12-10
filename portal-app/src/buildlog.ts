@@ -24,17 +24,27 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 122,
-  migrations: 44,
+  migrations: 45,
   serverFunctions: 12,
-  databaseChecks: 761,
+  databaseChecks: 772,
   liveChecks: 21,
-  appChecks: 89,
+  appChecks: 90,
   linesOfCode: 17000,
   screens: 55,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:40', ref: 'D5', area: 'Families', status: 'built',
+    title: 'Trusted partners: shown only when what we say is true',
+    detail: [
+      'The family page says the firms are ones we have met and checked, and under a firm with no relationship text it says we have no commercial relationship with it. Both could have been untrue: a firm saved with no check date, or with the relationship box simply left empty, was shown with those words all the same, and a check from years ago still read as checked.',
+      'Migration 0044: the relationship is now a choice (none, or described); a firm needs a check date that is not in the future; a check falls due at twelve months and the firm is hidden from families after eighteen. Introductions can be asked for only from firms the family can see. A Monday reminder tells Ops how many firms need checking, not which.',
+    ],
+    proof: '11 new database checks (772 in all); 1 new app check',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '23:00', ref: 'C1–C3', area: 'Families', status: 'built',
     title: 'The assistant: a prototype on the test portal',

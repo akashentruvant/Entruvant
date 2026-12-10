@@ -68,7 +68,7 @@ function Ask({ firm, onDone, onCancel }: { firm: Specialist; onDone: () => void;
   async function send(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setErr('');
-    try { await api.requestSpecialist(firm.id, need, share, read ? firm.commercial : ''); onDone(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+    try { await api.requestSpecialist(firm.id, need, share, read ? firm.commercial ?? '' : ''); onDone(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
   return (
     <form className="sp-ask" onSubmit={send}>

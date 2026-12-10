@@ -101,7 +101,7 @@ const toIntro = (r: Row): Introduction => ({
   note: r.note, cohortId: r.cohort_id ?? undefined, status: r.status, createdAt: r.created_at,
 });
 const toTravel = (r: Row): TravelRequest => ({ id: r.id, familyId: r.family_id, userId: r.user_id, trip: r.trip, details: r.details, status: r.status, opsNote: r.ops_note ?? '', createdAt: r.created_at, updatedAt: r.updated_at });
-const toSpecialist = (r: Row): Specialist => ({ id: r.id, name: r.name, area: r.area, summary: r.summary ?? '', askedFor: r.asked_for ?? [], location: r.location ?? '', website: r.website ?? '', commercial: r.commercial ?? '', checkedOn: r.checked_on ?? undefined, active: r.active });
+const toSpecialist = (r: Row): Specialist => ({ id: r.id, name: r.name, area: r.area, summary: r.summary ?? '', askedFor: r.asked_for ?? [], location: r.location ?? '', website: r.website ?? '', commercial: r.commercial ?? null, checkedOn: r.checked_on ?? undefined, active: r.active });
 const toSpecialistRequest = (r: Row): SpecialistRequest => ({ id: r.id, specialistId: r.specialist_id, specialistName: r.specialist_name, area: r.area, familyId: r.family_id, familyName: r.family_name,
   userId: r.user_id, userName: r.user_name, need: r.need, shareJourney: r.share_journey, commercialSeen: r.commercial_seen ?? '', status: r.status, opsNote: r.ops_note ?? '', createdAt: r.created_at, updatedAt: r.updated_at });
 const toFolder = (r: Row): DocFolder => ({ id: r.id, familyId: r.family_id, parentId: r.parent_id ?? undefined, name: r.name, ord: r.ord ?? 0 });

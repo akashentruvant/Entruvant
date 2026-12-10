@@ -625,11 +625,26 @@ describe('trusted partners (specialists)', () => {
     await as('margaret@lau.family');
     expect((await api.specialistRequests())[0]).toMatchObject({ status: 'introduced', opsNote: 'Email sent' });
   });
+  it('shows a firm only when the relationship is stated and the check is recent', async () => {
+    await as('akash@entruvant.com');
+    const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+    const base = { area: 'tax' as const, summary: '', askedFor: [], location: '', website: '', active: true };
+    await api.saveSpecialist({ ...base, name: 'Unstated', commercial: null, checkedOn: day(10) });
+    await api.saveSpecialist({ ...base, name: 'Stale', commercial: '', checkedOn: day(600) });
+    await api.saveSpecialist({ ...base, name: 'Fresh', commercial: '', checkedOn: day(10) });
+    await expect(api.saveSpecialist({ ...base, name: 'Future', commercial: '', checkedOn: day(-2) })).rejects.toThrow();
+    await as('margaret@lau.family');
+    const names = (await api.specialists()).map((f) => f.name);
+    expect(names).toContain('Fresh');
+    expect(names).not.toContain('Unstated');
+    expect(names).not.toContain('Stale');
+  });
+
   it('a firm with a commercial relationship needs the disclosure read, word for word', async () => {
     await as('margaret@lau.family');
     const paid = (await api.specialists()).find((f) => f.commercial)!;
     await expect(api.requestSpecialist(paid.id, 'Wills', true, '')).rejects.toThrow();
-    await api.requestSpecialist(paid.id, 'Wills', true, paid.commercial);
+    await api.requestSpecialist(paid.id, 'Wills', true, paid.commercial!);
     expect((await api.specialistRequests())[0].commercialSeen).toBe(paid.commercial);
   });
   it('only Operations edits the list; hidden firms are not shown to families', async () => {

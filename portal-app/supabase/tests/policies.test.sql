@@ -1544,6 +1544,35 @@ select t.eq('the server function may read and add rows, never change or delete t
    where table_schema = 'public' and table_name = 'assistant_log' and grantee = 'service_role' and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE')) = 'INSERT,SELECT' then 1 else 0 end, 1);
 delete from assistant_log;
 
+-- Specialists listing rules (0044): a firm is shown only when what the page says about it is true
+reset role;
+delete from notifications;
+set role authenticated;
+select t.as_akash();
+insert into t.spec select save_specialist(null, 'Unstated Ltd', 'tax', '', '{}', '', '', null, current_date - 30, true), 'unstated';
+insert into t.spec select save_specialist(null, 'Unchecked Ltd', 'tax', '', '{}', '', '', '', null, true), 'unchecked';
+insert into t.spec select save_specialist(null, 'Due Ltd', 'tax', '', '{}', '', '', '', current_date - 400, true), 'due';
+insert into t.spec select save_specialist(null, 'Stale Ltd', 'tax', '', '{}', '', '', '', current_date - 600, true), 'stale';
+select t.raises('a check date in the future is refused', $$select save_specialist(null, 'X', 'tax', '', '{}', '', '', '', current_date + 1, true)$$);
+select t.eq('staff still see every firm', t.n($$select * from specialist_directory() where name like '%Ltd'$$), 4);
+select t.as_user('margaret');
+select t.eq('a relationship not yet stated hides the firm', t.n($$select * from specialist_directory() where name = 'Unstated Ltd'$$), 0);
+select t.eq('a firm never checked is hidden', t.n($$select * from specialist_directory() where name = 'Unchecked Ltd'$$), 0);
+select t.eq('a check over 18 months old hides the firm', t.n($$select * from specialist_directory() where name = 'Stale Ltd'$$), 0);
+select t.eq('a check 12 to 18 months old is still shown', t.n($$select * from specialist_directory() where name = 'Due Ltd'$$), 1);
+select t.raises('a hidden firm cannot be asked for', $$select request_specialist((select id from t.spec where kind = 'stale'), 'Tax', false, '')$$);
+reset role;
+select t.eq('the Monday reminder counts the firms needing a check', run_specialist_recheck(), 4);
+select t.eq('... and tells Ops how many, not which', (select count(*)::int from notifications n join profiles p on p.id = n.user_id
+  where p.team_role = 'ops' and n.title = '4 trusted partners need checking' and n.link = '/advisor/specialists'), (select count(*)::int from profiles where team_role = 'ops' and status = 'active' and role = 'advisor'));
+select t.eq('... and nobody else', (select count(*)::int from notifications n join profiles p on p.id = n.user_id where n.title like '%trusted partner%' and p.team_role is distinct from 'ops'), 0);
+set role authenticated;
+select t.as_akash();
+select save_specialist((select id from t.spec where kind = 'stale'), 'Stale Ltd', 'tax', '', '{}', '', '', '', current_date, true);
+select t.as_user('margaret');
+select t.eq('checked again, it is shown again', t.n($$select * from specialist_directory() where name = 'Stale Ltd'$$), 1);
+reset role;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);
