@@ -4,6 +4,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource, SalesStep, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
+import type { Expense, ExpenseDraft } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -82,6 +83,7 @@ type StoredConnection = Omit<StaffConnection, 'familyName' | 'memberName' | 'run
 export interface DB {
   connections?: StoredConnection[];
   forms?: FormDef[];
+  expenses?: Expense[];
   feedback?: (MyFeedback & { userId: string; familyId?: string; status: FeedbackStatus; note: string; handledBy?: string; handledAt?: string })[];
   formSends?: (Omit<FormSend, 'recipients' | 'sentByName' | 'familyName'> & { sentBy: string })[];
   formAnswers?: { sendId: string; userId: string; answers: FormAnswers; status: 'waiting' | 'started' | 'submitted'; updatedAt?: string; submittedAt?: string }[];
@@ -265,6 +267,7 @@ export class MockBackend implements PortalApi {
       me: { name: u.name, email: u.email, role: u.role },
       my_answers: fid ? (await this.answers(fid)).filter((a) => a.userId === u.id) : [],
       my_ten_areas_over_time: fid ? (await this.ratingHistory(fid)).filter((r) => r.userId === u.id) : [],
+      ...(u.role === 'advisor' ? { my_expenses: (await this.myExpenses()).map(({ receipt, ...e }) => ({ ...e, receipt: receipt?.name })) } : {}),
       documents: fid ? await this.documents(fid) : [],
       messages: fid ? await this.messages(fid) : [],
     };
@@ -3847,6 +3850,121 @@ export class MockBackend implements PortalApi {
     if (!f || !(this.isOps(u) || (f.familyId && this.getFamily(f.familyId).advisorId === u.id))) throw new AccessDenied();
     Object.assign(f, { status, note: note.slice(0, 2000), handledBy: u.id, handledAt: nowIso() });
     this.persist();
+  }
+
+  // ---------- Expenses (0056)
+  private expensesDb(): Expense[] {
+    if (!this.db.expenses) {
+      // Demo claims, so each desk and Operations' review have something to show.
+      const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+      const ymd = (n: number) => day(n).slice(0, 10);
+      const by = (email: string) => this.db.users.find((u) => u.email === email);
+      const lau = this.db.families.find((f) => f.name.includes('Lau'));
+      const rows: Expense[] = [];
+      const add = (email: string, n: number, x: Partial<Expense>) => {
+        const u = by(email); if (!u) return;
+        const sub = x.status && x.status !== 'draft';
+        rows.push({ id: id(), userId: u.id, claimantName: u.name, spentOn: ymd(n), category: 'travel', description: '', merchant: '', amount: 0, currency: 'GBP',
+          noReceiptReason: '', status: 'draft', reviewNote: '', paidRef: '', createdAt: day(n), updatedAt: day(n), submittedAt: sub ? day(n - 1) : undefined,
+          receipt: { name: 'receipt.pdf', type: 'application/pdf', size: 84_000, data: '' }, ...x });
+      };
+      const akash = by('akash@entruvant.com');
+      add('bob@entruvant.com', 12, { category: 'travel', description: 'Train to Edinburgh for the Snapshot session', merchant: 'LNER', amount: 186.4, familyId: lau?.id, familyName: lau?.name, status: 'submitted' });
+      add('bob@entruvant.com', 12, { category: 'accommodation', description: 'Hotel, one night', merchant: 'The Balmoral', amount: 245, familyId: lau?.id, familyName: lau?.name, status: 'submitted' });
+      add('heath@entruvant.com', 9, { category: 'hospitality', description: 'Lunch with a prospective family', merchant: 'The Wolseley', amount: 132.5, status: 'submitted', receipt: null, noReceiptReason: 'Card receipt lost; bank statement line available' });
+      add('lawrence@entruvant.com', 21, { category: 'training', description: 'Philanthropy conference ticket', merchant: 'Philanthropy Impact', amount: 395, status: 'approved', reviewedByName: akash?.name, reviewedAt: day(15) });
+      add('bob@entruvant.com', 40, { category: 'mileage', description: 'Drive to a family gathering, 84 miles', amount: 37.8, status: 'paid', reviewedByName: akash?.name, reviewedAt: day(35), paidByName: akash?.name, paidAt: day(30), paidRef: 'BACS Nov run' });
+      add('heath@entruvant.com', 33, { category: 'software', description: 'LinkedIn Sales Navigator, one month', merchant: 'LinkedIn', amount: 79.99, status: 'returned', reviewedByName: akash?.name, reviewedAt: day(28), reviewNote: 'Firm subscription: please put it on the company card instead.' });
+      add('heath@entruvant.com', 2, { category: 'meals', description: 'Coffee with an introducer', merchant: 'Gail\u2019s', amount: 8.6, status: 'draft', receipt: null });
+      add('akash@entruvant.com', 6, { category: 'office', description: 'Printer ink and paper', merchant: 'Ryman', amount: 64.2, status: 'submitted' });
+      this.db.expenses = rows;
+    }
+    return this.db.expenses;
+  }
+
+  private readyExpense(e: Expense): Expense {
+    const fam = e.familyId ? this.db.families.find((f) => f.id === e.familyId) : undefined;
+    return { ...e, familyName: fam?.name };
+  }
+
+  async myExpenses(): Promise<Expense[]> {
+    const u = this.requireRole('advisor');
+    return this.expensesDb().filter((e) => e.userId === u.id).map((e) => this.readyExpense(e))
+      .sort((a, b) => b.spentOn.localeCompare(a.spentOn) || b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async saveExpense(eid: string | null, d: ExpenseDraft): Promise<string> {
+    const u = this.requireRole('advisor');
+    const all = this.expensesDb();
+    const was = eid ? all.find((e) => e.id === eid) : undefined;
+    if (eid && (!was || was.userId !== u.id)) throw new AccessDenied();
+    if (was && !['draft', 'returned'].includes(was.status)) throw new Error('This claim has been submitted. Withdraw it first to change it.');
+    if (d.familyId && !(this.isOps(u) || this.getFamily(d.familyId).advisorId === u.id)) throw new AccessDenied('Not a family you look after.');
+    const today = new Date().toISOString().slice(0, 10);
+    if (!d.spentOn || d.spentOn > today) throw new Error('Give the date you spent it, not a date in the future.');
+    if (!(d.amount > 0) || d.amount > 100000) throw new Error('Give the amount spent.');
+    if (!d.description.trim()) throw new Error('Say what it was for.');
+    if (d.receipt && d.receipt.size > MAX_FILE_BYTES) throw new Error('Files over 2 MB cannot be uploaded in the preview.');
+    const clean = { spentOn: d.spentOn, category: d.category, description: d.description.trim().slice(0, 300), merchant: d.merchant.trim().slice(0, 120),
+      amount: Math.round(d.amount * 100) / 100, currency: (d.currency || 'GBP').toUpperCase(), familyId: d.familyId || undefined,
+      receipt: d.receipt ?? null, noReceiptReason: d.noReceiptReason.trim().slice(0, 300), updatedAt: nowIso() };
+    if (was) { Object.assign(was, clean); this.persist(); return was.id; }
+    const e: Expense = { id: id(), userId: u.id, claimantName: u.name, status: 'draft', reviewNote: '', paidRef: '', createdAt: nowIso(), ...clean };
+    all.push(e); this.persist(); return e.id;
+  }
+
+  async deleteExpense(eid: string): Promise<void> {
+    const u = this.requireRole('advisor');
+    const all = this.expensesDb();
+    const i = all.findIndex((e) => e.id === eid && e.userId === u.id && ['draft', 'returned'].includes(e.status));
+    if (i < 0) throw new Error('Only a claim you have not submitted can be deleted.');
+    all.splice(i, 1); this.persist();
+  }
+
+  async submitExpenses(ids: string[]): Promise<number> {
+    const u = this.requireRole('advisor');
+    const xs = this.expensesDb().filter((e) => ids.includes(e.id));
+    if (xs.some((e) => e.userId !== u.id || !['draft', 'returned'].includes(e.status))) throw new Error('Only your own claims that are not yet submitted can be submitted.');
+    if (xs.some((e) => !e.receipt && !e.noReceiptReason)) throw new Error('Attach a receipt to each claim, or say why there is none.');
+    for (const e of xs) Object.assign(e, { status: 'submitted', submittedAt: nowIso(), reviewNote: '', reviewedByName: undefined, reviewedAt: undefined, updatedAt: nowIso() });
+    if (xs.length) for (const o of this.db.users.filter((x) => this.isOps(x) && x.id !== u.id)) this.notify(o.id, u.id, 'expense', 'Expenses to review', undefined, '/family', '/advisor/expenses?tab=review');
+    this.persist(); return xs.length;
+  }
+
+  async withdrawExpense(eid: string): Promise<void> {
+    const u = this.requireRole('advisor');
+    const e = this.expensesDb().find((x) => x.id === eid && x.userId === u.id && x.status === 'submitted');
+    if (!e) throw new Error('Only a claim waiting for review can be withdrawn.');
+    Object.assign(e, { status: 'draft', submittedAt: undefined, updatedAt: nowIso() }); this.persist();
+  }
+
+  async teamExpenses(): Promise<Expense[]> {
+    const u = this.requireRole('advisor');
+    if (!this.isOps(u)) return [];
+    return this.expensesDb().filter((e) => e.status !== 'draft').map((e) => ({ ...this.readyExpense(e), mine: e.userId === u.id }))
+      .sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''));
+  }
+
+  async reviewExpense(eid: string, decision: 'approve' | 'return', note: string): Promise<void> {
+    const u = this.requireRole('advisor');
+    if (!this.isOps(u)) throw new AccessDenied('Only Operations reviews expenses.');
+    const e = this.expensesDb().find((x) => x.id === eid);
+    if (!e || e.status !== 'submitted') throw new Error('This claim is not waiting for review.');
+    if (e.userId === u.id) throw new AccessDenied('Someone else has to review your own claims.');
+    if (decision === 'return' && !note.trim()) throw new Error('Say why it is being sent back.');
+    Object.assign(e, { status: decision === 'approve' ? 'approved' : 'returned', reviewedByName: u.name, reviewedAt: nowIso(), reviewNote: note.trim().slice(0, 1000), updatedAt: nowIso() });
+    if (e.userId) this.notify(e.userId, u.id, 'expense', decision === 'approve' ? 'An expense claim of yours was approved' : 'An expense claim of yours was sent back', undefined, '/family', '/advisor/expenses');
+    this.persist();
+  }
+
+  async payExpenses(ids: string[], ref: string): Promise<number> {
+    const u = this.requireRole('advisor');
+    if (!this.isOps(u)) throw new AccessDenied('Only Operations marks expenses paid.');
+    const xs = this.expensesDb().filter((e) => ids.includes(e.id));
+    if (xs.some((e) => e.status !== 'approved' || e.userId === u.id)) throw new Error('Only approved claims made by someone else can be marked paid.');
+    for (const e of xs) Object.assign(e, { status: 'paid', paidByName: u.name, paidAt: nowIso(), paidRef: ref.trim().slice(0, 80), updatedAt: nowIso() });
+    for (const who of new Set(xs.map((e) => e.userId).filter(Boolean) as string[])) this.notify(who, u.id, 'expense', 'Expenses of yours have been paid', undefined, '/family', '/advisor/expenses');
+    this.persist(); return xs.length;
   }
 
   async saveFormAnswers(sid: string, given: FormAnswers, submit: boolean): Promise<void> {

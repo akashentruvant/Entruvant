@@ -32,7 +32,7 @@ export const PROJECTS: { id: string; name: string; when: string }[] = [
   { id: 'D', name: 'Release 2', when: 'built and live 9 Dec, Community closed to families' },
   { id: 'E', name: 'TechVision: finishing and security', when: 'mid-Jan – end Feb; before any real family signs in (needs A9 first)' },
   { id: 'F', name: 'Our own CRM', when: 'write to HubSpot early Jan; decide by end of March' },
-  { id: 'G', name: 'Finance', when: 'quotes first (Feb), then budgets and profit (March–April)' },
+  { id: 'G', name: 'Finance', when: 'expenses built 10 Dec; quotes in Feb; budgets and profit March–April' },
 ];
 
 export const ROADMAP: RItem[] = [
@@ -142,7 +142,7 @@ export const ROADMAP: RItem[] = [
   { id: 'G2', project: 'G', title: 'Rate cards', status: 'planned', horizon: 'later', target: 'March', owner: 'Akash', for: ['team'], detail: 'Standard services and prices kept once and pulled into any quote.' },
   { id: 'G3', project: 'G', title: 'Family budgets: fixed fee, time and materials, non-billable', status: 'planned', horizon: 'later', target: 'March', for: ['team'], detail: 'Each family’s budget by stage, from the accepted proposal; a warning before a budget runs out; caps that stop more time being logged.' },
   { id: 'G4', project: 'G', title: 'Cost rates, overheads and profitability', status: 'planned', horizon: 'later', target: 'March', owner: 'Akash', for: ['team'], detail: 'Each person’s cost an hour plus the firm’s overheads; profit and margin by family, stage and month; overtime at its own rate.' },
-  { id: 'G5', project: 'G', title: 'Expenses', status: 'planned', horizon: 'later', target: 'April', for: ['team'], detail: 'Travel, venues and specialists logged against a family, with receipts, approval and reimbursement.' },
+  { id: 'G5', project: 'G', title: 'Expenses', status: 'in_progress', horizon: 'now', target: 'built 10 Dec; release waiting', owner: 'Akash', for: ['team'], detail: 'Built 10 Dec: staff claim what they spent, with a receipt or a reason; Operations approves or sends back, then marks paid. Amounts seen by the claimant and Operations only; nobody decides their own claim. Migration 0056.' },
   { id: 'G6', project: 'G', title: 'Revenue recognition and forecast revenue', status: 'planned', horizon: 'later', target: 'April', for: ['team'], detail: 'Revenue spread across the months work is delivered; forecast revenue by family and month from accepted proposals and the pipeline.' },
   { id: 'G7', project: 'G', title: 'Invoices with amounts, linked to the accounts system', status: 'exploring', horizon: 'later', target: 'April', owner: 'Akash', for: ['team'], detail: 'Invoice drafts from the Hours page carry amounts and go to the accounts system; payments come back.' },
   { id: 'G8', project: 'G', title: 'Approval policies for time and expenses', status: 'planned', horizon: 'later', target: 'April', for: ['team'], detail: 'Who signs off on time and expenses, so only approved work reaches budgets and invoices.' },

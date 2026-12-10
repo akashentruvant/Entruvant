@@ -2486,3 +2486,75 @@ header.top .menubtn .mb-phone>span{display:block;line-height:1;font-size:15px;te
 .rm-need .rm-id{margin:0}
 .rm-ref{margin:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .rm-open{align-self:flex-start}
+
+/* Expenses */
+.ex{display:flex;flex-direction:column;gap:18px}
+.ex-tabs{margin-top:-4px}
+.ex-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ex-tiles .bi-tile b{font-size:22px;font-variant-numeric:tabular-nums}
+.ex-tiles .bi-tile b.warn{color:#9A5B12}
+.ex-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.ex-bar>.btn{align-self:auto}
+.ex-msg{margin:0}
+.ex-sec{display:flex;flex-direction:column;gap:10px}
+.ex-sec-head{display:flex;align-items:baseline;gap:12px}
+.ex-sec-head h2{margin:0;font-size:19px}
+.ex-sum{margin-left:auto;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.ex-sec-head .link{margin-left:4px}
+.ex-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ex-row{display:grid;grid-template-columns:18px 96px minmax(0,1fr) 120px 270px;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.ex-row:not(:has(.ex-pick)){grid-template-columns:96px minmax(0,1fr) 120px 270px}
+.ex-row:first-child{border-top:0}
+.ex-pick{width:18px;height:18px;margin:0}
+.ex-date{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ex-what{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ex-what b{color:var(--navy);font-weight:600}
+.ex-rc a{color:var(--navy)}
+.ex-norc{color:#9A5B12}
+.ex-note{color:#8A2B1F}
+p.ex-note{margin:0;font-size:14px}
+.ex-amt{text-align:right;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums}
+.ex-end{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.ex-end>.btn,.ex-decide>.btn{align-self:auto}
+.ex-decide{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.ex-decide input{width:200px}
+.ex-own{text-align:right;max-width:240px}
+.ex-form{display:flex;flex-direction:column;gap:14px}
+.ex-form h2{margin:0;font-size:20px}
+.ex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;align-items:end}
+.ex-grid label,.ex-why,.ex-payrow label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--navy);min-width:0}
+.ex-grid input,.ex-grid select{width:100%}
+.ex-wide{grid-column:span 2}
+.ex-amount{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:end}
+.ex-receipt{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ex-receipt>.btn{align-self:auto}
+.ex-rlabel{font-size:14px;font-weight:600;color:var(--navy);min-width:64px}
+.ex-file{display:flex;align-items:center;gap:10px}
+.ex-check{display:flex;align-items:center;gap:8px;font-size:14px}
+.ex-acts{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.ex-acts>.btn{align-self:auto}
+.ex-payrow{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;padding-top:6px}
+.ex-payrow>.btn{align-self:auto}
+.ex-payrow label{flex:0 1 260px}
+.ex-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.ex-tools>.btn{align-self:auto}
+.ex-tools .ex-sum{margin-left:auto}
+@media (max-width:900px){
+  .ex-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:600px){
+  .ex-grid{grid-template-columns:minmax(0,1fr)}
+  .ex-wide{grid-column:auto}
+  /* Description and amount on the first line; date and actions share the second, so the actions never narrow the description. */
+  .ex-row,.ex-row:not(:has(.ex-pick)){grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .ex-what{grid-row:1;grid-column:1}.ex-amt{grid-row:1;grid-column:2;align-self:start}
+  .ex-date{grid-row:2;grid-column:1;align-self:center}.ex-end{grid-row:2;grid-column:1 / 3;justify-self:end}
+  .ex-row:has(.ex-pick){grid-template-columns:18px minmax(0,1fr) auto}
+  .ex-row:has(.ex-pick) .ex-pick{grid-row:1;grid-column:1;align-self:start;margin-top:3px}
+  .ex-row:has(.ex-pick) .ex-what{grid-column:2}.ex-row:has(.ex-pick) .ex-amt{grid-column:3}
+  .ex-row:has(.ex-pick) .ex-date{grid-column:2}.ex-row:has(.ex-pick) .ex-end{grid-column:2 / 4}
+  .ex-decide{justify-content:flex-end}
+  .ex-decide input{width:100%}
+  .ex-tiles .bi-tile b{font-size:18px}
+}

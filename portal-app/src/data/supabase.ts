@@ -6,6 +6,7 @@ import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, Sta
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
+import type { Expense, ExpenseDraft } from './types';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -315,7 +316,8 @@ export class SupabaseBackend implements PortalApi {
     const tm = await this.sb.rpc('export_my_time');
     const fb = await this.sb.rpc('my_ratings');
     const rh = await this.sb.rpc('export_my_rating_history');
-    return { ...(rh.error ? {} : { my_ten_areas_over_time: rh.data }), ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const ex = await this.sb.rpc('export_my_expenses');
+    return { ...(ex.error ? {} : { my_expenses: ex.data }), ...(rh.error ? {} : { my_ten_areas_over_time: rh.data }), ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1773,6 +1775,58 @@ export class SupabaseBackend implements PortalApi {
     this.role('advisor');
     check(await this.sb.rpc('handle_feedback', { fid: id, status_: status, note_: note }));
   }
+
+  // ---------- Expenses (0056)
+  private async toExpenses(rows: Row[]): Promise<Expense[]> {
+    const urls = await this.signed(rows.map((r) => r.receipt_path), 'receipts');
+    return rows.map((r) => ({
+      id: r.id, userId: r.user_id ?? undefined, claimantName: r.claimant_name, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined,
+      spentOn: r.spent_on, category: r.category, description: r.description, merchant: r.merchant ?? '', amount: Number(r.amount), currency: r.currency,
+      receipt: r.receipt_path ? { name: r.receipt_name ?? 'receipt', type: r.receipt_type ?? 'application/octet-stream', size: r.receipt_size ?? 0, data: urls.get(r.receipt_path) ?? '' } : null,
+      receiptPath: r.receipt_path ?? undefined, noReceiptReason: r.no_receipt_reason ?? '', status: r.status, submittedAt: r.submitted_at ?? undefined,
+      reviewedByName: r.reviewed_by_name ?? undefined, reviewedAt: r.reviewed_at ?? undefined, reviewNote: r.review_note ?? '',
+      paidByName: r.paid_by_name ?? undefined, paidAt: r.paid_at ?? undefined, paidRef: r.paid_ref ?? '', createdAt: r.created_at, updatedAt: r.updated_at,
+      mine: r.mine ?? undefined,
+    }));
+  }
+
+  async myExpenses(): Promise<Expense[]> {
+    this.role('advisor');
+    const res = await this.sb.rpc('my_expenses');
+    if (res.error && /my_expenses/.test(res.error.message)) return []; // not yet on this database
+    return this.toExpenses(check(res) as Row[]);
+  }
+
+  async saveExpense(id: string | null, d: ExpenseDraft): Promise<string> {
+    const me = this.role('advisor');
+    let path = d.receiptPath ?? null;
+    let file = d.receipt ?? null;
+    if (!file) path = null;
+    else if (file.data.startsWith('data:')) {
+      if (file.size > 10 * 1024 * 1024) throw new Error('Receipts over 10 MB cannot be uploaded.');
+      path = `${me.id}/${uuid()}-${safeName(file.name)}`;
+      check(await this.sb.storage.from('receipts').upload(path, dataUrlToBlob(file.data), { contentType: file.type, upsert: false }));
+    } else if (!path) file = null;
+    return check(await this.sb.rpc('save_expense', { eid: id, x: {
+      spent_on: d.spentOn, category: d.category, description: d.description, merchant: d.merchant, amount: d.amount, currency: d.currency,
+      family_id: d.familyId ?? '', receipt_path: path ?? '', receipt_name: file?.name ?? '', receipt_type: file?.type ?? '', receipt_size: file ? String(file.size) : '',
+      no_receipt_reason: d.noReceiptReason,
+    } })) as string;
+  }
+
+  async deleteExpense(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('delete_expense', { eid: id })); }
+  async submitExpenses(ids: string[]): Promise<number> { this.role('advisor'); return check(await this.sb.rpc('submit_expenses', { ids })) as number; }
+  async withdrawExpense(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('withdraw_expense', { eid: id })); }
+  async teamExpenses(): Promise<Expense[]> {
+    this.role('advisor');
+    const res = await this.sb.rpc('team_expenses');
+    if (res.error && /team_expenses/.test(res.error.message)) return [];
+    return this.toExpenses(check(res) as Row[]);
+  }
+  async reviewExpense(id: string, decision: 'approve' | 'return', note: string): Promise<void> {
+    this.role('advisor'); check(await this.sb.rpc('review_expense', { eid: id, decision, note_: note }));
+  }
+  async payExpenses(ids: string[], ref: string): Promise<number> { this.role('advisor'); return check(await this.sb.rpc('pay_expenses', { ids, ref })) as number; }
 
   async myForms(): Promise<MyForm[]> {
     this.role('family');

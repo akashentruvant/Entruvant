@@ -928,3 +928,36 @@ describe('Academy monthly connections', () => {
     expect((await api.notifications()).some((n) => n.kind === 'academy' && n.title.includes('Notes'))).toBe(true);
   });
 });
+
+describe('expenses (0056)', () => {
+  const claim = { spentOn: '2026-12-01', category: 'travel' as const, description: 'Test taxi', merchant: '', amount: 12.5, currency: 'GBP', noReceiptReason: 'App receipt only' };
+  it('staff claim, Operations decides, and nobody else sees the amount', async () => {
+    await as('heath@entruvant.com');
+    const id = await api.saveExpense(null, claim);
+    expect(await api.submitExpenses([id])).toBe(1);
+    expect(await api.teamExpenses()).toEqual([]);
+    await expect(api.reviewExpense(id, 'approve', '')).rejects.toThrow();
+    await as('bob@entruvant.com');
+    expect((await api.myExpenses()).some((e) => e.id === id)).toBe(false);
+    await as('margaret@lau.family');
+    await expect(api.myExpenses()).rejects.toThrow();
+    await expect(api.teamExpenses()).rejects.toThrow();
+    await as('akash@entruvant.com');
+    expect((await api.teamExpenses()).find((e) => e.id === id)).toMatchObject({ amount: 12.5, status: 'submitted', mine: false });
+    await expect(api.reviewExpense(id, 'return', ' ')).rejects.toThrow();
+    await api.reviewExpense(id, 'approve', '');
+    expect(await api.payExpenses([id], 'BACS')).toBe(1);
+    await as('heath@entruvant.com');
+    expect((await api.myExpenses()).find((e) => e.id === id)).toMatchObject({ status: 'paid', paidRef: 'BACS' });
+    await expect(api.deleteExpense(id)).rejects.toThrow();
+  });
+  it('a claim needs a receipt or a reason, and nobody approves their own', async () => {
+    await as('akash@entruvant.com');
+    const id = await api.saveExpense(null, { ...claim, noReceiptReason: '' });
+    await expect(api.submitExpenses([id])).rejects.toThrow();
+    await api.saveExpense(id, claim);
+    await api.submitExpenses([id]);
+    await expect(api.reviewExpense(id, 'approve', '')).rejects.toThrow();
+    expect((await api.teamExpenses()).find((e) => e.id === id)?.mine).toBe(true);
+  });
+});

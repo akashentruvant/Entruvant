@@ -185,7 +185,7 @@ type Entry = [string, string];
 
 /** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
 export function menuFor(role: Role, ops: boolean, communityOn: boolean): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
-  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ['/security', 'Security']];
+  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
   switch (role) {
     case 'advisor':
       return {
@@ -193,7 +193,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
           { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/forms', 'Forms'], ['/advisor/calendar', 'Calendar']] },
           { title: 'Families', tagline: 'Every family, at every stage.', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
           { title: 'Network', tagline: 'Partners, charities and the community.', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
-          { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ['/advisor/time', 'Your time'], ...(ops ? [['/advisor/hours', 'Hours'] as Entry, ['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/feedback', 'Feedback'], ['/advisor/requests', 'Feature requests']] },
+          { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ['/advisor/time', 'Your time'], ['/advisor/expenses', 'Expenses'], ...(ops ? [['/advisor/hours', 'Hours'] as Entry, ['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/feedback', 'Feedback']] },
         ],
         utility: util,
       };

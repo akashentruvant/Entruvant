@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Plan from './pages/family/Plan';
 import HoursOverview from './pages/advisor/Hours';
 import MyTime from './pages/advisor/Time';
+import Expenses from './pages/advisor/Expenses';
 import Calendar from './pages/family/Calendar';
 import Profile from './pages/family/Profile';
 import AdvisorCalendar from './pages/advisor/Calendar';
@@ -152,6 +153,7 @@ export default function App() {
         <Route path="calendar" element={<AdvisorCalendar />} />
         <Route path="hours" element={<HoursOverview />} />
         <Route path="time" element={<MyTime />} />
+        <Route path="expenses" element={<Expenses />} />
         <Route path="build-log" element={<BuildLog />} />
         <Route path="travel" element={<TravelRequests />} />
         <Route path="specialists" element={<SpecialistsConsole />} />

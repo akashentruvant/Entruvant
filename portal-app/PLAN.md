@@ -179,6 +179,19 @@ Rules that carry over: prospects' data stays separate from family journey conten
 writes goes into the CRM side; every read of a record is in the access log; partners see only their
 own introductions. Decide F3 onward after Release 1 ships, with costs from TechVision for the review.
 
+## Phase G: Finance (amounts: the Ops lead only, Heath for quotes; never families except their own proposal; never Giving amounts)
+
+| # | Step | Status |
+|---|------|--------|
+| G1 | Quotes and proposals (Heath) | Planned, Feb |
+| G2 | Rate cards | Planned, March |
+| G3 | Family budgets by stage | Planned, March |
+| G4 | Cost rates, overheads and profitability | Planned, March |
+| G5 | Expenses | **Built 10 Dec, first part.** Migration 0056 (29 database checks). Any member of staff claims what they spent: date, category, amount and currency, what for, where, optionally a family; a receipt photo or PDF (photos shrunk to 1800 px in the browser) or a reason there is none. Save and submit later, or submit at once; tick several to submit together. Operations approves or sends back with a reason, then marks approved claims paid with a reference (the money moves in the bank, not here). Nobody decides their own claim, Ops included: **a second Ops lead is needed for Akash's own claims.** Amounts and receipts: the claimant and Ops only; a claim charged to a family is never shown to that family or its other advisers. Receipts in a private store; a submitted claim's receipt cannot be removed. Mileage at 45p a mile. CSV download for the accounts. Not yet on TEST or live. Still to do: card-statement import, approval limits by amount (G8), recharging a family (G3/G6), sending to the accounts system (G7). |
+| G6 | Revenue recognition and forecast | Planned, April |
+| G7 | Invoices with amounts, to the accounts system | Exploring, April |
+| G8 | Approval policies for time and expenses | Planned, April; the "nobody approves their own" rule is already in G5 |
+
 ## Phase E: TechVision (finishing and security, before any real family signs in; realistic: mid-January to end of February)
 
 | # | Work | Evidence the scoping document asks for |

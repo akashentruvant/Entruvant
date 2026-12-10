@@ -1940,6 +1940,55 @@ select t.raises('an adviser cannot add a task for another adviser''s family', $$
 reset role;
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 
+-- Expenses (0056)
+reset role;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+select t.as_user('bob');
+insert into storage.objects (bucket_id, name) values ('receipts', '00000000-0000-0000-0000-0000000000b0/taxi.pdf');
+select t.raises('a receipt goes only in your own folder', $$insert into storage.objects (bucket_id, name) values ('receipts', '00000000-0000-0000-0000-0000000000b1/x.pdf')$$);
+select save_expense(null, '{"spent_on":"2026-12-01","category":"travel","description":"Taxi to the Lau family","amount":"42.5","family_id":"00000000-0000-0000-0000-00000000f001","receipt_path":"00000000-0000-0000-0000-0000000000b0/taxi.pdf","receipt_name":"taxi.pdf"}'::jsonb);
+select save_expense(null, '{"spent_on":"2026-12-02","category":"meals","description":"Lunch, no receipt yet","amount":"18"}'::jsonb);
+select t.eq('staff see their own claims', jsonb_array_length(my_expenses()), 2);
+select t.raises('a claim cannot be charged to another adviser''s family', $$select save_expense(null, '{"spent_on":"2026-12-01","category":"travel","description":"x","amount":"1","family_id":"00000000-0000-0000-0000-00000000f002"}'::jsonb)$$);
+select t.raises('a claim cannot be dated in the future', $$select save_expense(null, jsonb_build_object('spent_on', current_date + 1, 'category', 'travel', 'description', 'x', 'amount', 1))$$);
+select t.raises('a claim needs an amount above nothing', $$select save_expense(null, '{"spent_on":"2026-12-01","category":"travel","description":"x","amount":"0"}'::jsonb)$$);
+select t.raises('a receipt in someone else''s folder is refused', $$select save_expense(null, '{"spent_on":"2026-12-01","category":"travel","description":"x","amount":"1","receipt_path":"00000000-0000-0000-0000-0000000000b1/x.pdf"}'::jsonb)$$);
+select t.raises('a claim with no receipt and no reason cannot be submitted', $$select submit_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e))$$);
+select t.eq('the claim with a receipt is submitted', submit_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'receipt_path' is not null)), 1);
+select t.raises('a submitted claim cannot be changed', $$select save_expense((select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'status' = 'submitted'), '{"spent_on":"2026-12-01","category":"travel","description":"x","amount":"999"}'::jsonb)$$);
+select t.eq('... nor its receipt removed', t.changed($$delete from storage.objects where bucket_id = 'receipts' and name like '%taxi.pdf'$$), 0);
+insert into storage.objects (bucket_id, name) values ('receipts', '00000000-0000-0000-0000-0000000000b0/spare.pdf');
+select t.eq('a receipt on no submitted claim can be removed', t.changed($$delete from storage.objects where bucket_id = 'receipts' and name like '%spare.pdf'$$), 1);
+select t.raises('staff other than Operations cannot review', $$select review_expense((select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'status' = 'submitted'), 'approve', '')$$);
+select t.eq('... nor see the team''s claims', jsonb_array_length(team_expenses()), 0);
+select t.as_user('lawrence');
+select t.eq('a colleague sees none of your claims', jsonb_array_length(my_expenses()) + jsonb_array_length(team_expenses()), 0);
+select t.eq('... nor your receipt', t.n($$select * from storage.objects where bucket_id = 'receipts'$$), 0);
+select t.as_user('margaret');
+select t.eq('the family it was charged to sees nothing', jsonb_array_length(my_expenses()) + jsonb_array_length(team_expenses()), 0);
+select t.eq('... and no receipt', t.n($$select * from storage.objects where bucket_id = 'receipts'$$), 0);
+select t.as_user('heath');
+select t.eq('Operations sees submitted claims, never drafts', jsonb_array_length(team_expenses()), 1);
+select t.eq('... and their receipts', t.n($$select * from storage.objects where bucket_id = 'receipts'$$), 1);
+select t.raises('sending back needs a reason', $$select review_expense((select (e->>'id')::uuid from jsonb_array_elements(team_expenses()) e), 'return', '')$$);
+select t.raises('an unapproved claim cannot be paid', $$select pay_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(team_expenses()) e), 'BACS')$$);
+select review_expense((select (e->>'id')::uuid from jsonb_array_elements(team_expenses()) e), 'approve', '');
+select t.eq('Operations approves it', (select count(*)::int from jsonb_array_elements(team_expenses()) e where e->>'status' = 'approved'), 1);
+select t.eq('... and marks it paid', pay_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(team_expenses()) e), 'BACS 12 Dec'), 1);
+select save_expense(null, '{"spent_on":"2026-12-03","category":"venue","description":"Room for a gathering","amount":"300","no_receipt_reason":"Invoice to follow"}'::jsonb);
+select submit_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e));
+select t.raises('Operations cannot approve their own claim', $$select review_expense((select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e), 'approve', '')$$);
+select t.as_user('bob');
+select t.eq('the claimant sees it paid, with the reference', (select count(*)::int from jsonb_array_elements(my_expenses()) e where e->>'status' = 'paid' and e->>'paid_ref' = 'BACS 12 Dec'), 1);
+select t.eq('... and was told, without the amount', t.n($$select * from notifications where kind = 'expense' and title not like '%42%'$$), 2);
+select t.eq('their export carries their claims', jsonb_array_length(export_my_expenses()), 2);
+select delete_expense((select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'status' = 'draft'));
+select t.raises('a paid claim cannot be deleted', $$select delete_expense((select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'status' = 'paid'))$$);
+select t.raises('the table itself is closed', $$select * from expenses$$);
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

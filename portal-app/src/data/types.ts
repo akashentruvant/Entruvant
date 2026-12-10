@@ -498,7 +498,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback' | 'expense';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
@@ -1019,4 +1019,46 @@ export interface MyFeedback { id: string; kind: FeedbackKind; target: string; ta
 export interface TeamFeedback extends MyFeedback {
   userId: string; name: string; role: Role; familyId?: string; familyName?: string;
   status: FeedbackStatus; note: string; handledByName?: string; handledAt?: string;
+}
+
+// ---------- Expenses (0056). Amounts: the claimant's own, and Operations. Never families, never other staff.
+export type ExpenseCategory = 'travel' | 'mileage' | 'accommodation' | 'meals' | 'hospitality' | 'venue' | 'gifts' | 'software' | 'office' | 'training' | 'other';
+export const EXPENSE_CATEGORIES: { id: ExpenseCategory; label: string }[] = [
+  { id: 'travel', label: 'Travel' }, { id: 'mileage', label: 'Mileage' }, { id: 'accommodation', label: 'Accommodation' },
+  { id: 'meals', label: 'Meals' }, { id: 'hospitality', label: 'Client hospitality' }, { id: 'venue', label: 'Venue' },
+  { id: 'gifts', label: 'Gifts' }, { id: 'software', label: 'Software and subscriptions' }, { id: 'office', label: 'Office and supplies' },
+  { id: 'training', label: 'Training' }, { id: 'other', label: 'Other' },
+];
+export type ExpenseStatus = 'draft' | 'submitted' | 'approved' | 'returned' | 'paid';
+export interface ExpenseDraft {
+  spentOn: string;
+  category: ExpenseCategory;
+  description: string;
+  merchant: string;
+  amount: number;
+  currency: string;
+  familyId?: string | null;
+  /** A new receipt to attach (a data URL), or the one already attached. */
+  receipt?: FileRef | null;
+  noReceiptReason: string;
+  /** Where the attached receipt is kept (the real backend); passed back unchanged when it is kept. */
+  receiptPath?: string;
+}
+export interface Expense extends ExpenseDraft {
+  id: string;
+  userId?: string;
+  claimantName: string;
+  familyName?: string;
+  status: ExpenseStatus;
+  submittedAt?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  reviewNote: string;
+  paidByName?: string;
+  paidAt?: string;
+  paidRef: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Operations' list: whether it is the caller's own claim (which they cannot decide). */
+  mine?: boolean;
 }

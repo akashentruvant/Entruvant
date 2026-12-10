@@ -1,5 +1,6 @@
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
+import type { Expense, ExpenseDraft } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -353,6 +354,19 @@ export interface PortalApi {
   /** Operations: everything. An adviser: their own families'. */
   teamRatings(): Promise<TeamFeedback[]>;
   handleFeedback(id: string, status: FeedbackStatus, note: string): Promise<void>;
+
+  // Expenses (0056). Staff claim back what they spent; Operations approves and marks paid. Nobody decides their own.
+  myExpenses(): Promise<Expense[]>;
+  /** Saves a claim not yet submitted (or sent back). Returns its id. */
+  saveExpense(id: string | null, d: ExpenseDraft): Promise<string>;
+  deleteExpense(id: string): Promise<void>;
+  /** Each needs a receipt or a reason there is none. Operations is told there are claims, never how much. */
+  submitExpenses(ids: string[]): Promise<number>;
+  withdrawExpense(id: string): Promise<void>;
+  /** Operations: every submitted claim. */
+  teamExpenses(): Promise<Expense[]>;
+  reviewExpense(id: string, decision: 'approve' | 'return', note: string): Promise<void>;
+  payExpenses(ids: string[], ref: string): Promise<number>;
 
   // Assistant (Phase C): families and the team. Answers only from what the person asking may see.
   /** Whether the assistant is switched on for this portal. */
