@@ -23,18 +23,37 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 131,
-  migrations: 47,
+  commits: 133,
+  migrations: 48,
   serverFunctions: 12,
-  databaseChecks: 789,
+  databaseChecks: 796,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
-  screens: 57,
+  screens: 59,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B13', area: 'Team console', status: 'built',
+    title: 'A task is emailed only when you ask',
+    detail: [
+      'The New task form has a “Tell them by email” box. Ticked, the person (or each member, for a whole-family task) gets one email at the next ten-minute run saying a task is waiting, never what it is or who set it. Unticked, the task is never emailed and simply appears in their bell.',
+      'Only the team can ask for the email, and anyone who has switched emails off is never sent one.',
+    ],
+    proof: '7 new database checks (796 in all); applied and the email function deployed on TEST',
+    commits: ['02b0c4b'],
+  },
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B2.6', area: 'Giving', status: 'built',
+    title: 'The Giving Strategy and written documents as PDFs',
+    detail: [
+      'A letter-headed A4 sheet for the Giving Strategy (purpose, principles, the split, each focus area) and for every document written in the portal, marked confidential to the family. The browser saves the PDF, so no copy is made or kept on a server, and opening one is logged like any other view.',
+    ],
+    proof: 'Checked in the browser and as an A4 PDF with demo data',
+    commits: ['ab93f30'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'C1', area: 'Families', status: 'built',
     title: 'The assistant answers from the portal first',
