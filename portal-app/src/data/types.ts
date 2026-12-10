@@ -291,6 +291,8 @@ export interface NewTask {
   visibility: TaskVisibility;
   /** The journey stage the task belongs to; the family sees it only once they reach that stage. Defaults to the current one. */
   stage?: Stage;
+  /** B13: also tell the person (or, for a whole-family task, each member) by email. Off unless ticked. */
+  emailAssignee?: boolean;
 }
 
 export interface Introduction {

@@ -194,6 +194,26 @@ export function waitingEmail(o: { name: string; count: number; portalUrl: string
   };
 }
 
+// ---------- a task, emailed only because whoever set it ticked "Tell them by email" (B13, 0047)
+
+export function taskEmail(o: { name: string; count: number; portalUrl: string }): Email {
+  const first = esc(o.name.split(' ')[0]);
+  const n = Math.max(1, Math.floor(o.count));
+  const what = n === 1 ? 'a task' : `${n} tasks`;
+  const portal = esc(o.portalUrl);
+  return {
+    subject: n === 1 ? 'You have been given a task in the portal' : `You have been given ${n} tasks in the portal`,
+    html: layout({
+      preheader: `You have been given ${what} in the Entruvant portal.`,
+      heading: `${first}, you have been given ${what}.`,
+      paras: ['Whoever set it asked us to let you know by email. For your privacy, we never say in an email what it is or who it is from. Sign in to see it.'],
+      cta: { label: 'Open your tasks', url: portal },
+      why: 'You are receiving this because the task was marked to be sent by email and notification emails are on in your portal. You can switch them off on your Security page.',
+    }),
+    text: `${first},\n\nYou have been given ${what} in the Entruvant portal. For your privacy, we never say in an email what it is or who it is from. Sign in to see it: ${portal}\n\nSwitch these emails off on your Security page.\n\nEntruvant`,
+  };
+}
+
 // ---------- password reset
 
 export function passwordResetEmail(o: { name: string; url: string; portalUrl: string }): Email {

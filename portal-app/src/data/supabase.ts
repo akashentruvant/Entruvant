@@ -1394,7 +1394,7 @@ export class SupabaseBackend implements PortalApi {
     const stage = t.familyId ? t.stage ?? (await this.family(t.familyId)).stage : null;
     const row = {
       family_id: t.familyId || null, title: t.title.trim(), notes: t.notes?.trim() ?? '', assignee_id: t.assigneeId || null, due: t.due || null,
-      created_by: u.id, stage, priority: t.priority ?? 'normal', visibility: t.familyId ? t.visibility : 'team',
+      created_by: u.id, stage, priority: t.priority ?? 'normal', visibility: t.familyId ? t.visibility : 'team', email_assignee: !!t.emailAssignee,
     };
     return toTask(check(await this.sb.from('tasks').insert(row).select(TASK).single()));
   }

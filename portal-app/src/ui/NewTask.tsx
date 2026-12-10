@@ -14,7 +14,7 @@ import type { TeamMember } from '../data/types';
 
 const day = (n: number) => localDay(n);
 const nextMonday = () => localDay((8 - new Date().getDay()) % 7 || 7);
-const EMPTY = { title: '', notes: '', familyId: '', assigneeId: '', due: '', priority: 'normal' as TaskPriority, visibility: 'team' as TaskVisibility, stage: '' as Stage | '' };
+const EMPTY = { title: '', notes: '', familyId: '', assigneeId: '', due: '', priority: 'normal' as TaskPriority, visibility: 'team' as TaskVisibility, stage: '' as Stage | '', emailAssignee: false };
 
 export default function NewTask() {
   const me = useUser();
@@ -57,6 +57,8 @@ export default function NewTask() {
   const toColleague = team.some((m) => m.id === f.assigneeId);
   // Who can see it: no family means team only; a family member's task must be visible to the family.
   const visibility: TaskVisibility = !f.familyId ? 'team' : members.some((m) => m.id === f.assigneeId) ? 'family' : f.visibility;
+  // B13: email only when ticked, and only when there is someone other than you to tell.
+  const canEmail = (!!f.assigneeId && f.assigneeId !== me.id) || (!!f.familyId && !f.assigneeId && visibility === 'family');
   const lockedVis = !f.familyId || members.some((m) => m.id === f.assigneeId);
 
   function pickAssignee(id: string) {
@@ -71,7 +73,7 @@ export default function NewTask() {
     if (f.familyId && !f.assigneeId && visibility === 'team') { setErr('Choose who it is for, or let the family see it.'); return; }
     setBusy(true); setErr('');
     try {
-      const t = await api.createTask({ title: f.title, notes: f.notes, familyId: f.familyId || undefined, assigneeId: f.assigneeId || undefined, due: f.due || undefined, priority: f.priority, visibility, stage: f.stage || undefined });
+      const t = await api.createTask({ title: f.title, notes: f.notes, familyId: f.familyId || undefined, assigneeId: f.assigneeId || undefined, due: f.due || undefined, priority: f.priority, visibility, stage: f.stage || undefined, emailAssignee: canEmail && f.emailAssignee });
       tasksChanged();
       if (more) { setF({ ...f, title: '', notes: '' }); setMade(`Created “${t.title}”.`); title.current?.focus(); }
       else setOpen(false);
@@ -142,6 +144,7 @@ export default function NewTask() {
         {err && <p className="err small" role="alert" style={{ margin: '0 18px' }}>{err}</p>}
         <div className="nt-foot">
           <span className="small muted nt-sum">{made || summary}</span>
+          {canEmail && <label className="nt-more" title="Sends one email saying a task is waiting: never what it is or who it is from"><input type="checkbox" checked={f.emailAssignee} onChange={(e) => setF({ ...f, emailAssignee: e.target.checked })} /> Tell them by email</label>}
           <label className="nt-more"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} /> Create more</label>
           <button className="lx-btn primary" disabled={!f.title.trim() || busy}>{busy ? 'Creating…' : 'Create task'} <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}↵</kbd></button>
         </div>

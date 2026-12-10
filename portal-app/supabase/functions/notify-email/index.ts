@@ -2,8 +2,10 @@
 // Run every ten minutes by pg_cron (migration 0016), with the shared secret also used by hubspot-sync.
 // The email says only how many things are waiting: never what, never who from (see emails.ts).
 // At most one email per person per hour; nobody whose emails are off; only active family, staff and charity users.
+// Tasks marked "Tell them by email" (0047) go first, at the next run and outside the hourly limit; tasks not marked
+// are never emailed (the database marks them handled as they are written).
 import { admin, handler, json, sendEmail, UserError } from '../_shared/http.ts';
-import { waitingEmail } from '../_shared/emails.ts';
+import { taskEmail, waitingEmail } from '../_shared/emails.ts';
 
 Deno.serve(handler(async (req) => {
   const secret = Deno.env.get('SYNC_SECRET');
@@ -19,6 +21,24 @@ Deno.serve(handler(async (req) => {
   }
   const db = admin();
   const now = Date.now();
+  const portalUrl = Deno.env.get('PORTAL_URL') ?? 'https://portal.entruvant.com';
+  let tasksSent = 0;
+  {
+    const { data: due, error: e1 } = await db.from('notifications').select('id, user_id').eq('email', 'now').is('emailed_at', null).limit(2000);
+    if (e1) throw e1;
+    const byUser = new Map<string, number[]>();
+    for (const r of due ?? []) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.id]);
+    for (const [uid, ids] of byUser) {
+      const [{ data: p }, { data: st }] = await Promise.all([
+        db.from('profiles').select('name, email, role, status').eq('id', uid).maybeSingle(),
+        db.from('notification_settings').select('email, last_email_at').eq('user_id', uid).maybeSingle(),
+      ]);
+      const off = !p || p.status !== 'active' || !['family', 'advisor'].includes(p.role) || st?.email === false;
+      const ok = !off && await sendEmail(p!.email, taskEmail({ name: p!.name, count: ids.length, portalUrl }));
+      await db.from('notifications').update({ emailed_at: new Date().toISOString() }).in('id', ids);
+      if (ok) { tasksSent++; await db.from('notification_settings').upsert({ user_id: uid, email: st?.email ?? true, last_email_at: new Date().toISOString() }); }
+    }
+  }
   const { data: rows, error } = await db.from('notifications').select('id, user_id')
     .is('read_at', null).is('emailed_at', null)
     .lt('at', new Date(now - 10 * 60000).toISOString()).gt('at', new Date(now - 2 * 86400000).toISOString())
@@ -26,7 +46,6 @@ Deno.serve(handler(async (req) => {
   if (error) throw error;
   const byUser = new Map<string, number[]>();
   for (const r of rows ?? []) byUser.set(r.user_id, [...(byUser.get(r.user_id) ?? []), r.id]);
-  const portalUrl = Deno.env.get('PORTAL_URL') ?? 'https://portal.entruvant.com';
   let sent = 0, skipped = 0;
   for (const [uid, ids] of byUser) {
     const [{ data: p }, { data: st }] = await Promise.all([
@@ -48,5 +67,5 @@ Deno.serve(handler(async (req) => {
       await db.from('notification_settings').upsert({ user_id: uid, email: st?.email ?? true, last_email_at: new Date().toISOString() });
     } else skipped++;
   }
-  return json({ sent, skipped });
+  return json({ sent, skipped, tasksSent });
 }));

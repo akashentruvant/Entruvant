@@ -1609,6 +1609,28 @@ select t.eq('... and the family no longer needs attention', jsonb_array_length(t
 reset role;
 update families set stage = 'snapshot' where id = '00000000-0000-0000-0000-00000000f002';
 
+-- Task emails only when ticked (0047)
+reset role;
+delete from notifications;
+set role authenticated;
+select t.as_user('bob');
+insert into tasks (family_id, assignee_id, title, created_by) values ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a1', 'Quiet task', auth.uid());
+insert into tasks (family_id, assignee_id, title, created_by, email_assignee) values ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a1', 'Emailed task', auth.uid(), true);
+insert into tasks (family_id, title, created_by, visibility, email_assignee) values ('00000000-0000-0000-0000-00000000f001', 'Whole family emailed', auth.uid(), 'family', true);
+insert into tasks (assignee_id, title, created_by, visibility, email_assignee) values ('00000000-0000-0000-0000-0000000000b1', 'Team task emailed', auth.uid(), 'team', true);
+select t.as_user('margaret');
+insert into tasks (family_id, assignee_id, title, created_by, email_assignee) values ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000a1', 'Margaret asks for an email', auth.uid(), true);
+reset role;
+select t.eq('every task still reaches the bell', (select count(*)::int from notifications where title like '%Quiet task' or title like '%Emailed task'), 2);
+select t.eq('an unticked task is left out of the email', (select count(*)::int from notifications where title like '%Quiet task' and email = 'none' and emailed_at is not null), 1);
+select t.eq('a ticked task is emailed at the next run', (select count(*)::int from notifications where title like '%: Emailed task' and email = 'now' and emailed_at is null), 1);
+select t.eq('... to every member for a whole-family task', (select count(*)::int from notifications where title like '%Whole family emailed' and email = 'now'), (select count(*)::int from profiles where family_id = '00000000-0000-0000-0000-00000000f001' and role = 'family' and status = 'active'));
+select t.eq('... and between the team', (select count(*)::int from notifications where title like '%Team task emailed' and email = 'now' and user_id = '00000000-0000-0000-0000-0000000000b1'), 1);
+select t.eq('only the team can ask for the email', (select count(*)::int from notifications where title like '%Margaret asks%' and email = 'now'), 0);
+select t.eq('other notifications are unchanged', (select count(*)::int from notifications where kind <> 'task' and email <> 'digest'), 0);
+delete from notifications;
+delete from tasks where title in ('Quiet task', 'Emailed task', 'Whole family emailed', 'Team task emailed', 'Margaret asks for an email');
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);
