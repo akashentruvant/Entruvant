@@ -157,7 +157,7 @@ export default function Roadmap() {
                         {!team && <span className="rm-tag">{STATUS[i.status]}</span>}
                         {canVote(i) && iVoted(i.id) && <span className="rm-voted">You asked for this</span>}
                         {team && teamVotes(i.id).length > 0 && <span className="rm-votes" title="Families who asked for this">{teamVotes(i.id).length} {teamVotes(i.id).length === 1 ? 'vote' : 'votes'}</span>}
-                        {team && i.target && <span className="rm-date">{i.target}</span>}
+                        {team && i.target && <span className="rm-date" title={i.target}>{i.target}</span>}
                         {team && (i.owner ? <span className="rm-av" title={i.owner}>{initials(i.owner)}</span> : <span className="rm-av empty" />)}
                       </span>
                     </button>
@@ -187,7 +187,7 @@ export default function Roadmap() {
                         {canVote(i) && iVoted(i.id) && <span className="rm-voted">You asked for this</span>}
                         {team && teamVotes(i.id).length > 0 && <span className="rm-votes">{teamVotes(i.id).length} {teamVotes(i.id).length === 1 ? 'vote' : 'votes'}</span>}
                         {team && i.for.filter((a) => a !== 'team').map((a) => <span key={a} className={`rm-tag t-${a}`}>{AUD[a]}</span>)}
-                        {team && i.target && <span className="rm-date">{i.target}</span>}
+                        {team && i.target && <span className="rm-date" title={i.target}>{i.target}</span>}
                         {team && i.owner && <span className="rm-av" title={i.owner}>{initials(i.owner)}</span>}
                       </span>
                     </button>

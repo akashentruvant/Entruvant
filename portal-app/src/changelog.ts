@@ -31,6 +31,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Roadmap notes stay inside their cards',
+    changes: [
+      { audience: 'team', text: 'Roadmap: a long target note now wraps inside its card on the board, and is cut short in the list with the full note on hover and in the panel.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Replying in the Inbox keeps the conversation open',
     changes: [
