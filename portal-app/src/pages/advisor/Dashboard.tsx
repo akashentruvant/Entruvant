@@ -60,14 +60,16 @@ function MondayPage({ bare = false }: { bare?: boolean }) {
 
       <section className="card">
         <h2>The last eight weeks</h2>
-        <Chart type="line" title="Activity in the last eight weeks" height={220}
+        {d.weeks.every((w) => !w.lessons && !w.answering && !w.held && !w.moves) ? (
+          <p className="ch-empty">Nothing recorded in the last eight weeks yet. Lessons completed, members answering Discovery, connections held and stage moves will show here week by week.</p>
+        ) : <Chart type="line" title="Activity in the last eight weeks" height={220}
           labels={d.weeks.map((w) => new Date(`${w.week}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))}
           series={[
             { name: 'Lessons completed', values: d.weeks.map((w) => w.lessons) },
             { name: 'Members answering Discovery', values: d.weeks.map((w) => w.answering), colour: '#C8871F' },
             { name: 'Connections held', values: d.weeks.map((w) => w.held), colour: '#1E5631' },
             { name: 'Stage moves', values: d.weeks.map((w) => w.moves), colour: '#6F8FB8' },
-          ]} />
+          ]} />}
         <p className="muted small">Weeks start on Monday. Stage moves are recorded from 10 December 2026.</p>
       </section>
 
