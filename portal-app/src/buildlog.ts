@@ -23,10 +23,10 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 145,
-  migrations: 52,
-  serverFunctions: 12,
-  databaseChecks: 901,
+  commits: 150,
+  migrations: 54,
+  serverFunctions: 13,
+  databaseChecks: 928,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
@@ -35,6 +35,36 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B32', area: 'Hours', status: 'built',
+    title: 'Sales time by prospect, and time to convert',
+    detail: [
+      'Time for sales names the prospect it was for (a HubSpot deal, by its id and name only, or an introduction) and the step: research, outreach, meetings, proposal, follow-up or admin. The timer and the day view both ask; the weekly timesheet and bookings stay by family or kind of work.',
+      'Time to convert: how many families joined, the median hours and weeks it took (first to last sales time), the hours on open prospects, and where the time goes before someone joins. On the Sales desk for your own time, and as a tab in Hours for Operations, who see everyone\u2019s.',
+    ],
+    proof: '14 new database checks (928 in all); checked in the browser with demo data',
+    commits: ['53ee992'],
+  },
+  {
+    date: '2026-12-10', time: '23:58', ref: 'B32', area: 'HubSpot', status: 'built',
+    title: 'HubSpot reminders on the Sales desk',
+    detail: [
+      'A new server function reads the caller\u2019s own HubSpot tasks (subject, due date, priority, contact names), meetings for the next two weeks, and contacts\u2019 key dates from the fields Operations names (day and month only). Read live, never stored, never the body of a task or a note.',
+      'Overdue tasks and this week\u2019s tasks and key dates join Do next; the rest wait in Coming up, each linking to the record in HubSpot.',
+    ],
+    proof: 'Checked in the browser with demo data; the live read waits for the HubSpot key to be given task access',
+    commits: ['53ee992'],
+  },
+  {
+    date: '2026-12-10', time: '23:57', ref: 'B5', area: 'Families', status: 'built',
+    title: 'Ten areas over time',
+    detail: [
+      'Every rating saved keeps a dated check-in, written only by the server. The page shows the first check-in, the latest, which areas moved, whether the hopes from a year ago were reached, and a chart for each area. Sliders save as they move.',
+      'Seen by the person and their family\u2019s advisers, never the rest of the family; in Download my information. Also: the Ops hours tabs, a desk for each role, buttons lined up with their fields, and no sideways scrolling on phones.',
+    ],
+    proof: '14 new database checks; checked in the browser on desktop and phone',
+    commits: ['3ba47fd', 'fafbf1b', '2d13c0b'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B31', area: 'Families', status: 'built',
     title: 'Ratings and feedback',

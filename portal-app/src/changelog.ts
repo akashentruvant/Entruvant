@@ -25,6 +25,19 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Your ten areas over time, sales time and a sharper desk',
+    changes: [
+      { audience: 'family', text: 'Your ten areas now keep a history. Each time you check in, the page shows where you started, where you are now, whether you reached what you hoped for a year ago, and a chart for each area. Each slider saves as you move it. Only you and your advisor see it, never the rest of your family.' },
+      { audience: 'team', text: 'Ten areas over time on each family page: every member\u2019s check-ins, the change since their first, and the hopes they reached.' },
+      { audience: 'team', text: 'Hours for Operations is now in tabs: families, approvals, utilisation, forecast, bookings, invoice drafts, sales time and policy, with counts on what is waiting.' },
+      { audience: 'team', text: 'Each role has its own desk on This week: four headline figures and a ranked Do next list for Delivery, Sales and Giving.' },
+      { audience: 'team', text: 'Sales time names the prospect (a HubSpot deal or an introduction) and the step: research, outreach, meetings, proposal, follow-up or admin. Time to convert shows the hours and weeks each family took to join and where the time went. You see your own; Operations sees everyone\u2019s.' },
+      { audience: 'team', text: 'The Sales desk reads your HubSpot tasks, meetings and contacts\u2019 key dates. Overdue and this week\u2019s tasks join Do next; the rest wait in Coming up. Read live, never stored, and never the text of notes or tasks.' },
+      { audience: 'team', text: 'Tidier screens: the timer\u2019s Start button and every button beside a field now line up, the Your time page is styled throughout, and no page scrolls sideways on a phone.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Tell us how we are doing',
     changes: [
