@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { api } from '../data';
 import type { Role } from '../data/types';
 
-export interface MenuEntry { to: string; label: string; current: boolean; badge?: boolean }
-export interface MenuGroup { title: string; items: MenuEntry[] }
+export interface MenuEntry { to: string; label: string; current: boolean; badge?: boolean; count?: number }
+export interface MenuGroup { title: string; tagline?: string; items: MenuEntry[] }
 
 /**
- * The full menu: a quiet, full-screen page in deep navy. Pages sit in a few named groups, read left to
- * right in the order the day runs; housekeeping (what's new, roadmap, security, sign out) is one small
- * line at the foot. The family's advisor is named; a photograph and our three words.
- * Escape, the close button or choosing a page closes it.
+ * The menu: a navy panel that opens over the top of the page (the page stays in view behind a scrim).
+ * The bar widens first, then the groups drop in below it, each on its own tile: a gold heading, a short
+ * line on what it holds, pages in serif with hairlines between. Counts sit beside a page where something
+ * is waiting; "New" marks unread release notes. Escape, the scrim, Close or choosing a page closes it.
  */
 export default function Menu({ role, name, roleLabel, groups, utility, onClose, onSignOut }: {
   role: Role; name: string; roleLabel: string; groups: MenuGroup[]; utility: MenuEntry[]; onClose: () => void; onSignOut: () => void;
@@ -21,33 +21,56 @@ export default function Menu({ role, name, roleLabel, groups, utility, onClose, 
     first.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', esc);
-    return () => document.removeEventListener('keydown', esc);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', esc); document.body.style.overflow = prev; };
   }, [onClose]);
   useEffect(() => {
     if (role !== 'family') return;
     api.myFamily().then((f) => api.userName(f.advisorId)).then(setAdvisor).catch(() => {});
   }, [role]);
-  const firstName = name.split(/\s+/)[0];
+  // Counts beside pages where something is waiting (team only, from the Monday numbers).
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (role !== 'advisor') return;
+    api.teamDashboard().then((d) => setCounts({
+      '/advisor/dashboard': d.needsAttention.length, '/advisor/tasks': d.tasksOverdue,
+      '/advisor/academy': d.connections.toRecord, '/advisor/specialists': d.specialistRequestsWaiting,
+    })).catch(() => {});
+  }, [role]);
   const shown = groups.filter((g) => g.items.length > 0);
+  const news = utility.find((u) => u.to === '/updates');
+  const rest = utility.filter((u) => u.to !== '/updates');
+  const tiles = shown.length + (role === 'family' ? 1 : 0);
 
   return (
     <div className="mn" id="sheet" role="dialog" aria-modal="true" aria-label="Menu">
-      <div className="mn-main">
-        <div className="mn-top">
-          <img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" className="mn-logo" />
-          <button className="mn-close" onClick={onClose}><span>Close</span><i aria-hidden="true" /></button>
+      <div className="mn-scrim" onClick={onClose} />
+      <div className="mn-panel">
+        <div className="mn-bar">
+          <button className="mn-close" onClick={onClose}><i aria-hidden="true" />Close</button>
+          <Link to="/" onClick={onClose} className="mn-brand"><img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" /></Link>
+          <div className="mn-acts">
+            {news && (
+              <Link to={news.to} onClick={onClose} className={`mn-pill${news.current ? ' cur' : ''}`}>
+                What’s new{news.badge && <span className="mn-new">New</span>}
+              </Link>
+            )}
+            <button className="mn-pill mn-out" onClick={onSignOut}>Sign out</button>
+          </div>
         </div>
-        <p className="mn-hello">{firstName}<span> · {roleLabel}</span></p>
-        <nav aria-label="Menu" className={`mn-grid n${Math.min(shown.length, 4)}`}>
+        <nav aria-label="Menu" className={`mn-tiles t${Math.min(tiles, 4)}`}>
           {shown.map((g, gi) => (
-            <section key={g.title} className="mn-group">
+            <section key={g.title} className="mn-tile" style={{ animationDelay: `${120 + gi * 40}ms` }}>
               <p className="mn-h">{g.title}</p>
+              {g.tagline && <p className="mn-tag">{g.tagline}</p>}
               <ul>
                 {g.items.map((e, i) => (
                   <li key={e.to}>
                     <Link ref={gi === 0 && i === 0 ? first : undefined} to={e.to} onClick={onClose}
                       className={`mn-link${e.current ? ' cur' : ''}`} aria-current={e.current ? 'page' : undefined}>
-                      {e.label}{e.badge && <i className="mn-dot" aria-label="(new)" />}
+                      {e.label}
+                      {counts[e.to] ? <sup className="mn-count" aria-label={`(${counts[e.to]} need attention)`}>{counts[e.to]}</sup> : null}
                     </Link>
                   </li>
                 ))}
@@ -55,28 +78,25 @@ export default function Menu({ role, name, roleLabel, groups, utility, onClose, 
             </section>
           ))}
           {role === 'family' && (
-            <section className="mn-group mn-adv">
+            <section className="mn-tile mn-adv" style={{ animationDelay: `${120 + shown.length * 40}ms` }}>
               <p className="mn-h">Your advisor</p>
+              <p className="mn-tag">Here for you between conversations.</p>
               <p className="mn-adv-name">{advisor ?? 'Your Entruvant advisor'}</p>
-              <Link to="/family/messages" onClick={onClose}>Write to them ›</Link>
+              <Link to="/family/messages" onClick={onClose} className="mn-adv-go">Write to them ›</Link>
             </section>
           )}
         </nav>
-        <div className="mn-util">
-          {utility.map((e) => (
-            <Link key={e.to} to={e.to} onClick={onClose} className={e.current ? 'cur' : ''} aria-current={e.current ? 'page' : undefined}>
-              {e.label}{e.badge && <i className="mn-dot" aria-label="(new)" />}
-            </Link>
-          ))}
-          <button className="mn-out" onClick={onSignOut}>Sign out</button>
+        <div className="mn-foot">
+          <p className="mn-who">{name.split(/\s+/)[0]} · {roleLabel}</p>
+          <div className="mn-util">
+            {news && <Link to={news.to} onClick={onClose} className={`mn-news-m${news.current ? ' cur' : ''}`}>What’s new{news.badge && <span className="mn-new">New</span>}</Link>}
+            {rest.map((e) => (
+              <Link key={e.to} to={e.to} onClick={onClose} className={e.current ? 'cur' : ''} aria-current={e.current ? 'page' : undefined}>{e.label}</Link>
+            ))}
+          </div>
+          <p className="mn-words">God at the Centre <i aria-hidden="true" /> Family at the Heart <i aria-hidden="true" /> Stewardship in Everything</p>
         </div>
-        <footer className="mn-foot">
-          <span>God at the Centre</span><i aria-hidden="true" /><span>Family at the Heart</span><i aria-hidden="true" /><span>Stewardship in Everything</span>
-        </footer>
       </div>
-      <aside className="mn-pic" aria-hidden="true">
-        <img src={`${import.meta.env.BASE_URL}img/menu-seedling.webp`} alt="" onLoad={(e) => e.currentTarget.classList.add('on')} />
-      </aside>
     </div>
   );
 }

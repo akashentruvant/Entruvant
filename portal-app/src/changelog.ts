@@ -25,6 +25,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'The menu opens over the page',
+    changes: [
+      { audience: 'family', text: 'The menu now opens as a panel over the page rather than covering it: your journey, your family’s work, keeping in touch, and your advisor, each on its own tile with a line on what it holds.' },
+      { audience: 'team', text: 'The menu now opens as a panel over the page, with the four groups on tiles. A small number beside This week, Tasks, Academy and Trusted partners shows what is waiting there (families past their stage threshold, overdue tasks, connections to record, introduction requests).' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'A simpler menu',
     changes: [

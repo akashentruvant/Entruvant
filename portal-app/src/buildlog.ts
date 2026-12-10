@@ -36,6 +36,16 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
   {
+    date: '2026-12-10', time: '23:59', ref: 'Menu', area: 'Design', status: 'built',
+    title: 'The menu as a panel over the page',
+    detail: [
+      'Modelled on a two-step mega menu Akash chose: the navy bar widens, then the groups drop in on tiles, each with a gold heading, a one-line description and pages in serif with hairlines between. The page stays in view behind a light scrim. What’s new and Sign out sit in the bar; roadmap, suggestions and security in the foot with our three words.',
+      'For the team, counts beside This week, Tasks, Academy and Trusted partners, from the Monday numbers. Calmer on a phone: two tiles across, the whole menu on one screen. No motion for anyone who has asked their device for less.',
+    ],
+    proof: 'The menu checks still pass (every page once, no group over seven, Ops-only pages hidden); checked on desktop and phone for Ops, an advisor and a family member',
+    commits: [],
+  },
+  {
     date: '2026-12-10', time: '23:58', ref: 'Menu', area: 'Design', status: 'built',
     title: 'The menu, regrouped',
     detail: [
