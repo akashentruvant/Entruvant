@@ -122,7 +122,7 @@ function NextConnection({ c, onSaved }: { c: Connection; onSaved: () => void }) 
           {c.prepAt
             ? <p className="small" style={{ margin: 0 }}>You prepared on {fmtDate(c.prepAt)}.</p>
             : <p className="small" style={{ margin: 0 }}>A few minutes before you meet: what has moved, what has stalled, and where you would like help.</p>}
-          <button className="btn ghost" onClick={() => setOpen(true)}>{c.prepAt ? 'Change your preparation' : 'Prepare'}</button>
+          <button className="btn secondary" onClick={() => setOpen(true)}>{c.prepAt ? 'Change your preparation' : 'Prepare'}</button>
         </div>
       )}
       {msg && <p className="small" role="status">{msg}</p>}
@@ -134,7 +134,7 @@ function NextConnection({ c, onSaved }: { c: Connection; onSaved: () => void }) 
           <p className="err" role="alert">{err}</p>
           <div className="qrow">
             <span className="small cn-sub">Seen only by you and {c.runnerName}.</span>
-            <span><button type="button" className="link" onClick={() => setOpen(false)}>Cancel</button> <button className="btn">Save</button></span>
+            <span><button type="button" className="btn secondary" onClick={() => setOpen(false)}>Cancel</button> <button className="btn">Save</button></span>
           </div>
         </form>
       )}
@@ -277,7 +277,7 @@ function ScheduleYear({ member, team, onDone, onCancel }: { member: User; team: 
         <label>Joining link<input value={link} placeholder="https://" onChange={(e) => setLink(e.target.value)} /></label>
       </div>
       <p className="err" role="alert">{err}</p>
-      <div className="qrow"><span /><span><button type="button" className="link" onClick={onCancel}>Cancel</button> <button className="btn" disabled={!first}>Schedule</button></span></div>
+      <div className="qrow"><span /><span><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button> <button className="btn" disabled={!first}>Schedule</button></span></div>
     </form>
   );
 }

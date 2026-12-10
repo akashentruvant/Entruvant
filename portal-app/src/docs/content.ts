@@ -801,7 +801,7 @@ const team: DocSpace = {
           slug: 'this-week',
           title: 'This week, your desk and the inbox',
           summary: 'Where to start each day, and how the console is laid out.',
-          screens: ['/advisor/inbox'],
+          screens: ['/advisor/inbox', 'src/ui/Sidebar.tsx'],
           shots: [
             { id: 'desk', as: 'advisor', at: '/advisor', alt: 'This week for a Delivery adviser: four figures for the role and a ranked Do next list.', caption: 'Your desk: four figures for your role, and what to do next.' },
             { id: 'firm', as: 'ops', at: '/advisor', alt: 'This week for Operations, on The firm: families, capacity used, billable share, hours to invoice, what is waiting, and the team this month.', caption: 'Operations opens on The firm: people, time and families.' },
@@ -827,10 +827,19 @@ Under **Your day and this week**, each role (Delivery, Sales, Giving, Operations
 
 **Waiting** means the family had the last word. It clears when someone at Entruvant replies. Reply within a working day; families are told that is what to expect.
 
+## Finding your way
+Every page sits in the sidebar on the left, in five groups: Your day, Families, Network, The firm and Finance. The page you are on is marked in gold. Fold a group away by its heading; the sidebar remembers. To make more room, narrow the sidebar to icons with the button beside the logo, or press **[**; hover an icon to see its name.
+
+**Search** and **New task** sit at the top of the sidebar. The bell and your account sit at the foot: your account holds your profile, the Docs, What's new, the roadmap, Security and Sign out.
+
+On a phone or a tablet, the menu button (or **More** on a phone) opens the same sidebar as a panel. Escape or choosing a page closes it.
+
+Each page has its title on the left and its main action on the right, such as **New quote** or **New family**. Pages inside a list, such as one family or one partner, show the way back at the top: **Families / the family's name**.
+
 ## Moving fast
 - **⌘K** (Ctrl+K on Windows) opens the command menu from anywhere: jump to a family or a page, or create something.
 - **g** then a letter jumps between pages; **c** creates a task on lists.
-- The **+** button, top right, creates a task.
+- **New task**, at the top of the sidebar, creates a task.
 
 > The bell shows what is waiting for you. Emails only say how many things are waiting, never what, so nothing private sits in an inbox.
 `,

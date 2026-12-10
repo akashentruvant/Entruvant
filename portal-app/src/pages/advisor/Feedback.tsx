@@ -162,9 +162,9 @@ function Item({ f, open, onToggle, onDone }: { f: TeamFeedback; open: boolean; o
           </label>
           {f.handledByName && <p className="muted small">Last handled by {f.handledByName}{f.handledAt ? ` on ${fmtDate(f.handledAt)}` : ''}.</p>}
           <div className="fb-acts">
-            {f.status !== 'in_hand' && <BusyButton busy={busy === 'in_hand'} className="btn ghost" onClick={() => set('in_hand')}>Mark in hand</BusyButton>}
+            {f.status !== 'in_hand' && <BusyButton busy={busy === 'in_hand'} className="btn secondary" onClick={() => set('in_hand')}>Mark in hand</BusyButton>}
             {f.status !== 'closed' && <BusyButton busy={busy === 'closed'} onClick={() => set('closed')}>Close</BusyButton>}
-            {f.status === 'closed' && <BusyButton busy={busy === 'new'} className="btn ghost" onClick={() => set('new')}>Reopen</BusyButton>}
+            {f.status === 'closed' && <BusyButton busy={busy === 'new'} className="btn secondary" onClick={() => set('new')}>Reopen</BusyButton>}
             {f.status === 'closed' && note !== f.note && <BusyButton busy={busy === 'closed'} onClick={() => set('closed')}>Save note</BusyButton>}
             {f.familyId && <Link className="fb-reply" to={`/advisor/families/${f.familyId}?tab=messages`}>Message {f.name.split(' ')[0]} →</Link>}
           </div>

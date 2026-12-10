@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../data';
 import { useLoad } from '../../ui/hooks';
-import { Loading } from '../../ui/bits';
+import { Loading, PageHead } from '../../ui/bits';
 import Thread from '../../ui/Thread';
 import { Avatar, Peek, Seg, Toolbar, useListKeys, useWide } from '../../ui/lin';
 import { ago, myFamiliesWithMembers, threads, type Thread as T } from './staff';
@@ -51,7 +51,7 @@ export default function Inbox() {
           <b>{t.family.name}</b>
           <div className="small muted">{t.privateTo ? `Private with ${t.privateTo.name}` : 'Whole family thread'} · {t.count} message{t.count > 1 ? 's' : ''}</div>
         </div>
-        <Link className="lx-btn" to={`/advisor/families/${t.family.id}`}>Open family</Link>
+        <Link className="btn secondary sm" to={`/advisor/families/${t.family.id}`}>Open family</Link>
       </div>
       <Thread key={t.key} familyId={t.family.id} privateTo={t.privateTo?.id} onSent={() => setN((x) => x + 1)} />
     </>
@@ -59,10 +59,7 @@ export default function Inbox() {
 
   return (
     <div className="rm">
-      <div className="lx-head">
-        <h1>Inbox</h1>
-        <span className="rm-count">{data.filter((t) => t.waiting).length} waiting</span>
-      </div>
+      <PageHead label="Your day" title="Inbox">{data.filter((t) => t.waiting).length} waiting for you</PageHead>
       <Toolbar>
         <Seg label="Show" value={only} onChange={(v) => { setOnly(v); setCursor(0); setSel(null); }}
           options={[['waiting', `Waiting for you (${data.filter((t) => t.waiting).length})`], ['all', `All (${data.length})`]]} />

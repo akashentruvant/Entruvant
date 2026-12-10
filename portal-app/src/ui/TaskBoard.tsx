@@ -77,15 +77,15 @@ export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, 
   return (
     <>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-        <span role="group" aria-label="View">
-          <button className={view === 'board' ? 'btn' : 'btn ghost'} style={SMALL} onClick={() => setView('board')} aria-pressed={view === 'board'}>Board</button>{' '}
-          <button className={view === 'list' ? 'btn' : 'btn ghost'} style={SMALL} onClick={() => setView('list')} aria-pressed={view === 'list'}>List</button>
-        </span>
+        <div className="seg" role="group" aria-label="View">
+          <button className={view === 'board' ? 'on' : ''} onClick={() => setView('board')} aria-pressed={view === 'board'}>Board</button>
+          <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')} aria-pressed={view === 'list'}>List</button>
+        </div>
         {!advisor && (
-          <span role="group" aria-label="Whose tasks" style={{ marginLeft: 8 }}>
-            <button className={who === 'all' ? 'btn' : 'btn ghost'} style={SMALL} onClick={() => setWho('all')} aria-pressed={who === 'all'}>Everyone</button>{' '}
-            <button className={who === 'mine' ? 'btn' : 'btn ghost'} style={SMALL} onClick={() => setWho('mine')} aria-pressed={who === 'mine'}>Mine</button>
-          </span>
+          <div className="seg" role="group" aria-label="Whose tasks">
+            <button className={who === 'all' ? 'on' : ''} onClick={() => setWho('all')} aria-pressed={who === 'all'}>Everyone</button>
+            <button className={who === 'mine' ? 'on' : ''} onClick={() => setWho('mine')} aria-pressed={who === 'mine'}>Mine</button>
+          </div>
         )}
         <span className="small muted" style={{ marginLeft: 'auto' }}>
           {shown.filter((t) => !t.done).length} open · {shown.filter(overdue).length} overdue
@@ -151,7 +151,6 @@ export default function TaskBoard({ tasks, me, membersOf, onChange, familyName, 
   );
 }
 
-const SMALL = { padding: '4px 12px', fontSize: 13 } as const;
 const LATE = { color: '#A33A2A', fontWeight: 600 } as const;
 
 function Priority({ p }: { p: TaskPriority }) {
@@ -282,14 +281,14 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
                 <input type="checkbox" checked={i.done} disabled={!canWork} onChange={() => run(() => api.setTaskItemDone(i.id, !i.done))} />
                 <span className={i.done ? 'struck' : ''}>{i.title}</span>
               </label>
-              {(advisor || i.createdBy === me.id) && <button className="link small" onClick={() => run(() => api.deleteTaskItem(i.id))} aria-label={`Remove “${i.title}”`}>Remove</button>}
+              {(advisor || i.createdBy === me.id) && <button className="link small danger" onClick={() => run(() => api.deleteTaskItem(i.id))} aria-label={`Remove “${i.title}”`}>Remove</button>}
             </div>
           ))}
           {t.checklist.length === 0 && !canEdit && <p className="small muted">No checklist.</p>}
           {canEdit && (
             <form className="qrow" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.addTaskItem(t.id, item); setItem(''); }); }}>
               <input value={item} onChange={(e) => setItem(e.target.value)} placeholder="Add a checklist item" aria-label="New checklist item" />
-              <button className="btn ghost" disabled={!item.trim()}>Add</button>
+              <button className="btn secondary" disabled={!item.trim()}>Add</button>
             </form>
           )}
         </section>
@@ -306,7 +305,7 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
           )}
           <form onSubmit={(e) => { e.preventDefault(); run(async () => { await api.addTaskComment(t.id, comment); setComment(''); comments.reload(); }); }}>
             <label className="small">Add a comment<textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} /></label>
-            <button className="btn ghost" disabled={!comment.trim()}>Post comment</button>
+            <button className="btn secondary" disabled={!comment.trim()}>Post comment</button>
             <p className="small muted">Everyone in the family and the advisor can read comments. They cannot be edited or deleted.</p>
           </form>
         </section>

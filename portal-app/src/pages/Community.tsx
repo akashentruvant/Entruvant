@@ -109,7 +109,7 @@ function NewPost({ team, audience, onDone }: { team: boolean; audience: 'communi
       )}
       <p className="small muted">{held ? 'One of the team reads it before other families see it, usually within a day.' : team ? 'Posts from the team appear straight away, with your name and “Entruvant”.' : 'Your family and your advisor see it straight away. Nobody else does.'}</p>
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="cal-btns"><button className="btn" disabled={busy}>{held ? 'Send for approval' : 'Post'}</button><button type="button" className="btn ghost" onClick={onDone}>Cancel</button></div>
+      <div className="cal-btns"><button className="btn" disabled={busy}>{held ? 'Send for approval' : 'Post'}</button><button type="button" className="btn secondary" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }
@@ -184,7 +184,7 @@ function ReplyForm({ post, team, onDone }: { post: CommunityPost; team: boolean;
       {held && <label className="chk pf-pub"><input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /><span>Reply without my name</span></label>}
       {err && <p className="err" role="alert">{err}</p>}
       {sent && <p className="small" role="status">{sent}</p>}
-      <button className="btn ghost">{held ? 'Send for approval' : 'Reply'}</button>
+      <button className="btn secondary">{held ? 'Send for approval' : 'Reply'}</button>
     </form>
   );
 }
@@ -217,7 +217,7 @@ function Queue({ items, reload }: { items: CommunityQueueItem[]; reload: () => v
           {q.reportReasons && <p className="small cm-note"><b>Why it was reported:</b> {q.reportReasons}</p>}
           <div className="cal-btns">
             <button className="btn" onClick={() => decide(q, 'approved')}>Publish</button>
-            <button className="btn ghost" onClick={() => decide(q, 'declined')}>Do not publish</button>
+            <button className="btn secondary" onClick={() => decide(q, 'declined')}>Do not publish</button>
           </div>
         </div>
       ))}

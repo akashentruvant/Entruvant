@@ -4,7 +4,7 @@ import { api } from '../../data';
 import { QUESTIONS, STAGES } from '../../content';
 import type { Family, Task, User } from '../../data/types';
 import { localDay, fmtDate, useLoad } from '../../ui/hooks';
-import { Loading, StagePill, StageTrack } from '../../ui/bits';
+import { Loading, PageHead, StagePill, StageTrack } from '../../ui/bits';
 import { Avatar, Peek, TaskIcon, Toolbar, typing, useListKeys } from '../../ui/lin';
 import { ago } from './staff';
 
@@ -64,11 +64,9 @@ export default function Families() {
 
   return (
     <div className="rm">
-      <div className="lx-head">
-        <h1>Families</h1>
-        <span className="rm-count">{data.rows.length}</span>
-        <button className="lx-btn" onClick={() => { setCreating(true); setParams({}); }}>New family <kbd>c</kbd></button>
-      </div>
+      <PageHead title="Families" actions={<button className="btn" onClick={() => { setCreating(true); setParams({}); }}>New family <kbd>c</kbd></button>}>
+        {data.rows.length} {data.rows.length === 1 ? 'family' : 'families'}
+      </PageHead>
 
       {data.requests.length > 0 && (
         <section className="lx-alert">
@@ -77,7 +75,7 @@ export default function Families() {
           {data.requests.map((r) => (
             <div key={r.id} className="lx-alert-row">
               <span style={{ flex: 1 }}><b>{r.requesterName}</b>, {famName(r.familyId)}: {r.scope === 'family' ? 'the whole family' : 'their own information'} · {fmtDate(r.createdAt)}{r.note && <> · “{r.note}”</>}</span>
-              <button className="lx-btn" onClick={() => close(r.id, 'done')}>Mark done</button>
+              <button className="btn secondary sm" onClick={() => close(r.id, 'done')}>Mark done</button>
               <button className="link small" onClick={() => close(r.id, 'withdrawn')}>Withdrawn</button>
             </div>
           ))}
@@ -92,7 +90,7 @@ export default function Families() {
         <form className="lx-create" onSubmit={create}>
           <input ref={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Family name, for example The Smith family" aria-label="Family name"
             onKeyDown={(e) => e.key === 'Escape' && setCreating(false)} />
-          <button className="lx-btn primary" disabled={!name.trim()}>Create</button>
+          <button className="btn sm" disabled={!name.trim()}>Create</button>
           <button type="button" className="link small" onClick={() => setCreating(false)}>Cancel</button>
           {err && <p className="err small" role="alert">{err}</p>}
         </form>
@@ -143,10 +141,10 @@ function FamilyPeek({ r, onClose }: { r: Row; onClose: () => void }) {
       <h2>{f.name}</h2>
       <div className="lx-row"><StagePill stage={f.stage} /><span className="small muted">Since {fmtDate(f.createdAt)}</span></div>
       <div className="lx-actions">
-        <Link className="lx-btn primary" to={`/advisor/families/${f.id}`}>Open family</Link>
-        <Link className="lx-btn" to={tab('messages')}>Message</Link>
-        <Link className="lx-btn" to={tab('tasks')}>Tasks</Link>
-        <Link className="lx-btn" to={tab('giving')}>Giving</Link>
+        <Link className="btn sm" to={`/advisor/families/${f.id}`}>Open family</Link>
+        <Link className="btn secondary sm" to={tab('messages')}>Message</Link>
+        <Link className="btn secondary sm" to={tab('tasks')}>Tasks</Link>
+        <Link className="btn secondary sm" to={tab('giving')}>Giving</Link>
       </div>
       <StageTrack stage={f.stage} showAll vertical />
       <dl className="rm-props">

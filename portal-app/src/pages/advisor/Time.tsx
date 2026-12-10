@@ -38,7 +38,7 @@ export default function MyTime() {
   const go = (t: Tab) => setSp((p) => { p.set('tab', t); return p; }, { replace: true });
   return (
     <>
-      <PageHead label="Hours" title="Your time">
+      <PageHead label="The firm" title="Your time">
         Log time as you go with the timer, by the day, or on the weekly timesheet. Time for families counts against their plan; time for the firm counts towards your hours. Hours only: no rates show here.
       </PageHead>
       <div className="tabs tt-tabs" role="tablist" aria-label="Your time">
@@ -208,7 +208,7 @@ function EntryLine({ t, onEdit, onDone }: { t: MyTimeEntry; onEdit: () => void; 
         {!t.editable && !t.invoiced && <span className="pill p-later" title="Locked by the policy, or in a submitted week">Locked</span>}
       </div>
       <b className="tt-h">{fmtH(t.hours)}</b>
-      {t.editable && <span className="tt-act"><button className="link" onClick={onEdit}>Edit</button><button className="link" onClick={remove}>Remove</button></span>}
+      {t.editable && <span className="tt-act"><button className="link" onClick={onEdit}>Edit</button><button className="link danger" onClick={remove}>Remove</button></span>}
     </li>
   );
 }
@@ -254,7 +254,7 @@ function EntryForm({ day, entry, families, overtime, start, end, onDone, onCance
         {target.familyId && <label className="tt-chk"><input type="checkbox" checked={f.billable} onChange={(e) => setF({ ...f, billable: e.target.checked })} /> Billable</label>}
         {overtime && <label className="tt-chk"><input type="checkbox" checked={f.overtime} onChange={(e) => setF({ ...f, overtime: e.target.checked })} /> Overtime</label>}
         <BusyButton busy={busy}>{entry ? 'Save' : 'Add'}</BusyButton>
-        {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
+        {onCancel && <button type="button" className="btn secondary" onClick={onCancel}>Cancel</button>}
       </div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
@@ -277,7 +277,7 @@ function TimerCard({ running, families, onDone }: { running: Awaited<ReturnType<
       <div className="hr-row">
         <label className="tt-w">Note<input maxLength={500} value={note} placeholder={running.note || 'What was it for?'} onChange={(e) => setNote(e.target.value)} /></label>
         <BusyButton busy={busy} onClick={() => act(() => api.stopTimer(note))}>Stop and save</BusyButton>
-        <button className="link" onClick={() => confirm('Discard this timer without saving?') && act(() => api.discardTimer())}>Discard</button>
+        <button className="link danger" onClick={() => confirm('Discard this timer without saving?') && act(() => api.discardTimer())}>Discard</button>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
     </section>
@@ -318,7 +318,7 @@ function WorkLogCard({ day, log, onDone }: { day: string; log: Awaited<ReturnTyp
         <ul className="tt-sug">{log.bookings.map((b) => (
           <li key={b.id}><div><b>{targetName(b)}</b><span className="muted small">{fmtH(b.hours)} hours planned{b.note ? ` · ${b.note}` : ''}</span></div>
             {b.logged ? <span className="pill p-done">Logged</span>
-              : <BusyButton busy={busy === b.id} className="btn ghost tt-sm" onClick={() => add(b.id, () => api.saveTime(null, { familyId: b.familyId, internal: b.internal, lineId: b.lineId, workedOn: day, hours: b.hours, billable: !!b.familyId, note: b.note, source: 'booking', bookingId: b.id }))}>Log {fmtH(b.hours)}h</BusyButton>}
+              : <BusyButton busy={busy === b.id} className="btn secondary tt-sm" onClick={() => add(b.id, () => api.saveTime(null, { familyId: b.familyId, internal: b.internal, lineId: b.lineId, workedOn: day, hours: b.hours, billable: !!b.familyId, note: b.note, source: 'booking', bookingId: b.id }))}>Log {fmtH(b.hours)}h</BusyButton>}
           </li>))}
         </ul></>}
       {log.connections.length > 0 && <>
@@ -326,7 +326,7 @@ function WorkLogCard({ day, log, onDone }: { day: string; log: Awaited<ReturnTyp
         <ul className="tt-sug">{log.connections.map((c) => (
           <li key={c.id}><div><b>{c.familyName}</b><span className="muted small">{hhmm(c.startsAt)} with {c.who.split(' ')[0]} · {c.minutes} minutes</span></div>
             {c.logged ? <span className="pill p-done">Logged</span>
-              : <BusyButton busy={busy === c.id} className="btn ghost tt-sm" onClick={() => add(c.id, () => api.saveTime(null, { familyId: c.familyId, workedOn: day, startedAt: c.startsAt, endedAt: new Date(Date.parse(c.startsAt) + c.minutes * 6e4).toISOString(), billable: true, note: `Connection with ${c.who.split(' ')[0]}`, source: 'diary', connectionId: c.id }))}>Log it</BusyButton>}
+              : <BusyButton busy={busy === c.id} className="btn secondary tt-sm" onClick={() => add(c.id, () => api.saveTime(null, { familyId: c.familyId, workedOn: day, startedAt: c.startsAt, endedAt: new Date(Date.parse(c.startsAt) + c.minutes * 6e4).toISOString(), billable: true, note: `Connection with ${c.who.split(' ')[0]}`, source: 'diary', connectionId: c.id }))}>Log it</BusyButton>}
           </li>))}
         </ul></>}
       {log.tasksDone.length > 0 && <><h4>Tasks you finished</h4><ul className="tt-plain">{log.tasksDone.map((k) => <li key={k.id}>{k.title}{k.familyName && <span className="muted"> · {k.familyName}</span>}</li>)}</ul></>}
@@ -375,7 +375,7 @@ function WeekSheet({ day, setDay }: { day: string; setDay: (d: string) => void }
           <b>Week of {fmtDate(wk)}</b><button className="tt-nav" aria-label="Next week" onClick={() => setDay(plus(day, 7))}>›</button></div>
         <div className="tt-wknav">
           {status && <span className={`tt-ws ${status.status}`}>{status.status === 'returned' ? `Returned: ${status.note}` : status.status}</span>}
-          {!locked && <BusyButton busy={busy} className="btn ghost" onClick={submit} disabled={total === 0}>Submit week</BusyButton>}
+          {!locked && <BusyButton busy={busy} className="btn secondary" onClick={submit} disabled={total === 0}>Submit week</BusyButton>}
         </div>
       </div>
       <div className="tt-scroll keep-table">
@@ -410,7 +410,7 @@ function WeekSheet({ day, setDay }: { day: string; setDay: (d: string) => void }
           setExtra([...extra, { ...adding, name: fam ? fam.name : firmName(adding.internal) }]); setAdding({});
         }}>
           <TargetPicker value={adding} onChange={setAdding} families={fams.data} prospect={false} />
-          <button className="btn ghost">Add row</button>
+          <button className="btn secondary">Add row</button>
         </form>
       )}
       <p className="muted small">A cell changes only the time you entered on the timesheet. Time from the timer or the day view stays, so a cell cannot go below it.{data.policy?.lockDate ? ` Time before ${fmtDate(data.policy.lockDate)} is locked.` : ''}</p>
@@ -518,7 +518,7 @@ function TimeOffView() {
           {mine.length === 0 ? <p className="muted">Nothing booked.</p> : <ul className="tt-sug">{mine.map((o) => (
             <li key={o.id}><div><b>{offKind(o.kind)}: {fmtDate(o.starts)}{o.ends !== o.starts ? ` to ${fmtDate(o.ends)}` : ''}</b><span className="muted small">{fmtH(o.days)} {o.days === 1 ? 'day' : 'days'}{o.note ? ` · ${o.note}` : ''}</span></div>
               <span className={`pill ${o.status === 'approved' ? 'p-done' : 'p-next'}`}>{o.status === 'approved' ? 'Approved' : 'Waiting'}</span>
-              {o.starts > localDay() && <button className="link" onClick={() => cancel(o.id)}>Cancel</button>}
+              {o.starts > localDay() && <button className="link danger" onClick={() => cancel(o.id)}>Cancel</button>}
             </li>))}</ul>}
         </section>
         <section className="card">

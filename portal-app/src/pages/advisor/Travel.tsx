@@ -14,13 +14,13 @@ export default function TravelRequests() {
   const me = useUser();
   const [show, setShow] = useState<'open' | 'all'>('open');
   const { data, error, reload } = useLoad(() => (me.teamRole === 'ops' ? api.travelRequests() : Promise.resolve([])), [me.id]);
-  if (me.teamRole !== 'ops') return <><PageHead label="Travel" title="Travel requests" /><p className="muted">Travel requests go to Operations only.</p></>;
+  if (me.teamRole !== 'ops') return <><PageHead label="Families" title="Travel requests" /><p className="muted">Travel requests go to Operations only.</p></>;
   if (!data) return <Loading error={error} />;
   const list = data.filter((r) => show === 'all' || r.status === 'submitted' || r.status === 'in_hand');
   const count = (s: TravelStatus) => data.filter((r) => r.status === s).length;
   return (
     <>
-      <PageHead label="Operations" title="Travel requests">
+      <PageHead label="Families" title="Travel requests">
         Each person's travel and dietary preferences, as they sent them. Only Operations sees these; advisors do not. Mark a request in hand or booked and the person is told, with your note.
       </PageHead>
       <div className="between" style={{ marginBottom: 14 }}>

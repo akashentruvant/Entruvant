@@ -44,10 +44,10 @@ export default function FamilyDetail() {
   }, [id]);
   if (!data && error) return (
     <>
-      <PageHead label="Family" title="Not one of your families">
+      <PageHead crumbs={[{ to: '/advisor/families', label: 'Families' }, { label: 'Not available' }]} title="Not one of your families">
         A family’s page opens only for its advisor, and for Giving when the family gives. If you need something from it, ask the family’s advisor.
       </PageHead>
-      <p><Link className="btn ghost" to="/advisor/families">Back to Families</Link></p>
+      <p><Link className="btn secondary" to="/advisor/families">All families</Link></p>
     </>
   );
   if (!data) return <Loading error={error} />;
@@ -55,7 +55,7 @@ export default function FamilyDetail() {
 
   return (
     <>
-      <PageHead label="Family" title={family.name} />
+      <PageHead crumbs={[{ to: '/advisor/families', label: 'Families' }, { label: family.name }]} title={family.name} />
       <section className="card">
         <div className="between">
           <label className="inl">Stage
@@ -191,7 +191,7 @@ function Tasks({ familyId, members, stage }: { familyId: string; members: User[]
     <>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
         <p className="muted small" style={{ margin: 0 }}>Each stage’s standard tasks are created automatically when you move the family on. Team-only tasks (🔒) are never shown to the family, and tasks for a later stage stay hidden until the family reaches it.</p>
-        <button className="lx-btn primary" onClick={() => openNewTask({ familyId })}>New task</button>
+        <button className="btn sm" onClick={() => openNewTask({ familyId })}>New task</button>
       </div>
       <TaskBoard tasks={data} me={me} membersOf={() => members} onChange={reload} familyStage={stage} />
     </>

@@ -142,7 +142,7 @@ export function DocReader({ doc, me, nameOf, onBack, onChanged, staff, tools }: 
       {(tools || (doc.forUserId === me && doc.status === 'published' && !old)) && (
         <div className="dc-tools">
           {doc.forUserId === me && doc.status === 'published' && !old && !asking && (
-            <button className="btn ghost" onClick={() => setAsking(true)}>{doc.sharedWithFamily ? 'Stop sharing' : 'Share with my family'}</button>
+            <button className="btn secondary" onClick={() => setAsking(true)}>{doc.sharedWithFamily ? 'Stop sharing' : 'Share with my family'}</button>
           )}
           {tools}
         </div>
@@ -153,7 +153,7 @@ export function DocReader({ doc, me, nameOf, onBack, onChanged, staff, tools }: 
             : 'Everyone in your family on the portal will be able to read this document. They will be told you shared it. You can stop sharing at any time.'}</p>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn" onClick={() => share(!doc.sharedWithFamily)}>{doc.sharedWithFamily ? 'Stop sharing' : 'Share with my family'}</button>
-            <button className="btn ghost" onClick={() => setAsking(false)}>Cancel</button>
+            <button className="btn secondary" onClick={() => setAsking(false)}>Cancel</button>
           </div>
         </div>
       )}

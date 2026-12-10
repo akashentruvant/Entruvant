@@ -12,7 +12,7 @@ export default function Team() {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <PageHead label="Advisor console" title="Team">The Entruvant team. A role chooses someone’s home page; everyone has the same access, so anyone can cover for anyone.</PageHead>
+      <PageHead label="The firm" title="Team">The Entruvant team. A role chooses someone’s home page; everyone has the same access, so anyone can cover for anyone.</PageHead>
       <section className="card">
         <div className="scroll">
           <table className="grid">

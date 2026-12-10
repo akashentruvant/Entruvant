@@ -1149,14 +1149,14 @@
   ]
  },
  "team/documents": {
-  "hash": "520aff04e334ac64",
+  "hash": "ecc58918f017c935",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/advisor/FamilyDetail.tsx"
   ],
   "copy": [
    "A family’s page opens only for its advisor, and for Giving when the family gives. If you need something from it, ask the family’s advisor.",
-   "Back to Families",
+   "All families",
    "Create invitation",
    "Each stage’s standard tasks are created automatically when you move the family on. Team-only tasks (🔒) are never shown to the family, and tasks for a later stage stay hidden until the family reaches it.",
    "Every sign-in, view and change for this family. Families see the entries made by Entruvant staff.",
@@ -1165,6 +1165,7 @@
    "Invite a family member",
    "Moving stage creates that stage’s tasks, opens its Academy course, and updates HubSpot.",
    "New task",
+   "Not available",
    "Only you and them",
    "Opening this tab is recorded and shown to the family.",
    "Private between you and …. Nobody else in the family sees this.",
@@ -1237,7 +1238,7 @@
   ]
  },
  "team/families": {
-  "hash": "f2d78236161becac",
+  "hash": "7eb63448d1829e19",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/advisor/Families.tsx",
@@ -1245,7 +1246,7 @@
   ],
   "copy": [
    "A family’s page opens only for its advisor, and for Giving when the family gives. If you need something from it, ask the family’s advisor.",
-   "Back to Families",
+   "All families",
    "Confirm with the person first, carry out the deletion (README, “Deleting a member”), then mark it done.",
    "Create invitation",
    "Deletion requests",
@@ -1263,6 +1264,7 @@
    "No family matches.",
    "Nobody invited yet",
    "None yet",
+   "Not available",
    "Nothing open.",
    "Only you and them",
    "Open family",
@@ -1578,13 +1580,16 @@
   ]
  },
  "team/this-week": {
-  "hash": "cb562b19dd38d703",
+  "hash": "78187572fc4d40cb",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/advisor/Dashboard.tsx",
-   "src/pages/advisor/Inbox.tsx"
+   "src/pages/advisor/Inbox.tsx",
+   "src/ui/Sidebar.tsx"
   ],
   "copy": [
+   "(min-width: 1024px)",
+   "(new release notes)",
    "A family you do not advise",
    "Advisor console",
    "All (…)",
@@ -1598,6 +1603,7 @@
    "Longer than usual in a stage",
    "Members answering Discovery",
    "Monthly connections this month",
+   "New task",
    "No conversations yet.",
    "No giving strategies yet.",
    "Nobody is waiting for a reply.",
@@ -1608,6 +1614,7 @@
    "Past, still to record",
    "Pipeline and conversion (enquiries to Snapshot to signed families) come with our own records (F3), so they do not rely on HubSpot’s reports. The “flagged after” days are a first guess until the team sets them.",
    "Private with …",
+   "Sign out",
    "Stage moves",
    "The firm",
    "The last eight weeks",

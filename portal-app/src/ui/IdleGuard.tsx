@@ -91,7 +91,7 @@ export default function IdleGuard() {
       <p className="sr-only" aria-live="assertive">{secs > 0 && secs % 30 === 0 ? `${secs} seconds left` : ''}</p>
       <div className="idle-b">
         <button className="btn" autoFocus onClick={stay}>Stay signed in</button>
-        <button className="btn ghost" onClick={() => leave('self')}>Sign out now</button>
+        <button className="btn secondary" onClick={() => leave('self')}>Sign out now</button>
       </div>
       <p className="idle-n">Shown 2 minutes before the idle limit. Everyone is signed out after 12 hours at most, even when active. Unsaved form text is kept in this browser tab only.</p>
     </dialog>

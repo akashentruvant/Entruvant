@@ -73,7 +73,7 @@ export default function FamilyHome() {
             {next && <p className="fh-next"><span>Next</span>{next.name}</p>}
             <div className="fh-acts">
               <Link className="btn" to="/family/journey">See the whole journey</Link>
-              <Link className="btn ghost" to="/family/messages">Ask a question</Link>
+              <Link className="btn secondary" to="/family/messages">Ask a question</Link>
             </div>
             <Link className="fh-plan small" to="/family/plan">The time set aside for your family</Link>
           </div>
@@ -103,7 +103,7 @@ export default function FamilyHome() {
                   <b>{t.title}</b>
                   {t.due && <small className={t.due < localDay() ? 'late' : ''}>Due {fmtDate(t.due)}</small>}
                 </div>
-                <button className="btn ghost" onClick={async () => { await api.setTaskDone(t.id, true); reload(); }}>Done</button>
+                <button className="btn secondary" onClick={async () => { await api.setTaskDone(t.id, true); reload(); }}>Done</button>
               </li>
             ))}
           </ol>
@@ -112,11 +112,11 @@ export default function FamilyHome() {
 
         <section className="card fh-people">
           <p className="lbl">Your advisers</p>
-          {advisers.map((a) => <Person key={a.name} name={a.name} role={a.role} action={<Link className="btn ghost" to={a.to}>Message</Link>} />)}
+          {advisers.map((a) => <Person key={a.name} name={a.name} role={a.role} action={<Link className="btn secondary" to={a.to}>Message</Link>} />)}
           {advisers.length === 0 && <p className="muted small" style={{ margin: 0 }}>Your advisor will be introduced here.</p>}
           <div className="fh-plat">
             <p className="lbl">Platform and logistics</p>
-            <Person name={PLATFORM_CONTACT} role={platform.role} action={<a className="btn ghost" href={`mailto:${platform.email}`}>Email</a>} />
+            <Person name={PLATFORM_CONTACT} role={platform.role} action={<a className="btn secondary" href={`mailto:${platform.email}`}>Email</a>} />
           </div>
         </section>
       </div>

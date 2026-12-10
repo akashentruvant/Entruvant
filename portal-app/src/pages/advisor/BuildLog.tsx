@@ -77,14 +77,14 @@ export default function BuildLog() {
   if (me.role !== 'advisor' || me.teamRole !== 'ops') {
     return (
       <>
-        <PageHead label="Admin" title="Build log" />
+        <PageHead label="The firm" title="Build log" />
         <section className="card"><p>The build log is for the Ops lead. The shorter What’s new is under the menu.</p></section>
       </>
     );
   }
   return (
     <>
-      <PageHead label="Admin" title="Build log">
+      <PageHead label="The firm" title="Build log">
         Everything built in the portal, in detail: what it does, how we know it works, and the commits behind it. Led by Akash Thakrar, Ops.
       </PageHead>
       <BuildLogBody />

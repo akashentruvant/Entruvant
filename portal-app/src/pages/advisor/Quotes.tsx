@@ -5,7 +5,7 @@ import { useUser } from '../../auth/AuthContext';
 import { BILLING, type Billing, type Family, type Quote, type QuoteDraft, type QuoteLine, type Rate, type Stage, type User } from '../../data/types';
 import { STAGES } from '../../content';
 import { fmtDate, localDay, useLoad } from '../../ui/hooks';
-import { Loading, PageHead } from '../../ui/bits';
+import { Crumbs, Loading, PageHead } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { lineTotal, maxDiscount, money, quoteTotal } from '../../finance';
 import { DateInput } from '../../ui/DateField';
@@ -42,7 +42,7 @@ export default function Quotes() {
   if (open) {
     return (
       <div className="qt">
-        <p className="crumb"><button className="link" onClick={() => go(null)}>Quotes</button> / {open === 'new' ? 'New quote' : open.title}</p>
+        <Crumbs items={[{ label: 'Quotes', onClick: () => go(null) }, { label: open === 'new' ? 'New quote' : `${open.familyName ?? open.prospect}: ${open.title}` }]} />
         <QuoteView key={open === 'new' ? 'new' : `${open.id}${open.updatedAt}`} quote={open === 'new' ? null : open} rates={data.rates} families={data.families}
           limit={limit} ops={ops} onSaved={(id) => { reload(); go(id); }} onClosed={() => { reload(); go(null); }} onChange={reload} />
       </div>
@@ -52,7 +52,7 @@ export default function Quotes() {
   const toAgree = data.quotes.filter((q) => q.status === 'draft' && q.maxDiscount > limit && !q.discountOkByName);
   return (
     <div className="qt">
-      <PageHead label="Finance" title="Quotes">
+      <PageHead label="Finance" title="Quotes" actions={<button className="btn" onClick={() => go('new')}>New quote</button>}>
         Build a proposal from the rate card, compare versions, and send it to the family to read and accept in their portal. Accepting sets up their plan and budgets.
       </PageHead>
       <section className="ho-kpis" aria-label="Headlines">
@@ -62,7 +62,6 @@ export default function Quotes() {
         <div className="ho-kpi"><b>{data.quotes.filter((q) => q.status === 'accepted').length}</b><span>accepted</span></div>
       </section>
       <div className="ho-bar">
-        <button className="btn sm" onClick={() => go('new')}>New quote</button>
         <div className="seg" role="group" aria-label="Show">
           {([['open', 'Open'], ['all', 'All']] as const).map(([k, n]) => <button key={k} className={filter === k ? 'on' : ''} aria-pressed={filter === k} onClick={() => setFilter(k)}>{n}</button>)}
         </div>
@@ -172,7 +171,7 @@ function QuoteView({ quote, rates, families, limit, ops, onSaved, onClosed, onCh
                 {rates.filter((r) => r.active).map((r) => <option key={r.id} value={r.id}>{r.name} · {money(r.price, d.currency, true)}{r.unit === 'hour' ? ' an hour' : r.unit === 'month' ? ' a month' : ''}</option>)}
               </select>
             </label>
-            <button type="button" className="btn ghost sm" onClick={() => set({ lines: [...d.lines, blankLine(d.lines[d.lines.length - 1]?.stage)] })}>Add a line</button>
+            <button type="button" className="btn secondary sm" onClick={() => set({ lines: [...d.lines, blankLine(d.lines[d.lines.length - 1]?.stage)] })}>Add a line</button>
           </div>
         )}
         {disc > limit && <p className={needsOk ? 'err small' : 'muted small'}>A discount of {disc}% is above the {limit}% that Sales can give. {quote?.discountOkByName ? `Agreed by ${quote.discountOkByName}.` : ops ? 'As Operations you can send it.' : 'Operations needs to agree it before it can be sent.'}</p>}
@@ -184,11 +183,11 @@ function QuoteView({ quote, rates, families, limit, ops, onSaved, onClosed, onCh
 
       <div className="cal-btns">
         {editable && <BusyButton busy={busy}>Save draft</BusyButton>}
-        {quote && editable && ops && disc > limit && !quote.discountOkByName && <button type="button" className="btn ghost" disabled={busy} onClick={() => act(() => api.approveQuoteDiscount(quote.id), onChange)}>Agree the discount</button>}
-        {quote && editable && <button type="button" className="btn ghost" disabled={busy || !d.familyId || needsOk} onClick={() => setSending(true)}>Send to the family…</button>}
-        {quote && <button type="button" className="btn ghost" disabled={busy} onClick={() => act(async () => onSaved(await api.duplicateQuote(quote.id)))}>{editable ? 'Duplicate to compare' : 'Make a new version'}</button>}
-        {quote?.status === 'sent' && <button type="button" className="btn ghost" disabled={busy} onClick={() => confirm('Withdraw this proposal? The family can no longer accept it.') && act(() => api.withdrawQuote(quote.id), onChange)}>Withdraw</button>}
-        {quote && editable && <button type="button" className="link" disabled={busy} onClick={() => confirm('Delete this draft?') && act(() => api.deleteQuote(quote.id), onClosed)}>Delete</button>}
+        {quote && editable && ops && disc > limit && !quote.discountOkByName && <button type="button" className="btn secondary" disabled={busy} onClick={() => act(() => api.approveQuoteDiscount(quote.id), onChange)}>Agree the discount</button>}
+        {quote && editable && <button type="button" className="btn secondary" disabled={busy || !d.familyId || needsOk} onClick={() => setSending(true)}>Send to the family…</button>}
+        {quote && <button type="button" className="btn secondary" disabled={busy} onClick={() => act(async () => onSaved(await api.duplicateQuote(quote.id)))}>{editable ? 'Duplicate to compare' : 'Make a new version'}</button>}
+        {quote?.status === 'sent' && <button type="button" className="btn danger" disabled={busy} onClick={() => confirm('Withdraw this proposal? The family can no longer accept it.') && act(() => api.withdrawQuote(quote.id), onChange)}>Withdraw</button>}
+        {quote && editable && <button type="button" className="link danger" disabled={busy} onClick={() => confirm('Delete this draft?') && act(() => api.deleteQuote(quote.id), onClosed)}>Delete</button>}
         {msg && <span className="small muted" role="status">{msg}</span>}
       </div>
       {editable && quote && !d.familyId && <p className="muted small">A proposal can be sent once the prospect has a portal account and you choose their family here.</p>}
@@ -219,7 +218,7 @@ function SendForm({ quote, familyId, onDone, onCancel }: { quote: Quote; familyI
       )}
       <div className="cal-btns">
         <BusyButton type="button" busy={busy} disabled={!picked.length} onClick={send}>Send {money(quote.total, quote.currency)} proposal</BusyButton>
-        <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
+        <button type="button" className="btn secondary" onClick={onCancel}>Cancel</button>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
     </section>

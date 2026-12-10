@@ -53,7 +53,7 @@ export function DdChecklist({ items, onSend }: { items: DdItem[]; onSend?: (k: D
           <span style={{ flex: 1 }}><b>{DD_KIND[kind]}</b>
             {latest && <span className="muted small"> · {latest.title}{latest.expiresOn ? ` · counts until ${fmtDate(latest.expiresOn)}` : ''}</span>}</span>
           <span className={`tv-pill cs-${state}`}>{CHECK_LABEL[state]}</span>
-          {onSend && ['missing', 'lapsed', 'lapsing', 'questions'].includes(state) && <button className="btn ghost" onClick={() => onSend(kind)}>Send</button>}
+          {onSend && ['missing', 'lapsed', 'lapsing', 'questions'].includes(state) && <button className="btn secondary" onClick={() => onSend(kind)}>Send</button>}
         </div>
       ))}
     </div>

@@ -3,7 +3,7 @@ import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { Task } from '../../data/types';
 import { localDay, fmtDate, useLoad } from '../../ui/hooks';
-import { Loading } from '../../ui/bits';
+import { Loading, PageHead } from '../../ui/bits';
 import { Drawer } from '../../ui/TaskBoard';
 import { Avatar, PriorityIcon, Seg, TaskIcon, Toolbar, typing, useListKeys } from '../../ui/lin';
 import { openNewTask, useTasksChanged, useTeam } from '../../ui/team';
@@ -61,11 +61,10 @@ export default function AllTasks() {
 
   return (
     <div className="rm">
-      <div className="lx-head">
-        <h1>Tasks</h1>
-        <span className="rm-count">{data.tasks.filter((t) => !t.done).length} open · {data.tasks.filter((t) => !t.done && t.assigneeId === me.id).length} yours</span>
-        <button className="lx-btn primary" onClick={() => openNewTask(fam && fam !== 'team' ? { familyId: fam } : {})}>New task <kbd>c</kbd></button>
-      </div>
+      <PageHead label="Your day" title="Tasks"
+        actions={<button className="btn" onClick={() => openNewTask(fam && fam !== 'team' ? { familyId: fam } : {})}>New task <kbd>c</kbd></button>}>
+        {data.tasks.filter((t) => !t.done).length} open · {data.tasks.filter((t) => !t.done && t.assigneeId === me.id).length} yours
+      </PageHead>
       <Toolbar>
         <Seg label="Show" value={show} onChange={(v) => { setShow(v); setCursor(0); }} options={[['mine', 'Mine'], ['open', 'All open'], ['all', 'Everything']]} />
         <select className="lx-select" value={fam} onChange={(e) => { setFam(e.target.value); setCursor(0); }} aria-label="Family">

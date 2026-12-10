@@ -68,7 +68,7 @@ export default function Calendar() {
             <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Month</button>
             <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
           </div>
-          {view === 'list' && <button className="btn ghost" onClick={() => setPast(!past)}>{past ? 'Upcoming' : 'Past'}</button>}
+          {view === 'list' && <button className="btn secondary" onClick={() => setPast(!past)}>{past ? 'Upcoming' : 'Past'}</button>}
           <button className="btn" onClick={() => setAdding(!adding)} aria-expanded={adding}>Add a date</button>
         </div>
       </div>
@@ -146,17 +146,17 @@ function EventCard({ e, me, members, past, reload }: { e: CalendarEvent; me: Use
             mine ? (
               <>
                 <span className="cal-mine">{mine.going ? 'You are going' : 'You are not going'}</span>
-                <button className="btn ghost" disabled={busy} onClick={() => answer(!mine.going)}>{mine.going ? 'I can no longer go' : 'I can go after all'}</button>
+                <button className="btn secondary" disabled={busy} onClick={() => answer(!mine.going)}>{mine.going ? 'I can no longer go' : 'I can go after all'}</button>
               </>
             ) : (
               <>
                 <button className="btn" disabled={busy} onClick={() => answer(true)}>I will go</button>
-                <button className="btn ghost" disabled={busy} onClick={() => answer(false)}>I can't go</button>
+                <button className="btn secondary" disabled={busy} onClick={() => answer(false)}>I can't go</button>
               </>
             )
           )}
-          {!past && e.dateStatus !== 'estimate' && <button className="btn ghost" onClick={() => downloadIcs(e)}>Add to my calendar</button>}
-          {e.mine && <button className="link" onClick={remove}>Remove</button>}
+          {!past && e.dateStatus !== 'estimate' && <button className="btn secondary" onClick={() => downloadIcs(e)}>Add to my calendar</button>}
+          {e.mine && <button className="link danger" onClick={remove}>Remove</button>}
         </div>
         {err && <p className="err" role="alert">{err}</p>}
       </div>
@@ -185,7 +185,7 @@ function AddDate({ onDone }: { onDone: () => void }) {
       <label>Where (optional)<input maxLength={160} value={f.place} onChange={set('place')} /></label>
       <label>A note (optional)<textarea rows={2} maxLength={1000} value={f.note} onChange={set('note')} /></label>
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="cal-btns"><button className="btn">Add to the calendar</button><button type="button" className="btn ghost" onClick={onDone}>Cancel</button></div>
+      <div className="cal-btns"><button className="btn">Add to the calendar</button><button type="button" className="btn secondary" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }

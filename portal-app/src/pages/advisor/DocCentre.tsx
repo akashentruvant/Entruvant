@@ -41,7 +41,7 @@ export default function DocCentre({ familyId, members }: { familyId: string; mem
           { id: 'uploads', label: 'Sent by the family', count: docs.filter((d) => d.status === 'submitted').length },
           { id: 'folders', label: 'Manage folders', count: 0 },
         ]}
-        action={<button className="btn ghost dc-send" onClick={() => { setOpenId(null); setDraft({ ...BLANK, folderId: folderOf(place) }); }}>New document</button>} />
+        action={<button className="btn secondary dc-send" onClick={() => { setOpenId(null); setDraft({ ...BLANK, folderId: folderOf(place) }); }}>New document</button>} />
       <section className="dc-main" aria-live="polite">
         {draft ? (
           <Editor draft={draft} familyId={familyId} folders={folders} members={members} nameOf={nameOf}
@@ -78,9 +78,9 @@ function StaffTools({ doc, folders, nameOf, log, onEdit, onChanged }: {
           ])}
         </select>
       </label>
-      {doc.status !== 'submitted' && <button className="btn ghost" onClick={onEdit}>{doc.status === 'draft' ? 'Edit draft' : 'Revise'}</button>}
+      {doc.status !== 'submitted' && <button className="btn secondary" onClick={onEdit}>{doc.status === 'draft' ? 'Edit draft' : 'Revise'}</button>}
       {doc.status === 'draft' && <PublishButton to={doc.forUserId ? nameOf(doc.forUserId) : undefined} onPublish={() => run(() => api.publishDocument(doc.id))} />}
-      <button className="btn ghost" onClick={() => setShowLog(!showLog)} aria-expanded={showLog}>Access log</button>
+      <button className="btn secondary" onClick={() => setShowLog(!showLog)} aria-expanded={showLog}>Access log</button>
       {err && <p className="err" role="alert">{err}</p>}
       {showLog && (
         <div className="hist" style={{ flexBasis: '100%' }}>
@@ -166,9 +166,9 @@ function Folders({ familyId, folders, docs, onChanged }: { familyId: string; fol
   const row = (f: DocFolder, sub: boolean) => (
     <li key={f.id} className={sub ? 'sub' : ''}>
       <input value={names[f.id] ?? f.name} onChange={(e) => setNames({ ...names, [f.id]: e.target.value })} aria-label={`Rename ${f.name}`} />
-      {(names[f.id] ?? f.name) !== f.name && <button className="btn ghost" onClick={() => run(() => api.saveFolder({ id: f.id, familyId, parentId: f.parentId, name: names[f.id] }))}>Rename</button>}
+      {(names[f.id] ?? f.name) !== f.name && <button className="btn secondary" onClick={() => run(() => api.saveFolder({ id: f.id, familyId, parentId: f.parentId, name: names[f.id] }))}>Rename</button>}
       <span className="muted small">{inside(f) ? `${inside(f)} inside` : 'empty'}</span>
-      {inside(f) === 0 && <button className="link" onClick={() => run(() => api.deleteFolder(f.id))}>Remove</button>}
+      {inside(f) === 0 && <button className="link danger" onClick={() => run(() => api.deleteFolder(f.id))}>Remove</button>}
     </li>
   );
   return (
@@ -200,6 +200,6 @@ export function PublishButton({ onPublish, to }: { onPublish: () => void; to?: s
       <button className="link" onClick={() => setArmed(false)}>Cancel</button>
     </span>
   ) : (
-    <button className="btn ghost" onClick={() => setArmed(true)}>Publish…</button>
+    <button className="btn secondary" onClick={() => setArmed(true)}>Publish…</button>
   );
 }

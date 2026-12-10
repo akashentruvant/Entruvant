@@ -141,7 +141,7 @@ export function ApprovalsTab({ onChange }: { onChange: () => void }) {
                 {o.note && <span className="muted small">“{o.note}”</span>}
                 {clash.length > 0 && <span className="ho-warn small">Also away then: {clash.map((x) => first(x.who)).join(', ')}</span>}
               </div>
-              <div className="ho-btns"><button className="btn sm" onClick={() => decideOff(o.id, true)}>Approve</button><button className="btn ghost sm" onClick={() => decideOff(o.id, false)}>Decline</button></div>
+              <div className="ho-btns"><button className="btn sm" onClick={() => decideOff(o.id, true)}>Approve</button><button className="btn danger sm" onClick={() => decideOff(o.id, false)}>Decline</button></div>
             </li>
           );
         })}</ul>
@@ -182,7 +182,7 @@ function WeekItem({ w, onDone }: { w: TimesheetWeek; onDone: () => void }) {
       <div className="ho-btns">
         <button className="link" aria-expanded={open} onClick={show}>{open ? 'Hide' : 'See the week'}</button>
         <BusyButton busy={busy} className="btn sm" onClick={() => decide(true)} type="button">Approve</BusyButton>
-        <button className="btn ghost sm" onClick={() => (returning ? decide(false) : setReturning(true))} disabled={busy}>{returning ? 'Send back' : 'Return'}</button>
+        <button className="btn secondary sm" onClick={() => (returning ? decide(false) : setReturning(true))} disabled={busy}>{returning ? 'Send back' : 'Return'}</button>
       </div>
       {returning && <label className="ho-full">Why it is going back (they see this)<input autoFocus maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tuesday is missing the Avery meeting" /></label>}
       {open && (
@@ -370,7 +370,7 @@ export function BookingsTab() {
                   {b.note && <span className="muted small">{b.note}</span>}
                 </div>
                 <b className="ho-h">{fmtH(total(b))} h</b>
-                <div className="ho-btns"><button className="link" onClick={() => setEditing(b.id)}>Edit</button><button className="link" onClick={() => remove(b)}>Remove</button></div>
+                <div className="ho-btns"><button className="link" onClick={() => setEditing(b.id)}>Edit</button><button className="link danger" onClick={() => remove(b)}>Remove</button></div>
               </li>
             ))}</ul>
         </section>
@@ -408,7 +408,7 @@ function BookingForm({ booking, people, families, defaultWho, onDone, onCancel }
         <label className="hr-w">Note<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Discovery report and presentation" /></label>
       </div>
       <p className="muted small">{fmtH(h)} hours over {workdays(f.starts, f.ends >= f.starts ? f.ends : f.starts)} working days.</p>
-      <div className="cal-btns"><BusyButton busy={busy}>{booking ? 'Save' : 'Book'}</BusyButton><button type="button" className="btn ghost" onClick={onCancel}>Cancel</button></div>
+      <div className="cal-btns"><BusyButton busy={busy}>{booking ? 'Save' : 'Book'}</BusyButton><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button></div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
   );
@@ -467,7 +467,7 @@ function NewDraft({ budgets, forFamily, onDone, onCancel }: { budgets: { familyI
     e.preventDefault(); setErr(''); setBusy(true);
     try { onDone(await api.createInvoiceDraft(f.familyId, f.from, f.to)); } catch (x) { setErr(errText(x)); } finally { setBusy(false); }
   };
-  if (ready.length === 0) return <section className="card"><p className="muted">No family has billable hours waiting to be invoiced.</p><button className="btn ghost sm" onClick={onCancel}>Close</button></section>;
+  if (ready.length === 0) return <section className="card"><p className="muted">No family has billable hours waiting to be invoiced.</p><button className="btn secondary sm" onClick={onCancel}>Close</button></section>;
   return (
     <form className="card ho-form" onSubmit={save}>
       <p className="lbl">New draft</p>
@@ -477,7 +477,7 @@ function NewDraft({ budgets, forFamily, onDone, onCancel }: { budgets: { familyI
         <label>to<DateInput required min={f.from} max={today} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       </div>
       <p className="muted small">Every billable entry in the period not already invoiced or in another draft goes in; you can take entries out next.</p>
-      <div className="cal-btns"><BusyButton busy={busy}>Create draft</BusyButton><button type="button" className="btn ghost" onClick={onCancel}>Cancel</button></div>
+      <div className="cal-btns"><BusyButton busy={busy}>Create draft</BusyButton><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button></div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
   );
@@ -504,7 +504,7 @@ function InvoiceItem({ i, open, toggle, onDone }: { i: InvoiceRow; open: boolean
         <span className="muted small">Drafted {fmtDate(i.createdAt.slice(0, 10))}</span>
       </div>
       <b className="ho-h">{fmtH(i.hours)} h{i.amount !== undefined && <small className="muted"> · {money(i.amount, i.currency ?? 'GBP')}</small>}</b>
-      <div className="ho-btns"><button className="link" aria-expanded={open} onClick={toggle}>{open ? 'Close' : 'Open'}</button><button className="link" onClick={remove}>Delete</button></div>
+      <div className="ho-btns"><button className="link" aria-expanded={open} onClick={toggle}>{open ? 'Close' : 'Open'}</button><button className="link danger" onClick={remove}>Delete</button></div>
       {open && (
         <div className="ho-full">
           <Lines i={i} onDone={onDone} />
@@ -586,7 +586,7 @@ function InvoiceMoney({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
             <tr key={rate}><td>{rate > 0 ? `Time at ${money(rate, cur)} an hour` : 'Time inside a fixed fee'}</td><td className="num">{fmtH(h)} h</td><td className="num">{money(round2(rate * h), cur)}</td></tr>))}
           {data.extras.map((x) => (
             <tr key={x.id}><td>{x.description}</td><td />
-              <td className="num">{money(x.amount, cur)}{draft && <> <button className="link small" onClick={() => run(() => api.deleteInvoiceExtra(x.id))}>Remove</button></>}</td></tr>))}
+              <td className="num">{money(x.amount, cur)}{draft && <> <button className="link small danger" onClick={() => run(() => api.deleteInvoiceExtra(x.id))}>Remove</button></>}</td></tr>))}
         </tbody>
         <tfoot>
           <tr><th colSpan={2}>Before VAT</th><th className="num">{money(net, cur)}</th></tr>
@@ -604,7 +604,7 @@ function InvoiceMoney({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
           )}
           <label className="hr-w">Description<input required maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
           <label>Amount<input type="number" required step={0.01} value={f.amount} onChange={(e) => setF({ ...f, amount: +e.target.value })} /></label>
-          <button className="btn sm ghost">Add</button>
+          <button className="btn sm secondary">Add</button>
         </form>
       )}
       {err && <p className="err" role="alert">{err}</p>}

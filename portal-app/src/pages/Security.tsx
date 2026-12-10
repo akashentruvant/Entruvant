@@ -83,7 +83,7 @@ export default function Security() {
               {data.passkeys.map((k) => (
                 <li key={k.id}>
                   <b>Passkey: {k.name}</b> <span className="muted small">added {fmtDate(k.createdAt)}</span>{' '}
-                  <button type="button" className="link small" onClick={() => removeKey(k.id, k.name)}>Remove</button>
+                  <button type="button" className="link small danger" onClick={() => removeKey(k.id, k.name)}>Remove</button>
                 </li>
               ))}
             </ul>
@@ -124,7 +124,7 @@ export default function Security() {
             </label>
           )}
           <label>Anything we should know (optional)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <button className="btn ghost" onClick={askDelete}>Send deletion request</button>
+          <button className="btn secondary" onClick={askDelete}>Send deletion request</button>
           {data.requests.map((r) => (
             <p key={r.id} className="small">Request of {fmtDate(r.createdAt)} ({r.scope === 'family' ? 'whole family' : 'my information'}): <b>{r.status === 'open' ? 'received, Entruvant will be in touch' : r.status}</b></p>
           ))}

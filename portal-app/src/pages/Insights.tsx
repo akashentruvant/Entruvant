@@ -242,7 +242,7 @@ export function InsightArticle() {
           <p className="ix-art-dek">{a.dek}</p>
           <div className="ix-art-m">
             <span className="ins-m">Entruvant · {fmtDate(a.date)} · {a.minutes} min read</span>
-            <button className={`btn ${saved ? '' : 'ghost'}`} disabled={busy || !data} onClick={toggle} aria-pressed={saved}>{saved ? 'Saved' : 'Save for later'}</button>
+            <button className={`btn ${saved ? '' : 'secondary'}`} disabled={busy || !data} onClick={toggle} aria-pressed={saved}>{saved ? 'Saved' : 'Save for later'}</button>
           </div>
         </header>
         <img className="ix-art-hero" src={img(a)} alt={a.imageAlt} />

@@ -61,7 +61,7 @@ export default function AdvisorDiscovery({ family, members, reload }: { family: 
           <select value={who} onChange={(e) => setWho(e.target.value)}>{members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
         </label>
         <span className="muted small" style={{ flex: 1 }}>Only answers the person shared with their advisor appear. Opening this tab is recorded and shown to the family.</span>
-        <button className="btn ghost" onClick={draft} disabled={!person}>Start the report draft</button>
+        <button className="btn secondary" onClick={draft} disabled={!person}>Start the report draft</button>
       </div>
 
       <section className="card">

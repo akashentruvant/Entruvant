@@ -18,7 +18,7 @@ export function CharitiesList() {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <PageHead label="Charities" title="Charities">
+      <PageHead label="Network" title="Charities">
         Gifts recorded for your families, and each charity’s due diligence. The Giving team and Operations review documents.
       </PageHead>
       <section className="card">
@@ -60,15 +60,14 @@ export function CharityConsole() {
   }
   return (
     <>
-      <p className="small"><Link to="/advisor/charities">← Charities</Link></p>
-      <PageHead label="Charity" title={data.charity.name}>
+      <PageHead crumbs={[{ to: '/advisor/charities', label: 'Charities' }, { label: data.charity.name }]} title={data.charity.name}
+        actions={givingTeam(me.teamRole) && (data.profile.approved
+          ? <button className="btn secondary" onClick={() => confirm('Pause this charity’s approval? The charity is told.') && run(() => api.approveCharity(id, false))}>Pause approval</button>
+          : <button className="btn" onClick={() => run(() => api.approveCharity(id, true))}>Approve</button>)}>
         The charity sees “{ANON}” for each gift unless the family chooses to share their name. No amounts are kept in the portal.
       </PageHead>
       <div className="row" style={{ borderTop: 0, padding: '0 0 16px' }}>
         <ApprovedMark approved={data.profile.approved} at={data.profile.approvedAt} />
-        {givingTeam(me.teamRole) && (data.profile.approved
-          ? <button className="btn ghost" onClick={() => confirm('Pause this charity’s approval? The charity is told.') && run(() => api.approveCharity(id, false))}>Pause approval</button>
-          : <button className="btn ghost" onClick={() => run(() => api.approveCharity(id, true))}>Approve</button>)}
       </div>
       {err && <p className="err" role="alert">{err}</p>}
       <section className="card" style={{ marginBottom: 20 }}>
@@ -100,7 +99,7 @@ export function CharityConsole() {
           <div key={g.id} className="row">
             <span style={{ flex: 1 }}><b>{g.familyName}</b> <span className="muted small">{GIFT_KIND[g.kind]}{g.purpose ? ` · ${g.purpose}` : ''}{g.giftDate ? ` · ${fmtDate(g.giftDate)}` : ''} · {g.named ? 'named to the charity' : 'anonymous to the charity'}</span></span>
             <span className={`tv-pill ch-${g.status}`}>{GIFT_STATUS[g.status]}</span>
-            {g.status === 'pledged' && <button className="btn ghost" onClick={() => run(() => api.setGiftStatus(g.id, 'sent'))}>Mark sent</button>}
+            {g.status === 'pledged' && <button className="btn secondary" onClick={() => run(() => api.setGiftStatus(g.id, 'sent'))}>Mark sent</button>}
           </div>
         ))}
       </section>
@@ -118,8 +117,8 @@ export function CharityConsole() {
               {d.file && <FileView file={d.file} />}
               <div className="row" style={{ borderTop: 0 }}>
                 <input aria-label="Note to the charity" style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={notes[d.id] ?? d.reviewNote} onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })} />
-                <button className="btn ghost" onClick={() => run(() => api.reviewDdItem(d.id, 'reviewed', notes[d.id] ?? d.reviewNote))}>Reviewed</button>
-                <button className="btn ghost" onClick={() => run(() => api.reviewDdItem(d.id, 'questions', notes[d.id] ?? d.reviewNote))}>Ask questions</button>
+                <button className="btn secondary" onClick={() => run(() => api.reviewDdItem(d.id, 'reviewed', notes[d.id] ?? d.reviewNote))}>Reviewed</button>
+                <button className="btn secondary" onClick={() => run(() => api.reviewDdItem(d.id, 'questions', notes[d.id] ?? d.reviewNote))}>Ask questions</button>
               </div>
             </div>
           ))}
@@ -134,11 +133,11 @@ export function CharityConsole() {
             {givingTeam(me.teamRole) && v.status === 'requested' && (
               <div className="row" style={{ borderTop: 0 }}>
                 <input aria-label="Note to the charity" style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={vnote[v.id] ?? ''} onChange={(e) => setVnote({ ...vnote, [v.id]: e.target.value })} />
-                <button className="btn ghost" onClick={() => run(() => api.sendVisitToCharity(v.id, vnote[v.id] ?? ''))}>Send to the charity</button>
+                <button className="btn secondary" onClick={() => run(() => api.sendVisitToCharity(v.id, vnote[v.id] ?? ''))}>Send to the charity</button>
               </div>
             )}
             {givingTeam(me.teamRole) && ['requested', 'proposed', 'confirmed'].includes(v.status) && (
-              <button className="link small" style={{ marginTop: 6 }} onClick={() => confirm('Cancel this visit? The family and, if it has seen it, the charity are told.') && run(() => api.cancelVisit(v.id))}>Cancel</button>
+              <button className="link small danger" style={{ marginTop: 6 }} onClick={() => confirm('Cancel this visit? The family and, if it has seen it, the charity are told.') && run(() => api.cancelVisit(v.id))}>Cancel</button>
             )}
           </div>
         ))}
@@ -151,7 +150,7 @@ export function CharityConsole() {
               <div key={r.id} className="row">
                 <span style={{ flex: 1 }}><b>{r.title}</b> <span className="muted small">due {fmtDate(r.dueOn)}{r.note ? ` · ${r.note}` : ''}</span></span>
                 <span className={`tv-pill ${r.reportId ? 'vs-done' : r.dueOn < new Date().toISOString().slice(0, 10) ? 'cs-lapsed' : 'vs-proposed'}`}>{r.reportId ? 'Received' : r.dueOn < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Asked'}</span>
-                {!r.reportId && <button className="link small" onClick={() => run(() => api.deleteReportRequest(r.id))}>Withdraw</button>}
+                {!r.reportId && <button className="link small danger" onClick={() => run(() => api.deleteReportRequest(r.id))}>Withdraw</button>}
               </div>
             ))}
             <form className="tv-form" style={{ margin: '12px 0 16px' }} onSubmit={(e) => { e.preventDefault(); run(async () => { await api.requestCharityReport(id, rq.title, rq.due, rq.note); setRq({ title: '', due: '', note: '' }); }); }}>
@@ -160,7 +159,7 @@ export function CharityConsole() {
                 <label>Due by<DateInput required value={rq.due} onChange={(e) => setRq({ ...rq, due: e.target.value })} /></label>
                 <label>What you would like covered (optional)<input maxLength={2000} value={rq.note} onChange={(e) => setRq({ ...rq, note: e.target.value })} /></label>
               </div>
-              <button className="btn ghost" style={{ alignSelf: 'flex-start' }}>Ask the charity</button>
+              <button className="btn secondary" style={{ alignSelf: 'flex-start' }}>Ask the charity</button>
             </form>
           </>
         )}

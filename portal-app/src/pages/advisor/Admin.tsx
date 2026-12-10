@@ -23,14 +23,14 @@ export default function Admin() {
   if (me.role !== 'advisor' || me.teamRole !== 'ops') {
     return (
       <>
-        <PageHead label="Advisor console" title="Admin" />
+        <PageHead label="The firm" title="Admin" />
         <section className="card"><p>The admin console is for the Ops lead. Ask Akash if you need something changed.</p></section>
       </>
     );
   }
   return (
     <>
-      <PageHead label="Advisor console" title="Admin">
+      <PageHead label="The firm" title="Admin">
         Families, accounts, partners and charities, and the access log across the portal. Every change here is recorded.
       </PageHead>
       <div className="tabs wide scrollx" role="tablist">
@@ -161,7 +161,7 @@ function People({ start }: { start: PeopleFilter }) {
         </select>
         <label className="ad-check"><input type="checkbox" checked={noTwoStep} onChange={(e) => setNoTwoStep(e.target.checked)} /> Without two-step</label>
         <span className="ad-count">{shown.length} of {data.length}</span>
-        <button className="btn ghost" onClick={csv} disabled={!shown.length}>Download CSV</button>
+        <button className="btn secondary" onClick={csv} disabled={!shown.length}>Download CSV</button>
       </div>
       <div className="scroll">
         <table className="grid ad-tbl">
@@ -283,7 +283,7 @@ function Log() {
         <select value={fam} onChange={(e) => setFam(e.target.value)} aria-label="Family"><option value="">Any family</option>{families.map((f) => <option key={f}>{f}</option>)}</select>
         <input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the log" />
         <span className="ad-count">{data ? `${shown.length} of ${data.length}` : ''}</span>
-        <button className="btn ghost" onClick={csv} disabled={!shown.length}>Download CSV</button>
+        <button className="btn secondary" onClick={csv} disabled={!shown.length}>Download CSV</button>
       </div>
       {!data ? <Loading error={error} /> : (
         <div className="scroll">
@@ -379,7 +379,7 @@ function CommunitySwitch() {
       <p>{data ? <Status tone="green" pulse={false}>Open to families</Status> : <Status tone="grey">Closed to families</Status>}</p>
       <p>While it is closed, families see “The community opens soon” and nothing else. The team can always post and moderate, so you can prepare it first.</p>
       <p className="small muted">Before opening it: agree a moderation policy, name who checks the queue each day, and post a welcome. Every family post is held until one of the team approves it, and anything reported is hidden again at once.</p>
-      <button className={data ? 'btn ghost' : 'btn'} onClick={() => {
+      <button className={data ? 'btn secondary' : 'btn'} onClick={() => {
         if (!data && !window.confirm('Open the community to every family?')) return;
         act(() => api.setCommunityOpen(!data), data ? 'The community is closed to families.' : 'The community is open to families.');
       }}>{data ? 'Close it to families' : 'Open it to families'}</button>

@@ -45,7 +45,7 @@ export default function Documents() {
             { id: 'uploads', label: 'Sent to your advisor', count: docs.filter((d) => d.status === 'submitted').length },
             { id: 'next', label: 'Coming next', count: comingNext(fam.stage as Stage, docs).length },
           ]}
-          action={<button className="btn ghost dc-send" onClick={() => go({ f: 'send' })}>Send a document</button>} />
+          action={<button className="btn secondary dc-send" onClick={() => go({ f: 'send' })}>Send a document</button>} />
         <section className="dc-main" aria-live="polite">
           {open ? (
             <DocReader key={open.id} doc={open} me={me.id} nameOf={nameOf} onBack={() => go({ d: null })} onChanged={reload} />

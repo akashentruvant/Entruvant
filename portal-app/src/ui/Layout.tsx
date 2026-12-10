@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import IdleGuard from './IdleGuard';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useUser } from '../auth/AuthContext';
@@ -12,9 +12,9 @@ import NewTask from './NewTask';
 import Bell from './Bell';
 import DeskNav from './DeskNav';
 import { Face } from './people';
-import { openNewTask } from './team';
 import Assistant from './Assistant';
-import type { Role } from '../data/types';
+import Sidebar, { useCollapsed } from './Sidebar';
+import { TEAM_ROLE, type Role } from '../data/types';
 
 export const NAV: Record<Role, [string, string][]> = {
   family: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
@@ -65,11 +65,21 @@ export const ICON: Record<string, string> = {
   'Due diligence': 'M6 3h9l5 5v13H6zM14 3v6h6M9 15l2 2 4-4',
   'Joint plan': 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
   'What’s new': 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',
+  'Trusted partners': 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4',
+  'Travel requests': 'M3 15l18-7-4 12-5-4-3 3v-5zM12 16l9-8',
+  Partners: 'M7 12l3 3 7-7M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0',
+  Charities: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6',
+  Insights: 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
+  'Your time': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  Feedback: 'M4 5h16v11H9l-5 4zM9 10h6',
+  Quotes: 'M6 3h9l5 5v13H6zM14 3v6h6M9 13h6M9 17h4',
+  'Finance overview': 'M4 20V10M10 20V4M16 20v-7M21 20H3',
+  Expenses: 'M3 6h18v12H3zM3 10h18M7 15h3',
 };
 
-function Icon({ name }: { name: string }) {
+function Icon({ name, size = 22 }: { name: string; size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICON[name] ?? ICON.More} />
     </svg>
   );
@@ -121,8 +131,54 @@ export default function Layout() {
   // On phones, More opens the menu whenever there is anything beyond the bottom bar.
   const extra = [...groups.flatMap((g) => g.items), ...utility].filter(([to]) => !PRIMARY[user.role].includes(to));
   const out = async () => { await signOut(); nav('/'); };
+  const closeMenu = useCallback(() => setMenu(false), []);
   const end = (to: string) => to.split('/').length < 3;
   const here = (to: string) => (end(to) ? loc.pathname === to : loc.pathname.startsWith(to));
+  const [collapsed, setCollapsed] = useCollapsed();
+
+  if (user.role === 'advisor') {
+    // The team's working tool: a sidebar with every page in its group (a drawer below desktop).
+    const tab = (
+      <nav className="tabbar" aria-label="Main (phone)">
+        {primary.map(([to, label]) => (
+          <NavLink key={to} to={to} end={end(to)}><Icon name={label} /><span>{label}</span></NavLink>
+        ))}
+        <button className={menu ? 'active' : ''} onClick={() => setMenu(!menu)} aria-expanded={menu} aria-controls="side">
+          <Icon name="More" /><span>More{fresh && <i className="newdot" aria-label="(new)" />}</span>
+        </button>
+      </nav>
+    );
+    return (
+      <div className={`app-team${collapsed ? ' is-narrow' : ''}`}>
+        <Sidebar groups={groups} utility={utility} name={user.name} userId={user.id} roleLabel={user.teamRole ? TEAM_ROLE[user.teamRole] : 'Team'}
+          collapsed={collapsed} onCollapse={setCollapsed} drawer={menu} onClose={closeMenu} fresh={fresh} end={end}
+          icon={(label) => <Icon name={label} size={18} />} onSignOut={out} />
+        {menu && <div className="side-scrim" onClick={closeMenu} aria-hidden="true" />}
+        <div className="team-main">
+          <MockBanner />
+          <header className="tbar">
+            <button className="btn quiet icon tbar-menu" aria-expanded={menu} aria-controls="side" onClick={() => setMenu(true)} aria-label="Open menu">
+              <Icon name="More" size={20} />
+            </button>
+            <Link to="/advisor" className="brand"><img src={`${import.meta.env.BASE_URL}logo-dark.webp`} alt="Entruvant" /></Link>
+            <button className="btn quiet icon tbar-search" onClick={openCommandMenu} aria-label="Search or jump">
+              <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            </button>
+            <Bell />
+          </header>
+          <main><Outlet /></main>
+          <footer className="foot">
+            <span>Entruvant</span>
+            <ShareBar show={['linkedin', 'website', 'copy']} />
+          </footer>
+        </div>
+        <CommandMenu /><NewTask />
+        <Assistant />
+        <IdleGuard />
+        {tab}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -132,18 +188,7 @@ export default function Layout() {
           <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}logo-dark.webp`} alt="Entruvant" /></Link>
           <span className="role">{ROLE_LABEL[user.role]}</span>
           <DeskNav items={items} end={end} />
-          {user.role === 'advisor' && (
-            <button className="searchbtn newbtn" onClick={() => openNewTask()} aria-label="New task" title="New task">
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-            </button>
-          )}
-          {user.role === 'advisor' && (
-            <button className="searchbtn" onClick={openCommandMenu} aria-label="Search or jump (Ctrl+K)" title="Search or jump (⌘K / Ctrl+K)">
-              <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
-              <span className="sb-text">Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
-            </button>
-          )}
-          {(user.role === 'family' || user.role === 'advisor' || user.role === 'charity') && <Bell />}
+          {(user.role === 'family' || user.role === 'charity') && <Bell />}
           <button className="menubtn" aria-expanded={menu} aria-controls="sheet" onClick={() => setMenu(!menu)}>
             <span className="mb-phone"><Icon name="More" /><span>{menu ? 'Close' : 'Menu'}</span></span>
             <span className="mb-desk"><Face id={user.id} name={user.name} size={30} className="mb-av" /><span>{user.name}</span><span aria-hidden="true">▾</span></span>
@@ -157,7 +202,6 @@ export default function Layout() {
         <ShareBar show={user.role === 'family' ? ['message', 'linkedin', 'website'] : ['linkedin', 'website', 'copy']}
           messageTo={user.role === 'family' ? '/family/messages' : undefined} />
       </footer>
-      {user.role === 'advisor' && <><CommandMenu /><NewTask /></>}
       <Assistant />
       <IdleGuard />
 

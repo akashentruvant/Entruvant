@@ -42,7 +42,7 @@ export function CharityReports() {
             <span style={{ flex: 1 }}><b>{r.title}</b> <span className="muted small">due {fmtDate(r.dueOn)}{r.note ? ` · ${r.note}` : ''}</span></span>
             {r.reportId ? <span className="tv-pill vs-done">Sent</span>
               : <span className={`tv-pill ${r.dueOn < today() ? 'cs-lapsed' : 'vs-proposed'}`}>{r.dueOn < today() ? 'Overdue' : 'To write'}</span>}
-            {!r.reportId && <button className="btn ghost" onClick={() => { setReq(r.id); setTitle(r.title); }}>Write it</button>}
+            {!r.reportId && <button className="btn secondary" onClick={() => { setReq(r.id); setTitle(r.title); }}>Write it</button>}
           </div>
         ))}
       </section>
@@ -97,7 +97,7 @@ function RespondForm({ v, onDone }: { v: GivingVisit; onDone: () => void }) {
       {err && <p className="err" role="alert">{err}</p>}
       <div className="row" style={{ borderTop: 0, padding: 0 }}>
         <button type="button" className="btn" onClick={() => go(true)}>{v.status === 'confirmed' ? 'Update the details' : 'Confirm this time'}</button>
-        {v.status === 'proposed' && <button type="button" className="btn ghost" onClick={() => go(false)}>We cannot host this</button>}
+        {v.status === 'proposed' && <button type="button" className="btn secondary" onClick={() => go(false)}>We cannot host this</button>}
       </div>
     </div>
   );
@@ -125,7 +125,7 @@ export function CharityVisits() {
           <section key={v.id} className="card">
             <VisitSummary v={v} side="charity" />
             {v.startsAt! < now
-              ? <button className="btn ghost" style={{ marginTop: 12 }} onClick={async () => { try { await api.completeVisit(v.id); reload(); } catch (x) { setErr((x as Error).message); } }}>Mark as done</button>
+              ? <button className="btn secondary" style={{ marginTop: 12 }} onClick={async () => { try { await api.completeVisit(v.id); reload(); } catch (x) { setErr((x as Error).message); } }}>Mark as done</button>
               : <details style={{ marginTop: 10 }}><summary className="small">Change the details</summary><RespondForm v={v} onDone={reload} /></details>}
           </section>
         ))}

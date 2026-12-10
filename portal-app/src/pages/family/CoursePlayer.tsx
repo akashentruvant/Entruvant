@@ -116,7 +116,7 @@ function Overview({ course, lessons, n, resume, go }: { course: Course; lessons:
           <p><b>You have completed this course.</b> Your certificate is ready, and the course’s badge is on your profile.</p>
           <div className="cal-btns">
             <Link className="btn" to={`/family/academy/${course.id}/certificate`}>View your certificate</Link>
-            <Link className="btn ghost" to="/family/profile">See your badges</Link>
+            <Link className="btn secondary" to="/family/profile">See your badges</Link>
           </div>
         </div>
       ) : null}
@@ -242,7 +242,7 @@ function Quiz({ lesson, best, onDone }: { lesson: Lesson; best?: number; onDone:
       {res ? (
         <div className="cp-score">
           <p><b>{res.score}%</b> {res.passed ? '· Complete.' : `· The pass mark is ${lesson.passMark}%.`}</p>
-          <button className="btn ghost" onClick={() => { setRes(null); setPick(qs.map(() => -1)); }}>Try again</button>
+          <button className="btn secondary" onClick={() => { setRes(null); setPick(qs.map(() => -1)); }}>Try again</button>
         </div>
       ) : (
         <button className="btn" disabled={pick.some((x) => x < 0)} onClick={submit}>Check my answers</button>
@@ -337,13 +337,13 @@ function Discussion({ lessonId, comments, onDone }: { lessonId: string; comments
       {comments.length === 0 && <p className="small muted">No one has said anything yet.</p>}
       {comments.map((c) => (
         <div key={c.id} className="cp-c">
-          <p className="small"><b>{c.by}</b> <span className="muted">{fmtDate(c.at)}</span>{c.userId === me.id && <> · <button className="link small" onClick={() => remove(c.id)}>Remove</button></>}</p>
+          <p className="small"><b>{c.by}</b> <span className="muted">{fmtDate(c.at)}</span>{c.userId === me.id && <> · <button className="link small danger" onClick={() => remove(c.id)}>Remove</button></>}</p>
           <p>{c.body}</p>
         </div>
       ))}
       <textarea aria-label="Say something to your family about this lesson" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Say something to your family about this lesson" />
       <p className="err" role="alert">{err}</p>
-      <button className="btn ghost" disabled={!body.trim()} onClick={send}>Post</button>
+      <button className="btn secondary" disabled={!body.trim()} onClick={send}>Post</button>
     </section>
   );
 }
