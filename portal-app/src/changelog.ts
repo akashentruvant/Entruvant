@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Reading, messages and staying secure',
     changes: [
       { audience: 'family', text: 'Insights has a new layout: the featured article, three picked for where your family is, then the whole library to search, filter by part of the journey, or show only what you have not read or have saved. Bookmark any article to keep it. Articles now show a contents list and how far through you are.' },
