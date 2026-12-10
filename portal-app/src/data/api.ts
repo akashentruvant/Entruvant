@@ -46,7 +46,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   DealDetail,
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
-  Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply,
+  Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
   CallDay, MemberProfile, FamilyBadge } from './types';
 
@@ -290,6 +290,18 @@ export interface PortalApi {
   adminSaveOrg(kind: 'partner' | 'charity', id: string | null, name: string): Promise<void>;
   adminDeleteTestFamily(familyId: string): Promise<void>;
   setCommunityOpen(on: boolean): Promise<void>;
+
+  // Forms (0049). The team writes and sends; a recipient answers their own; answers are read by the family's advisor or the sender.
+  staffForms(): Promise<FormDef[]>;
+  saveForm(id: string | null, title: string, intro: string, questions: FormQuestion[]): Promise<string>;
+  archiveForm(id: string, archived: boolean): Promise<void>;
+  /** Members: none or empty for every active member of the family. emailThem: one email each, never saying what. */
+  sendForm(formId: string, familyId: string, members: string[] | null, due: string | null, message: string, emailThem: boolean): Promise<string>;
+  /** Sent forms the caller may see; answers only with withAnswers (logged in the family's access log). */
+  formSends(opts?: { familyId?: string; sendId?: string; withAnswers?: boolean }): Promise<FormSend[]>;
+  closeFormSend(id: string, closed: boolean): Promise<void>;
+  myForms(): Promise<MyForm[]>;
+  saveFormAnswers(sendId: string, answers: FormAnswers, submit: boolean): Promise<void>;
 
   // Assistant (Phase C): families and the team. Answers only from what the person asking may see.
   /** Whether the assistant is switched on for this portal. */

@@ -68,6 +68,9 @@ async function family(intent: Intent, me: Session['user']): Promise<QuickAnswer>
       const open = (await api.tasks(f.id)).filter((t) => !t.done && (!t.assigneeId || t.assigneeId === me.id))
         .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
       const late = open.filter((t) => t.due && t.due < today).length;
+      const forms = (await api.myForms().catch(() => [])).filter((x) => x.status !== 'submitted' && !x.closed);
+      if (forms.length) return { text: `${n(forms.length, 'form')} to answer (${forms.map((x) => x.title).join(', ')}) and ${n(open.length, 'task').toLowerCase()}.${open.length ? `\n${open.slice(0, 5).map((t) => `• ${t.title}${t.due ? ` (due ${day(t.due)})` : ''}`).join('\n')}` : ''}`,
+        links: [{ to: '/family/forms', label: 'Your forms' }, { to: '/family/tasks', label: 'Your tasks' }], used: ['your tasks', 'your forms'] };
       if (!open.length) return { text: 'Nothing is waiting on you. Anything new from your advisor will appear in Tasks.', links: [{ to: '/family/tasks', label: 'Tasks' }], used: ['your tasks'] };
       const list = open.slice(0, 5).map((t) => `• ${t.title}${t.due ? ` (due ${day(t.due)})` : ''}`).join('\n');
       return { text: `${n(open.length, 'task')} waiting for you${late ? `, ${late} past its date` : ''}:\n${list}${open.length > 5 ? `\nand ${open.length - 5} more.` : ''}`, links: [{ to: '/family/tasks', label: 'Open your tasks' }], used: ['your tasks'] };

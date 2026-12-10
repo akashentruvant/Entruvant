@@ -1,7 +1,7 @@
 import { listing } from '../ui/specialists';
 import { STAGE_ORDER, STAGE_ALERT_DAYS } from '../ui/dashboard';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
-import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply } from './types';
+import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -68,6 +68,9 @@ type StoredConnection = Omit<StaffConnection, 'familyName' | 'memberName' | 'run
 
 export interface DB {
   connections?: StoredConnection[];
+  forms?: FormDef[];
+  formSends?: (Omit<FormSend, 'recipients' | 'sentByName' | 'familyName'> & { sentBy: string })[];
+  formAnswers?: { sendId: string; userId: string; answers: FormAnswers; status: 'waiting' | 'started' | 'submitted'; updatedAt?: string; submittedAt?: string }[];
   users: User[];
   credentials: Record<string, string>;
   families: Family[];
@@ -3018,6 +3021,165 @@ export class MockBackend implements PortalApi {
 
   // ---- The assistant. The demo never calls the AI: it shows the panel with a reply built from demo data.
   assistantOn(): boolean { return true; }
+
+  // ---- Forms (0049). Mirrors the database: copies the questions on sending; answers private to the person and their advisor.
+  private formsDb() {
+    if (!this.db.forms) {
+      const q = (id: string, kind: FormQuestion['kind'], label: string, extra: Partial<FormQuestion> = {}): FormQuestion => ({ id, kind, label, help: '', options: [], required: false, ...extra });
+      const pre: FormQuestion[] = [
+        q('diet', 'short', 'Any dietary needs or allergies?', { required: true }),
+        q('hope', 'long', 'What would make this weekend worthwhile for you?', { help: 'A sentence or two is plenty.' }),
+        q('room', 'choice', 'Your room', { options: ['Twin', 'Double', 'No preference'] }),
+        q('acts', 'multi', 'Which would you enjoy?', { options: ['A long walk', 'Time on the water', 'Quiet time to read', 'Cooking together'] }),
+        q('ready', 'scale', 'How ready do you feel to talk openly as a family?', { help: '1 is not at all, 10 is completely.' }),
+        q('first', 'yesno', 'Is this your first retreat of this kind?'),
+      ];
+      const intake: FormQuestion[] = [
+        q('who', 'long', 'Who is in your immediate family, and who would you like involved?', { required: true }),
+        q('when', 'date', 'When would suit you for a first conversation?'),
+        q('heard', 'choice', 'How did you hear about Entruvant?', { options: ['A friend or family member', 'Our church', 'A partner firm', 'Other'] }),
+      ];
+      const now = nowIso();
+      this.db.forms = [
+        { id: 'fm-pre', title: 'Before Cornerstone', intro: 'A few questions so the weekend is ready for you. Each of you answers separately; only you and your advisor see your answers.', questions: pre, archived: false, createdByName: 'Bob Embury', updatedAt: now, sent: 1 },
+        { id: 'fm-intake', title: 'Getting to know your family', intro: 'Before we first meet.', questions: intake, archived: false, createdByName: 'Heath Stone', updatedAt: now, sent: 0 },
+      ];
+      const due = new Date(); due.setDate(due.getDate() + 10);
+      this.db.formSends = [{ id: 'fs-1', formId: 'fm-pre', familyId: 'f-lau', title: 'Before Cornerstone', intro: this.db.forms[0].intro, questions: pre, message: 'So we can get the weekend ready for you. Thank you.', due: due.toISOString().slice(0, 10), sentBy: 'u-bob', sentAt: now, closed: false }];
+      this.db.formAnswers = [
+        { sendId: 'fs-1', userId: 'u-margaret', answers: {}, status: 'waiting' },
+        { sendId: 'fs-1', userId: 'u-david', answers: { diet: 'No shellfish', hope: 'Time with the children without phones.', room: 'Double', acts: ['A long walk'], ready: 7, first: true }, status: 'submitted', updatedAt: now, submittedAt: now },
+      ];
+    }
+    return { forms: this.db.forms!, sends: this.db.formSends!, answers: this.db.formAnswers! };
+  }
+
+  private cleanQuestions(qs: FormQuestion[]): FormQuestion[] {
+    return qs.filter((x) => x.label.trim()).map((x, n) => ({
+      id: x.id || `q${n + 1}`, kind: (['short', 'long', 'choice', 'multi', 'scale', 'yesno', 'date'].includes(x.kind) ? x.kind : 'short'),
+      label: x.label.trim().slice(0, 400), help: (x.help ?? '').trim().slice(0, 400),
+      options: ['choice', 'multi'].includes(x.kind) ? (x.options ?? []).map((o) => o.trim()).filter(Boolean) : [], required: !!x.required,
+    }));
+  }
+
+  private canReadSend(me: User, s: { familyId: string; sentBy: string }) {
+    return me.role === 'advisor' && (this.db.families.some((f) => f.id === s.familyId && f.advisorId === me.id) || s.sentBy === me.id);
+  }
+
+  async staffForms(): Promise<FormDef[]> {
+    this.requireRole('advisor');
+    const { forms, sends } = this.formsDb();
+    return forms.map((f) => ({ ...f, sent: sends.filter((s) => s.formId === f.id).length })).sort((a, b) => Number(a.archived) - Number(b.archived) || b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async saveForm(fid: string | null, title: string, intro: string, questions: FormQuestion[]): Promise<string> {
+    const me = this.requireRole('advisor');
+    if (!title.trim()) throw new Error('Give the form a title.');
+    const q = this.cleanQuestions(questions);
+    if (!q.length) throw new Error('Add at least one question');
+    if (q.some((x) => ['choice', 'multi'].includes(x.kind) && x.options.length < 2)) throw new Error('A choice question needs at least two options');
+    const { forms } = this.formsDb();
+    const f = fid ? forms.find((x) => x.id === fid) : undefined;
+    if (fid && !f) throw new Error('No such form');
+    if (f) Object.assign(f, { title: title.trim(), intro, questions: q, updatedAt: nowIso() });
+    else forms.push({ id: id(), title: title.trim(), intro, questions: q, archived: false, createdByName: me.name, updatedAt: nowIso(), sent: 0 });
+    this.persist();
+    return f?.id ?? forms[forms.length - 1].id;
+  }
+
+  async archiveForm(fid: string, archived: boolean): Promise<void> {
+    this.requireRole('advisor');
+    const f = this.formsDb().forms.find((x) => x.id === fid);
+    if (f) { f.archived = archived; this.persist(); }
+  }
+
+  async sendForm(formId: string, familyId: string, members: string[] | null, due: string | null, message: string, emailThem: boolean): Promise<string> {
+    const me = this.requireRole('advisor');
+    void emailThem;
+    const fam = this.db.families.find((x) => x.id === familyId);
+    if (!fam || (fam.advisorId !== me.id && !this.isOps(me))) throw new Error('Only the family\'s advisor or Operations can send it');
+    const { forms, sends, answers } = this.formsDb();
+    const f = forms.find((x) => x.id === formId && !x.archived);
+    if (!f) throw new Error('No such form');
+    if (due && due < new Date().toISOString().slice(0, 10)) throw new Error('The date it is due cannot be in the past');
+    const to = this.db.users.filter((u) => u.familyId === familyId && u.role === 'family' && u.status === 'active' && (!members?.length || members.includes(u.id)));
+    if (!to.length) throw new Error('Choose at least one member of the family');
+    const sid = id();
+    sends.unshift({ id: sid, formId, familyId, title: f.title, intro: f.intro, questions: f.questions, message: message.slice(0, 1000), due: due ?? undefined, sentBy: me.id, sentAt: nowIso(), closed: false });
+    for (const u of to) {
+      answers.push({ sendId: sid, userId: u.id, answers: {}, status: 'waiting' });
+      this.notify(u.id, me.id, 'form', `${me.name} sent you a form: ${f.title}`, familyId, `/family/forms/${sid}`, '/advisor/forms');
+    }
+    this.persist();
+    return sid;
+  }
+
+  async formSends(o: { familyId?: string; sendId?: string; withAnswers?: boolean } = {}): Promise<FormSend[]> {
+    const me = this.requireRole('advisor');
+    const { sends, answers } = this.formsDb();
+    const shown = sends.filter((s) => this.canReadSend(me, s) && (!o.familyId || s.familyId === o.familyId) && (!o.sendId || s.id === o.sendId));
+    if (o.withAnswers) for (const s of shown) if (answers.some((a) => a.sendId === s.id && a.status === 'submitted')) this.audit('viewed_answers', s.familyId, `Form: ${s.title}`, s.id);
+    return shown.map((s) => {
+      const { sentBy, ...rest } = s;
+      return {
+        ...rest, sentByName: this.db.users.find((u) => u.id === sentBy)?.name ?? '', familyName: this.db.families.find((f) => f.id === s.familyId)?.name ?? '',
+        recipients: answers.filter((a) => a.sendId === s.id).map((a) => ({
+          userId: a.userId, name: this.db.users.find((u) => u.id === a.userId)?.name ?? '', status: a.status, updatedAt: a.updatedAt, submittedAt: a.submittedAt,
+          answers: o.withAnswers && a.status === 'submitted' ? a.answers : undefined,
+        })).sort((a, b) => a.name.localeCompare(b.name)),
+      };
+    });
+  }
+
+  async closeFormSend(sid: string, closed: boolean): Promise<void> {
+    const me = this.requireRole('advisor');
+    const s = this.formsDb().sends.find((x) => x.id === sid);
+    if (!s || !this.canReadSend(me, s)) throw new AccessDenied();
+    s.closed = closed; this.persist();
+  }
+
+  async myForms(): Promise<MyForm[]> {
+    const me = this.requireRole('family');
+    const { sends, answers } = this.formsDb();
+    return answers.filter((a) => a.userId === me.id).flatMap((a) => {
+      const s = sends.find((x) => x.id === a.sendId && x.familyId === me.familyId);
+      if (!s) return [];
+      const { sentBy, formId: _f, familyId: _fam, ...rest } = s;
+      return [{ ...rest, sentByName: this.db.users.find((u) => u.id === sentBy)?.name ?? '', status: a.status, answers: a.answers, updatedAt: a.updatedAt, submittedAt: a.submittedAt }];
+    }).sort((x, y) => Number(x.status === 'submitted') - Number(y.status === 'submitted') || y.sentAt.localeCompare(x.sentAt));
+  }
+
+  async saveFormAnswers(sid: string, given: FormAnswers, submit: boolean): Promise<void> {
+    const me = this.requireRole('family');
+    const { sends, answers } = this.formsDb();
+    const s = sends.find((x) => x.id === sid);
+    const a = answers.find((x) => x.sendId === sid && x.userId === me.id);
+    if (!s || !a || s.familyId !== me.familyId) throw new AccessDenied();
+    if (a.status === 'submitted') throw new Error('You have already sent your answers');
+    if (s.closed) throw new Error('This form is closed');
+    const clean: FormAnswers = {};
+    let missing = 0;
+    for (const q of s.questions) {
+      const v: FormAnswerValue | undefined = given[q.id];
+      if (v !== undefined && v !== null) {
+        if (q.kind === 'multi' && Array.isArray(v)) clean[q.id] = v.filter((o) => q.options.includes(o));
+        else if (q.kind === 'scale' && typeof v === 'number' && v >= 1 && v <= 10) clean[q.id] = v;
+        else if (q.kind === 'yesno' && typeof v === 'boolean') clean[q.id] = v;
+        else if (q.kind === 'choice' && typeof v === 'string' && q.options.includes(v)) clean[q.id] = v;
+        else if (q.kind === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) clean[q.id] = v;
+        else if ((q.kind === 'short' || q.kind === 'long') && typeof v === 'string') clean[q.id] = v.slice(0, q.kind === 'short' ? 400 : 8000);
+      }
+      const c = clean[q.id];
+      if (submit && q.required && (c === undefined || (Array.isArray(c) ? !c.length : typeof c === 'string' && !c.trim()))) missing++;
+    }
+    if (missing) throw new Error(`${missing} required question${missing === 1 ? ' is' : 's are'} still to answer`);
+    Object.assign(a, { answers: clean, status: submit ? 'submitted' : 'started', updatedAt: nowIso(), submittedAt: submit ? nowIso() : undefined });
+    if (submit) {
+      const fam = this.db.families.find((f) => f.id === s.familyId);
+      this.notify(s.sentBy || fam?.advisorId, me.id, 'form', `${me.name} has answered: ${s.title}`, s.familyId, '/family/forms', '/advisor/forms');
+    }
+    this.persist();
+  }
 
   async ask(turns: AssistantTurn[]): Promise<AssistantReply> {
     const me = this.requireRole('family', 'advisor');

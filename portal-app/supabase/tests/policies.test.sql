@@ -1639,6 +1639,61 @@ select t.raises('an unknown area is refused', $$select save_specialist(null, 'Ba
 reset role;
 delete from specialists where name = 'Area Test Ltd';
 
+-- Forms (0049): written by the team, sent to chosen members, answers private to the person and their advisor
+create table t.frm (k text, id uuid);
+grant all on t.frm to authenticated;
+set role authenticated;
+select t.as_user('margaret');
+select t.raises('families cannot write forms', $$select save_form(null, 'Mine', '', '[{"kind":"short","label":"Q"}]')$$);
+select t.as_user('bob', 'aal1');
+select t.raises('nor the team without two-step', $$select save_form(null, 'X', '', '[{"kind":"short","label":"Q"}]')$$);
+select t.as_user('bob');
+select t.raises('a form needs a question', $$select save_form(null, 'Empty', '', '[]')$$);
+select t.raises('a choice needs two options', $$select save_form(null, 'Bad', '', '[{"kind":"choice","label":"Pick","options":["Only"]}]')$$);
+insert into t.frm select 'form', save_form(null, 'Before Cornerstone', 'A few questions before the weekend.',
+  '[{"id":"diet","kind":"short","label":"Any dietary needs?","required":true},{"id":"hope","kind":"long","label":"What do you hope for?"},
+    {"id":"room","kind":"choice","label":"Room","options":["Twin","Double"]},{"id":"acts","kind":"multi","label":"Activities","options":["Walk","Sail","Rest"]},
+    {"id":"ready","kind":"scale","label":"How ready do you feel?"},{"id":"first","kind":"yesno","label":"First time?"},{"id":"weird","kind":"hack","label":"Unknown kind"}]');
+select t.eq('an unknown question kind is kept as a short answer', (select count(*)::int from jsonb_array_elements(staff_forms()) f, jsonb_array_elements(f -> 'questions') q where (f ->> 'id')::uuid = (select id from t.frm where k = 'form') and q ->> 'kind' = 'short'), 2);
+select t.as_user('heath');
+select t.raises('only the family''s advisor (or Ops) sends to a family', $$select send_form((select id from t.frm where k = 'form'), '00000000-0000-0000-0000-00000000f001', null, null, '')$$);
+select t.as_user('bob');
+select t.raises('a due date cannot be in the past', $$select send_form((select id from t.frm where k = 'form'), '00000000-0000-0000-0000-00000000f001', null, current_date - 1, '')$$);
+select t.raises('only members of that family can be chosen', $$select send_form((select id from t.frm where k = 'form'), '00000000-0000-0000-0000-00000000f001', array['00000000-0000-0000-0000-0000000000c1']::uuid[], null, '')$$);
+insert into t.frm select 'send', send_form((select id from t.frm where k = 'form'), '00000000-0000-0000-0000-00000000f001', array['00000000-0000-0000-0000-0000000000a1']::uuid[], current_date + 7, 'Thank you', false);
+select save_form((select id from t.frm where k = 'form'), 'Renamed later', '', '[{"id":"x","kind":"short","label":"New"}]');
+reset role;
+select t.eq('sent to the chosen member only', (select count(*)::int from form_answers where send_id = (select id from t.frm where k = 'send')), 1);
+select t.eq('... who is told in the portal, without an email', (select count(*)::int from notifications where kind = 'form' and user_id = '00000000-0000-0000-0000-0000000000a1' and email = 'none'), 1);
+set role authenticated;
+select t.raises('the tables are closed', 'select * from form_answers');
+select t.as_user('david');
+select t.eq('a member not chosen does not see it', jsonb_array_length(my_forms()), 0);
+select t.raises('... or answer it', $$select save_form_answers((select id from t.frm where k = 'send'), '{"diet":"None"}', false)$$);
+select t.as_user('margaret');
+select t.eq('the chosen member sees it', jsonb_array_length(my_forms()), 1);
+select t.eq('... as it was sent, not as edited later', ((my_forms() -> 0 ->> 'title') = 'Before Cornerstone')::int, 1);
+select save_form_answers((select id from t.frm where k = 'send'), '{"hope":"Time together","room":"Suite","acts":["Walk","Fly"],"ready":11,"first":true,"extra":"x"}', false);
+select t.eq('saving keeps only valid answers to questions on the form', (select count(*)::int from jsonb_object_keys(my_forms() -> 0 -> 'answers')), 3);
+select t.raises('a required question must be answered to send', $$select save_form_answers((select id from t.frm where k = 'send'), '{"hope":"Time together"}', true)$$);
+select t.as_user('bob');
+select t.eq('the advisor sees progress', ((form_sends_for('00000000-0000-0000-0000-00000000f001') -> 0 -> 'recipients' -> 0 ->> 'status') = 'started')::int, 1);
+select t.eq('... but not answers before they are sent', t.n($$select 1 where form_sends_for('00000000-0000-0000-0000-00000000f001', null, true) -> 0 -> 'recipients' -> 0 -> 'answers' = 'null'::jsonb$$), 1);
+select t.as_user('margaret');
+select save_form_answers((select id from t.frm where k = 'send'), '{"diet":"No shellfish","hope":"Time together","first":true}', true);
+select t.raises('answers cannot be changed once sent', $$select save_form_answers((select id from t.frm where k = 'send'), '{"diet":"Anything"}', false)$$);
+select t.as_user('heath');
+select t.eq('another advisor does not see the family''s forms', jsonb_array_length(form_sends_for('00000000-0000-0000-0000-00000000f001', null, true)), 0);
+select t.as_user('bob');
+select t.eq('the advisor reads the sent answers', ((form_sends_for(null, (select id from t.frm where k = 'send'), true) -> 0 -> 'recipients' -> 0 -> 'answers' ->> 'diet') = 'No shellfish')::int, 1);
+select t.eq('... and is told they arrived', t.n($$select 1 from notifications where kind = 'form' and title like 'Margaret Lau has answered%'$$), 1);
+reset role;
+select t.eq('... and opening them is in the family''s access log', (select count(*)::int from audit_events where action = 'viewed_answers' and target = 'Form: Before Cornerstone' and target_id = (select id from t.frm where k = 'send')), 1);
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('my forms are in my download', jsonb_array_length(export_my_forms()), 1);
+reset role;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

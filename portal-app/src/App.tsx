@@ -17,6 +17,8 @@ import Admin from './pages/advisor/Admin';
 import type { Session } from './data/types';
 import FamilyHome from './pages/family/Home';
 import Journey from './pages/family/Journey';
+import FamilyForms, { FormFill } from './pages/family/Forms';
+import StaffForms from './pages/advisor/Forms';
 import { PrintDocument, PrintStrategy } from './pages/Print';
 import Discovery, { DiscoveryArea } from './pages/family/Discovery';
 import Questions from './pages/family/Questions';
@@ -100,6 +102,8 @@ export default function App() {
       <Route path="/family" element={<Guard role="family" />}>
         <Route index element={<FamilyHome />} />
         <Route path="journey" element={<Journey />} />
+        <Route path="forms" element={<FamilyForms />} />
+        <Route path="forms/:id" element={<FormFill />} />
         <Route path="tasks" element={<FamilyTasks />} />
         <Route path="academy" element={<Academy />} />
         <Route path="academy/:id" element={<Course />} />
@@ -125,6 +129,7 @@ export default function App() {
       <Route path="/advisor" element={<Guard role="advisor" />}>
         <Route index element={<Dashboard />} />
         <Route path="today" element={<Navigate to="/advisor" replace />} />
+        <Route path="forms" element={<StaffForms />} />
         <Route path="families" element={<Families />} />
         <Route path="families/:id" element={<FamilyDetail />} />
         <Route path="tasks" element={<AllTasks />} />

@@ -496,7 +496,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
@@ -900,4 +900,22 @@ export interface TeamDashboard {
   specialistRequestsWaiting: number;
   /** Ops only. */
   hours: { loggedThisWeek: number; billableNotInvoiced: number } | null;
+}
+
+// ---------- Forms (0049): written by the team, sent to a family or chosen members, answered privately.
+export type FormQuestionKind = 'short' | 'long' | 'choice' | 'multi' | 'scale' | 'yesno' | 'date';
+export interface FormQuestion { id: string; kind: FormQuestionKind; label: string; help: string; options: string[]; required: boolean }
+export type FormAnswerValue = string | string[] | number | boolean;
+export type FormAnswers = Record<string, FormAnswerValue>;
+export interface FormDef { id: string; title: string; intro: string; questions: FormQuestion[]; archived: boolean; createdByName: string; updatedAt: string; sent: number }
+export interface FormRecipient { userId: string; name: string; status: 'waiting' | 'started' | 'submitted'; updatedAt?: string; submittedAt?: string; answers?: FormAnswers }
+/** A form as sent: its questions are a copy, so editing the form later never changes what was asked. */
+export interface FormSend {
+  id: string; formId?: string; familyId: string; familyName: string; title: string; intro: string; questions: FormQuestion[];
+  message: string; due?: string; sentByName: string; sentAt: string; closed: boolean; recipients: FormRecipient[];
+}
+/** What a recipient sees: the form and their own answers. */
+export interface MyForm {
+  id: string; title: string; intro: string; questions: FormQuestion[]; message: string; due?: string; sentByName: string; sentAt: string;
+  closed: boolean; status: FormRecipient['status']; answers: FormAnswers; updatedAt?: string; submittedAt?: string;
 }

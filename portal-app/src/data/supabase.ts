@@ -5,7 +5,7 @@ import { cleanQuiz, cleanResources } from '../academy';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
-import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply } from './types';
+import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
@@ -308,7 +308,8 @@ export class SupabaseBackend implements PortalApi {
     const f = await this.sb.rpc('export_my_feature_requests');
     const cal = await this.sb.rpc('export_my_calendar');
     const ac = await this.sb.rpc('export_my_connections');
-    return { ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const fm = await this.sb.rpc('export_my_forms');
+    return { ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1503,6 +1504,57 @@ export class SupabaseBackend implements PortalApi {
   async deleteCourseSession(id: string): Promise<void> {
     this.role('advisor');
     check(await this.sb.rpc('delete_course_session', { sid: id }));
+  }
+
+  // ---- Forms (0049)
+  async staffForms(): Promise<FormDef[]> {
+    this.role('advisor');
+    return (check(await this.sb.rpc('staff_forms')) as Row[]).map((r) => ({
+      id: r.id, title: r.title, intro: r.intro, questions: r.questions, archived: r.archived, createdByName: r.created_by_name ?? '', updatedAt: r.updated_at, sent: Number(r.sent),
+    }));
+  }
+
+  async saveForm(id: string | null, title: string, intro: string, questions: FormQuestion[]): Promise<string> {
+    this.role('advisor');
+    if (!title.trim()) throw new Error('Give the form a title.');
+    return check(await this.sb.rpc('save_form', { fid: id, title_: title, intro_: intro, questions_: questions })) as string;
+  }
+
+  async archiveForm(id: string, archived: boolean): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('archive_form', { fid: id, on_: archived }));
+  }
+
+  async sendForm(formId: string, familyId: string, members: string[] | null, due: string | null, message: string, emailThem: boolean): Promise<string> {
+    this.role('advisor');
+    return check(await this.sb.rpc('send_form', { fid: formId, family: familyId, members: members?.length ? members : null, due_: due || null, message_: message, email_: emailThem })) as string;
+  }
+
+  async formSends(o: { familyId?: string; sendId?: string; withAnswers?: boolean } = {}): Promise<FormSend[]> {
+    this.role('advisor');
+    return (check(await this.sb.rpc('form_sends_for', { family: o.familyId ?? null, sid: o.sendId ?? null, with_answers: !!o.withAnswers })) as Row[]).map((r) => ({
+      id: r.id, formId: r.form_id ?? undefined, familyId: r.family_id, familyName: r.family_name, title: r.title, intro: r.intro, questions: r.questions,
+      message: r.message, due: r.due ?? undefined, sentByName: r.sent_by_name ?? '', sentAt: r.sent_at, closed: r.closed,
+      recipients: (r.recipients as Row[]).map((x) => ({ userId: x.user_id, name: x.name, status: x.status, updatedAt: x.updated_at ?? undefined, submittedAt: x.submitted_at ?? undefined, answers: x.answers ?? undefined })),
+    }));
+  }
+
+  async closeFormSend(id: string, closed: boolean): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('close_form_send', { sid: id, on_: closed }));
+  }
+
+  async myForms(): Promise<MyForm[]> {
+    this.role('family');
+    return (check(await this.sb.rpc('my_forms')) as Row[]).map((r) => ({
+      id: r.id, title: r.title, intro: r.intro, questions: r.questions, message: r.message, due: r.due ?? undefined, sentByName: r.sent_by_name ?? '',
+      sentAt: r.sent_at, closed: r.closed, status: r.status, answers: r.answers ?? {}, updatedAt: r.updated_at ?? undefined, submittedAt: r.submitted_at ?? undefined,
+    }));
+  }
+
+  async saveFormAnswers(sendId: string, answers: FormAnswers, submit: boolean): Promise<void> {
+    this.role('family');
+    check(await this.sb.rpc('save_form_answers', { sid: sendId, answers_: answers, submit }));
   }
 
   assistantOn(): boolean {

@@ -57,6 +57,7 @@ export const ICON: Record<string, string> = {
   'Build log': 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4',
   Calendar: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2',
   Documents: 'M6 3h9l5 5v13H6zM14 3v6h6',
+  Forms: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',
   Roadmap: 'M4 6h10M4 12h16M4 18h7M17 4v4M20 10v4M14 16v4',
   'In person': 'M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V5a1.5 1.5 0 0 1 3 0v5M13 10V6a1.5 1.5 0 0 1 3 0v6c0 4-2.5 8-6.5 8S4 17 4 14v-3a1.5 1.5 0 0 1 3 0',
   'Due diligence': 'M6 3h9l5 5v13H6zM14 3v6h6M9 15l2 2 4-4',
@@ -186,7 +187,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
     case 'advisor':
       return {
         groups: [
-          { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/calendar', 'Calendar']] },
+          { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/forms', 'Forms'], ['/advisor/calendar', 'Calendar']] },
           { title: 'Families', tagline: 'Every family, at every stage.', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
           { title: 'Network', tagline: 'Partners, charities and the community.', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
           { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ...(ops ? [['/advisor/hours', 'Hours'] as Entry, ['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/requests', 'Feature requests']] },
@@ -197,7 +198,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
       return {
         groups: [
           { title: 'Your journey', tagline: 'Where you are, and what comes next.', items: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/discovery', 'Discovery'], ['/family/questions', 'My answers'], ['/family/academy', 'Academy'], ['/family/calendar', 'Calendar']] },
-          { title: 'Your family’s work', tagline: 'What we are building together.', items: [['/family/giving', 'Giving'], ['/family/documents', 'Documents'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']] },
+          { title: 'Your family’s work', tagline: 'What we are building together.', items: [['/family/giving', 'Giving'], ['/family/forms', 'Forms'], ['/family/documents', 'Documents'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']] },
           { title: 'Keep in touch', tagline: 'Your advisor, insights and each other.', items: [['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ...(communityOn ? [['/family/community', 'Community'] as Entry] : []), ['/family/profile', 'Your profile']] },
         ],
         utility: util,

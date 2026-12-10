@@ -19,12 +19,13 @@ export default function FamilyHome() {
       api.familyMembers(family.id), soft(api.messages(family.id), []), soft(api.givingStrategies(family.id), []),
       soft(api.userName(family.advisorId), ''), family.givingAdvisorId ? soft(api.userName(family.givingAdvisorId), '') : Promise.resolve(''),
     ]);
+    const forms = (await soft(api.myForms(), [])).filter((x) => x.status !== 'submitted' && !x.closed);
     const course = courses.find((c) => c.stage === family.stage) ?? courses[0];
     const lessons = course ? await soft(api.lessons(course.id), []) : [];
-    return { family, tasks, mine: answers.filter((a) => a.userId === me.id && a.text.trim()), docs, course, lessons, progress, log, members, messages, strategies, advisor, giving };
+    return { forms, family, tasks, mine: answers.filter((a) => a.userId === me.id && a.text.trim()), docs, course, lessons, progress, log, members, messages, strategies, advisor, giving };
   }, [me.id]);
   if (!data) return <Loading error={error} />;
-  const { family, tasks, mine, docs, course, lessons, progress, log, members, messages, strategies, advisor, giving } = data;
+  const { forms, family, tasks, mine, docs, course, lessons, progress, log, members, messages, strategies, advisor, giving } = data;
 
   const open = tasks.filter((t) => !t.done && (!t.assigneeId || t.assigneeId === me.id))
     .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
@@ -47,7 +48,7 @@ export default function FamilyHome() {
         <p className="lbl">{family.name} · {stageName(family.stage)}</p>
         <h1><Greeting name={me.name.split(' ')[0]} /></h1>
         <p className="muted">
-          {open.length === 0 ? 'Nothing is waiting on you.' : `${open.length === 1 ? 'One thing' : `${words(open.length)} things`} for you to do.`}
+          {open.length + forms.length === 0 ? 'Nothing is waiting on you.' : `${open.length + forms.length === 1 ? 'One thing' : `${words(open.length + forms.length)} things`} for you to do.`}
           {next ? ` After ${stageName(family.stage)} comes ${next.name}.` : ''}
         </p>
       </header>
@@ -55,7 +56,14 @@ export default function FamilyHome() {
       <div className="fh-top">
         <section className="card">
           <div className="between"><p className="lbl">For you to do</p><Link to="/family/tasks" className="small">All tasks</Link></div>
-          {open.length === 0 && <p className="muted" style={{ margin: 0 }}>You are up to date. Anything new from your advisor will appear here.</p>}
+          {forms.map((x) => (
+            <Link key={x.id} to={`/family/forms/${x.id}`} className="fh-form">
+              <span className="lbl">Form from {x.sentByName.split(' ')[0]}</span>
+              <b>{x.title}</b>
+              <small>{x.status === 'started' ? 'Continue where you left off' : `${x.questions.length} questions`}{x.due ? ` · due ${fmtDate(x.due)}` : ''}</small>
+            </Link>
+          ))}
+          {open.length === 0 && forms.length === 0 && <p className="muted" style={{ margin: 0 }}>You are up to date. Anything new from your advisor will appear here.</p>}
           <ol className="fh-todo">
             {open.slice(0, 3).map((t, i) => (
               <li key={t.id}>
