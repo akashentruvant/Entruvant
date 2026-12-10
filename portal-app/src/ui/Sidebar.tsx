@@ -95,7 +95,7 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
     <aside id="side" className={`side${narrow ? ' narrow' : ''}${drawer ? ' open' : ''}`} aria-label="Team navigation">
       <div className="side-top">
         <Link to="/advisor" className="side-brand" aria-label="Entruvant, this week">
-          <img src={`${import.meta.env.BASE_URL}${narrow ? 'favicon-32.png' : 'logo-dark.webp'}`} alt="" />
+          <img src={`${import.meta.env.BASE_URL}${narrow ? 'favicon-64.png' : 'logo-dark.webp'}`} alt="" />
         </Link>
         {drawer
           ? <button type="button" className="btn quiet icon sm side-x" onClick={onClose} aria-label="Close menu">

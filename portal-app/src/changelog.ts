@@ -31,6 +31,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'The U from our logo as the portal icon',
+    changes: [
+      { audience: 'team', text: 'The browser tab, the narrowed sidebar and the phone home-screen icon now show the U from the Entruvant logo instead of a plain E.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Roadmap notes stay inside their cards',
     changes: [
