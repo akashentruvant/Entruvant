@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 157,
-  migrations: 56,
+  commits: 160,
+  migrations: 57,
   serverFunctions: 13,
-  databaseChecks: 960,
+  databaseChecks: 977,
   liveChecks: 22,
-  appChecks: 104,
+  appChecks: 106,
   linesOfCode: 17000,
   screens: 65,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B8', area: 'Team console', status: 'built',
+    title: 'Admin console: needs attention, team roles and an expenses deputy',
+    detail: [
+      'The console opens on what needs the Ops lead: staff without two-step, open deletion requests and how many days they have waited against the one-month limit, invitations not taken up after two weeks, families nobody has signed in to, and expenses and feedback waiting. Names and counts only.',
+      'Team roles are set from People; nobody takes away their own Ops role and there is always one Ops lead. An expenses deputy reviews and pays the Ops lead\u2019s own claims and sees no others. Two-step and last invitation per account, filters and a download. The access log for any dates, by person and family, with a download.',
+    ],
+    proof: '17 new database checks (977 in all) and 2 app checks; checked in the browser on desktop and phone',
+    commits: ['5be353e'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'G5', area: 'Finance', status: 'built',
     title: 'Expenses',
