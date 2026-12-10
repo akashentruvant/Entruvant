@@ -87,7 +87,7 @@ describe.skipIf(!run)('live database privacy', () => {
     if (objs?.length) await admin.storage.from('documents').remove(objs.map((o) => `${ids.fx}/${o.name}`));
     await admin.from('password_reset_requests').delete().like('email', `%${tag}%`);
     await admin.from('deletion_requests').delete().like('requester_name', `%${tag}%`);
-    for (const t of ['giving_strategies', 'dd_requests', 'lesson_progress', 'answers', 'ratings', 'messages', 'tasks', 'documents', 'audit_events']) {
+    for (const t of ['travel_requests', 'giving_strategies', 'dd_requests', 'lesson_progress', 'answers', 'ratings', 'messages', 'tasks', 'documents', 'audit_events']) {
       await admin.from(t).delete().in('family_id', fam);
     }
     const people = (await admin.from('profiles').select('id').in('family_id', fam)).data?.map((p) => p.id) ?? [];
@@ -406,6 +406,24 @@ describe.skipIf(!run)('live database privacy', () => {
     await expect(m1.closeDeletionRequest(r.id, 'done')).rejects.toThrow();
     await a.closeDeletionRequest(r.id, 'withdrawn');
     expect((await m1.deletionRequests())[0].status).toBe('withdrawn');
+  }, 60_000);
+
+  it('travel preferences: the sender and Operations only', async () => {
+    const m1 = await as('m1');
+    const a = await as('advA');
+    expect((await m1.sb.from('travel_requests').select('*')).data ?? []).toEqual([]);
+    await expect(a.travelRequests()).rejects.toThrow();
+    await expect(m1.travelRequests()).rejects.toThrow();
+    expect(await m1.myTravel()).toEqual([]);
+    // Sending one notifies the real Operations lead, so on the live project the checks stop at the gate.
+    if (URL_!.includes('cmyikhmuqnezwxblrxuo')) return;
+    const trip = `Cornerstone ${tag}`;
+    const id = await m1.submitTravel(null, trip, { from_city: 'Toronto', arrive: '2027-03-01', depart: '2027-03-04', cabin: 'business', transfer: 'car', room: 'king', allergy: 'none' });
+    expect((await m1.myTravel()).map((r) => r.trip)).toEqual([trip]);
+    expect(await (await as('m2')).myTravel()).toEqual([]);
+    expect(await (await as('y1')).myTravel()).toEqual([]);
+    await expect(a.setTravelStatus(id, 'booked', '')).rejects.toThrow();
+    await expect(m1.submitTravel(null, trip, { from_city: 'Toronto', arrive: '2027-03-01', depart: '2027-03-04', cabin: 'business', transfer: 'car', room: 'king', passport: 'X1234567' } as never)).rejects.toThrow();
   }, 60_000);
 
   it('signed-out visitors and public sign-up get nothing', async () => {

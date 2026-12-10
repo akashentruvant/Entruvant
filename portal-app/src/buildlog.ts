@@ -27,7 +27,7 @@ export const BUILD_TOTALS = {
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
-  liveChecks: 21,
+  liveChecks: 22,
   appChecks: 91,
   linesOfCode: 17000,
   screens: 56,
@@ -194,7 +194,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['bf75f64'],
   },
   {
-    date: '2026-12-09', time: '18:20', ref: 'B30', area: 'Families', status: 'built',
+    date: '2026-12-09', time: '18:20', ref: 'B30', area: 'Families', status: 'live',
     title: 'Travel preferences, sent to Operations',
     detail: [
       'Migration 0033: one request per person per trip, with set choices for cabin, seat, transfer, room, food, allergy severity and access needs. The database rejects any other value or field, so passport and membership numbers cannot be stored.',
