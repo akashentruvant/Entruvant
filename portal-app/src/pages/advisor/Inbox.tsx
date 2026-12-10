@@ -18,7 +18,9 @@ export default function Inbox() {
     const [{ families, membersOf }, messages] = await Promise.all([myFamiliesWithMembers(), api.allMessages()]);
     return threads(messages, families, membersOf);
   }, [n]);
-  const shown = (data ?? []).filter((t) => only === 'all' || t.waiting);
+  // The open conversation stays in the list after you reply, even though it is no
+  // longer waiting: replying should not close what you are reading.
+  const shown = (data ?? []).filter((t) => only === 'all' || t.waiting || t.key === sel);
   const [cursor, setCursor] = useListKeys(shown.length, (i) => shown[i] && setSel(shown[i].key), {
     onEscape: () => setSel(null), onMove: (i) => (wide || sel) && shown[i] && setSel(shown[i].key),
   });
@@ -53,7 +55,7 @@ export default function Inbox() {
         </div>
         <Link className="btn secondary sm" to={`/advisor/families/${t.family.id}`}>Open family</Link>
       </div>
-      <Thread key={t.key} familyId={t.family.id} privateTo={t.privateTo?.id} onSent={() => setN((x) => x + 1)} />
+      <Thread key={t.key} familyId={t.family.id} privateTo={t.privateTo?.id} onSent={() => { setSel(t.key); setN((x) => x + 1); }} />
     </>
   );
 
