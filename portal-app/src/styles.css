@@ -2558,3 +2558,43 @@ p.ex-note{margin:0;font-size:14px}
   .ex-decide input{width:100%}
   .ex-tiles .bi-tile b{font-size:18px}
 }
+
+/* Admin console: tools row, needs attention */
+.ad-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:14px}
+.ad-tools>input[type=search]{flex:1 1 220px;max-width:300px}
+.ad-tools>select{flex:0 1 auto;width:auto;max-width:220px}
+.ad-tools>.btn{align-self:auto}
+.ad-count{margin-left:auto;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums;align-self:center}
+.ad-check{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink);align-self:center}
+.ad-dep{display:flex;margin-top:6px;font-size:13px}
+.ad-date{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--navy)}
+.ad-date input{width:160px}
+/* Rows line up on the first line: a dropdown's text, a name, a pill and a link share one centre line. */
+.ad-tbl td{vertical-align:top;padding-top:18px}
+.ad-tbl td:has(>select){padding-top:8px}
+.ad-people .ad-tbl td:first-child b{display:inline-block;margin-top:2px}
+.ad-tbl select{min-width:170px}
+.ad-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ad-tiles .bi-tile b{font-size:24px;font-variant-numeric:tabular-nums}
+.ad-tiles .bi-tile b.warn{color:#9A5B12}
+.ad-tilebtn{font:inherit;text-align:left;cursor:pointer}
+.ad-tiles a.bi-tile:hover,.ad-tilebtn:hover{border-color:var(--navy)}
+.ad-attn h2{margin:0 0 10px;font-size:20px}
+.ad-attn ul{list-style:none;margin:0;padding:0}
+.ad-it{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.ad-it:first-child{border-top:0}
+.ad-dot{width:8px;height:8px;border-radius:50%;background:#B4BAC3}
+.ad-red .ad-dot{background:#B3261E}.ad-amber .ad-dot{background:#C8871F}
+.ad-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ad-txt b{color:var(--navy);font-weight:600}
+.ad-txt small{color:var(--mute);font-size:13.5px}
+.ad-it>a,.ad-it>.link{white-space:nowrap;font-size:14px}
+@media (max-width:1080px){.ad-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){
+  .ad-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ad-tools>input[type=search],.ad-tools>select{flex:1 1 100%;max-width:none}
+  .ad-date{flex:1 1 calc(50% - 5px)}.ad-date input{width:100%}
+  .ad-count{margin-left:0}
+  .ad-it{grid-template-columns:10px minmax(0,1fr)}
+  .ad-it>a,.ad-it>.link{grid-column:2;justify-self:start}
+}

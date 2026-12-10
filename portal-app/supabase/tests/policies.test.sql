@@ -1989,6 +1989,43 @@ select t.raises('the table itself is closed', $$select * from expenses$$);
 reset role;
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 
+-- Admin console, second part (0057): team roles, the expenses deputy, the overview and the log by date
+reset role;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+select t.as_user('bob');
+select t.raises('only the Ops lead names a deputy', $$select admin_set_expenses_deputy('00000000-0000-0000-0000-0000000000b2', true)$$);
+select t.raises('only the Ops lead sets team roles', $$select admin_set_team_role('00000000-0000-0000-0000-0000000000b0', 'ops')$$);
+select t.raises('... or reads the overview', $$select admin_overview()$$);
+select t.as_user('heath');
+select t.raises('the Ops lead cannot be their own deputy', $$select admin_set_expenses_deputy('00000000-0000-0000-0000-0000000000b1', true)$$);
+select t.raises('nobody takes away their own Ops role', $$select admin_set_team_role('00000000-0000-0000-0000-0000000000b1', 'sales')$$);
+select admin_set_expenses_deputy('00000000-0000-0000-0000-0000000000b2', true);
+select t.eq('the overview names the deputy', (admin_overview()->>'deputy' = (select name from profiles where id = '00000000-0000-0000-0000-0000000000b2'))::int, 1);
+select t.eq('... and counts the Ops lead''s own claim waiting', (admin_overview()->>'ops_claims_waiting')::int, 1);
+select t.eq('the people list shows the deputy and two-step', t.n($$select * from admin_people() where expenses_deputy and two_step is not null$$), 1);
+select admin_set_team_role('00000000-0000-0000-0000-0000000000b0', 'giving');
+select t.eq('the Ops lead sets a team role', t.n($$select * from admin_people() where id = '00000000-0000-0000-0000-0000000000b0' and team_role = 'giving'$$), 1);
+select admin_set_team_role('00000000-0000-0000-0000-0000000000b0', 'delivery');
+select t.eq('every change is in the log for the day', t.n($$select * from admin_audit_between(current_date, current_date) where action in ('named expenses deputy', 'changed team role')$$), 3);
+select t.raises('the log is read a year at a time at most', $$select * from admin_audit_between(current_date - 800, current_date)$$);
+select t.as_user('lawrence');
+select t.eq('the deputy sees only the Ops lead''s claims', (select count(*)::int from jsonb_array_elements(team_expenses()) e where e->>'claimant_name' <> (select name from profiles where id = '00000000-0000-0000-0000-0000000000b1')), 0);
+select t.eq('... the claim waiting', (select count(*)::int from jsonb_array_elements(team_expenses()) e where e->>'status' = 'submitted' and (e->>'can_decide')::boolean), 1);
+select review_expense((select (e->>'id')::uuid from jsonb_array_elements(team_expenses()) e where e->>'status' = 'submitted'), 'approve', '');
+select t.eq('the deputy approves the Ops lead''s claim and marks it paid', pay_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(team_expenses()) e where e->>'status' = 'approved'), 'BACS'), 1);
+select save_expense(null, '{"spent_on":"2026-12-04","category":"meals","description":"Deputy lunch","amount":"20","no_receipt_reason":"Lost"}'::jsonb);
+select submit_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'status' = 'draft'));
+select t.eq('the deputy never sees their own claim to decide', (select count(*)::int from jsonb_array_elements(team_expenses()) e where e->>'description' = 'Deputy lunch'), 0);
+select t.as_user('bob');
+select t.eq('a colleague who is not the deputy sees none', jsonb_array_length(team_expenses()), 0);
+select t.as_user('heath');
+select admin_set_expenses_deputy('00000000-0000-0000-0000-0000000000b2', false);
+select t.as_user('lawrence');
+select t.eq('a former deputy sees nothing', jsonb_array_length(team_expenses()), 0);
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

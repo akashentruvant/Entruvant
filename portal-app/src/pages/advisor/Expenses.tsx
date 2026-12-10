@@ -37,9 +37,11 @@ export default function Expenses() {
   const me = useUser();
   const ops = me.teamRole === 'ops';
   const [sp, setSp] = useSearchParams();
-  const tab = ((ops && (['review', 'pay', 'all'] as const).find((t) => t === sp.get('tab'))) || 'mine') as Tab;
   const mine = useLoad(() => api.myExpenses(), []);
-  const team = useLoad(() => (ops ? api.teamExpenses() : Promise.resolve([] as Expense[])), [ops]);
+  // Ops sees every submitted claim; the expenses deputy (0057) sees the Ops lead's; anyone else sees none.
+  const team = useLoad(() => api.teamExpenses(), []);
+  const decides = ops || (team.data ?? []).length > 0;
+  const tab = ((decides && (['review', 'pay', 'all'] as const).find((t) => t === sp.get('tab'))) || 'mine') as Tab;
   const reload = () => { mine.reload(); team.reload(); };
   const toReview = (team.data ?? []).filter((e) => e.status === 'submitted');
   const toPay = (team.data ?? []).filter((e) => e.status === 'approved');
@@ -50,7 +52,7 @@ export default function Expenses() {
       <PageHead label="The firm" title="Expenses">
         Claim back anything you have paid for the firm. Only you and Operations see the amounts; a claim charged to a family is never shown to that family.
       </PageHead>
-      {ops && (
+      {decides && (
         <div className="seg ex-tabs" role="tablist" aria-label="Expenses">
           <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => go('mine')}>Your claims</button>
           <button role="tab" aria-selected={tab === 'review'} className={tab === 'review' ? 'on' : ''} onClick={() => go('review')}>To review{toReview.length ? ` (${toReview.length})` : ''}</button>
@@ -323,7 +325,7 @@ function Decide({ e, onChange }: { e: Expense; onChange: () => void }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
-  if (e.mine) return <span className="ex-own small muted">Your own claim: another Operations lead reviews it.</span>;
+  if (!e.canDecide) return <span className="ex-own small muted">{e.mine ? 'Your own claim: your expenses deputy reviews it.' : 'Not yours to decide.'}</span>;
   const go = async (d: 'approve' | 'return') => {
     setBusy(d); setErr('');
     try { await api.reviewExpense(e.id, d, note); onChange(); } catch (x) { setErr((x as Error).message); } finally { setBusy(null); }
@@ -353,7 +355,7 @@ function Pay({ list, onChange }: { list: Expense[]; onChange: () => void }) {
 }
 
 function PayPerson({ who, xs, onChange }: { who: string; xs: Expense[]; onChange: () => void }) {
-  const own = xs.some((e) => e.mine);
+  const own = xs.some((e) => !e.canDecide);
   const [ref, setRef] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -365,7 +367,7 @@ function PayPerson({ who, xs, onChange }: { who: string; xs: Expense[]; onChange
     <section className="card ex-sec">
       <header className="ex-sec-head"><h2>{who}</h2><span className="ex-sum">{xs.length} · {totals(xs)}</span></header>
       <ul className="ex-list">{xs.map((e) => <Row key={e.id} e={e}><span className="pill p-now">Approved</span></Row>)}</ul>
-      {own ? <p className="muted small">Your own claims: another Operations lead marks them paid.</p> : (
+      {own ? <p className="muted small">Your own claims: your expenses deputy marks them paid.</p> : (
         <div className="ex-payrow">
           <label><span>Payment reference <span className="muted">(optional)</span></span><input value={ref} onChange={(e) => setRef(e.target.value)} maxLength={80} placeholder="BACS 12 Dec" /></label>
           <BusyButton busy={busy} onClick={pay}>Mark {totals(xs)} paid</BusyButton>

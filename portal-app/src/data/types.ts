@@ -509,6 +509,17 @@ export interface AdminFamily {
 export interface AdminPerson {
   id: string; name: string; email: string; role: Role; status: User['status']; teamRole?: TeamRole; relation?: string;
   familyId?: string; familyName?: string; partnerName?: string; charityName?: string; lastSignIn?: string;
+  /** 0057: an authenticator app set up; named to decide the Ops lead's own expense claims; when last invited. */
+  twoStep?: boolean; expensesDeputy?: boolean; invitedAt?: string;
+}
+/** What needs the Ops lead's attention (0057). Names and counts only: never what anyone wrote, never amounts. */
+export interface AdminOverview {
+  invited: { id: string; name: string; role: Role; familyName?: string; invitedAt?: string }[];
+  staffWithoutTwoStep: { id: string; name: string }[];
+  deletionRequests: { id: string; requesterName: string; familyId?: string; familyName?: string; scope: 'me' | 'family'; createdAt: string }[];
+  familiesNobodyIn: { id: string; name: string }[];
+  expensesWaiting: number; expensesToPay: number; opsClaimsWaiting: number; deputy?: string; opsLeads: number;
+  feedbackNew: number; switchedOff: number; quietFamilyMembers: number;
 }
 export interface AdminOrg { kind: 'partner' | 'charity'; id: string; name: string; people: number; families: number }
 export interface AdminAuditRow { at: string; source: 'access' | 'admin'; actorName?: string; action: string; familyName?: string; target?: string }
@@ -1061,4 +1072,6 @@ export interface Expense extends ExpenseDraft {
   updatedAt: string;
   /** Operations' list: whether it is the caller's own claim (which they cannot decide). */
   mine?: boolean;
+  /** Whether the caller may approve, send back or pay it (0057). */
+  canDecide?: boolean;
 }

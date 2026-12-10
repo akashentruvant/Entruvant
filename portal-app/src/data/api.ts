@@ -1,6 +1,6 @@
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
-import type { Expense, ExpenseDraft } from './types';
+import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -333,6 +333,13 @@ export interface PortalApi {
   adminSetAccount(userId: string, on: boolean): Promise<void>;
   adminSaveOrg(kind: 'partner' | 'charity', id: string | null, name: string): Promise<void>;
   adminDeleteTestFamily(familyId: string): Promise<void>;
+  /** 0057. Nobody takes away their own Ops role; there is always one active Ops lead. */
+  adminSetTeamRole(userId: string, role: TeamRole): Promise<void>;
+  /** 0057. The deputy decides the Ops lead's own expense claims, and sees no other claims. */
+  adminSetExpensesDeputy(userId: string, on: boolean): Promise<void>;
+  adminOverview(): Promise<AdminOverview>;
+  /** The access log and admin log between two dates (YYYY-MM-DD), at most 5,000 rows. */
+  adminAuditBetween(from: string, to: string): Promise<AdminAuditRow[]>;
   setCommunityOpen(on: boolean): Promise<void>;
 
   // Forms (0049). The team writes and sends; a recipient answers their own; answers are read by the family's advisor or the sender.

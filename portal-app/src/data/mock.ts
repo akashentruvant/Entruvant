@@ -4,7 +4,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource, SalesStep, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
-import type { Expense, ExpenseDraft } from './types';
+import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -84,6 +84,8 @@ export interface DB {
   connections?: StoredConnection[];
   forms?: FormDef[];
   expenses?: Expense[];
+  /** 0057: staff named to decide the Ops lead's own claims. */
+  expenseDeputies?: string[];
   feedback?: (MyFeedback & { userId: string; familyId?: string; status: FeedbackStatus; note: string; handledBy?: string; handledAt?: string })[];
   formSends?: (Omit<FormSend, 'recipients' | 'sentByName' | 'familyName'> & { sentBy: string })[];
   formAnswers?: { sendId: string; userId: string; answers: FormAnswers; status: 'waiting' | 'started' | 'submitted'; updatedAt?: string; submittedAt?: string }[];
@@ -2855,6 +2857,9 @@ export class MockBackend implements PortalApi {
       familyName: this.db.families.find((f) => f.id === p.familyId)?.name, partnerName: this.db.partners.find((x) => x.id === p.partnerId)?.name,
       charityName: this.db.charities.find((x) => x.id === p.charityId)?.name,
       lastSignIn: this.db.audit.filter((e) => e.actorId === p.id && e.action === 'signed_in').map((e) => e.at).sort().pop(),
+      twoStep: this.twoStep.has(p.id) || (p.role === 'advisor' && p.status === 'active' && p.email !== 'lawrence@entruvant.com'),
+      expensesDeputy: (this.db.expenseDeputies ?? []).includes(p.id),
+      invitedAt: this.db.invitations.filter((i) => i.userId === p.id).map((i) => i.createdAt).sort().pop(),
     })).sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
   }
 
@@ -2892,6 +2897,63 @@ export class MockBackend implements PortalApi {
     f.stage = stage;
     this.adminNote('changed stage', f.name, stage);
     this.persist();
+  }
+
+  async adminSetTeamRole(userId: string, role: TeamRole): Promise<void> {
+    const me = this.requireAdmin();
+    const p = this.db.users.find((x) => x.id === userId);
+    if (!p || p.role !== 'advisor') throw new Error('Choose a member of the team.');
+    if (p.status === 'disabled') throw new Error('Switch the account back on first.');
+    if (p.teamRole === role) return;
+    if (p.id === me.id && p.teamRole === 'ops') throw new Error('You cannot take away your own Ops role. Another Ops lead can.');
+    if (p.teamRole === 'ops' && !this.db.users.some((x) => x.id !== p.id && this.isOps(x))) throw new Error('There must always be one active Ops lead.');
+    p.teamRole = role; this.adminNote('changed team role', p.name, role); this.persist();
+  }
+
+  async adminSetExpensesDeputy(userId: string, on: boolean): Promise<void> {
+    const me = this.requireAdmin();
+    const p = this.db.users.find((x) => x.id === userId);
+    if (!p || p.role !== 'advisor') throw new Error('Choose a member of the team.');
+    if (on && p.status !== 'active') throw new Error('Choose someone whose account is active.');
+    if (on && p.id === me.id) throw new Error('Your deputy has to be someone else: nobody decides their own claims.');
+    const d = (this.db.expenseDeputies ??= []);
+    if (d.includes(p.id) === on) return;
+    this.db.expenseDeputies = on ? [...d, p.id] : d.filter((x) => x !== p.id);
+    this.adminNote(on ? 'named expenses deputy' : 'removed expenses deputy', p.name); this.persist();
+  }
+
+  async adminOverview(): Promise<AdminOverview> {
+    this.requireAdmin();
+    const people = await this.adminPeople();
+    const all = this.expensesDb();
+    const opsIds = new Set(this.db.users.filter((u) => u.teamRole === 'ops').map((u) => u.id));
+    const signedIn = (uid: string) => this.db.audit.filter((e) => e.actorId === uid && e.action === 'signed_in').map((e) => e.at).sort().pop();
+    const deputy = this.db.users.find((u) => (this.db.expenseDeputies ?? []).includes(u.id) && u.status === 'active');
+    return {
+      invited: people.filter((p) => p.status === 'invited').map((p) => ({ id: p.id, name: p.name, role: p.role, familyName: p.familyName, invitedAt: p.invitedAt })),
+      staffWithoutTwoStep: people.filter((p) => p.role === 'advisor' && p.status === 'active' && !p.twoStep).map((p) => ({ id: p.id, name: p.name })),
+      deletionRequests: this.deletions.filter((d) => d.status === 'open').map((d) => ({ id: d.id, requesterName: d.requesterName, familyId: d.familyId, familyName: this.db.families.find((f) => f.id === d.familyId)?.name, scope: d.scope, createdAt: d.createdAt })),
+      familiesNobodyIn: this.db.families.filter((f) => !/^test\b/i.test(f.name) && !this.db.users.some((u) => u.familyId === f.id && u.status === 'active')).map((f) => ({ id: f.id, name: f.name })),
+      expensesWaiting: all.filter((e) => e.status === 'submitted').length,
+      expensesToPay: all.filter((e) => e.status === 'approved').length,
+      opsClaimsWaiting: all.filter((e) => ['submitted', 'approved'].includes(e.status) && e.userId && opsIds.has(e.userId)).length,
+      deputy: deputy?.name, opsLeads: this.db.users.filter((u) => this.isOps(u)).length,
+      feedbackNew: this.feedbackDb().filter((f) => f.status === 'new').length,
+      switchedOff: people.filter((p) => p.status === 'disabled').length,
+      quietFamilyMembers: this.db.users.filter((u) => u.role === 'family' && u.status === 'active' && (signedIn(u.id) ?? '') < new Date(Date.now() - 90 * 86_400_000).toISOString()).length,
+    };
+  }
+
+  async adminAuditBetween(from: string, to: string): Promise<AdminAuditRow[]> {
+    this.requireAdmin();
+    if (!from || !to || to < from) throw new Error('Choose a start and an end date.');
+    const end = new Date(new Date(`${to}T00:00:00`).getTime() + 86_400_000).toISOString();
+    const start = new Date(`${from}T00:00:00`).toISOString();
+    const name = (uid?: string) => this.db.users.find((x) => x.id === uid)?.name;
+    return [
+      ...this.db.audit.map((e) => ({ at: e.at, source: 'access' as const, actorName: e.actorName, action: e.action, familyName: this.db.families.find((f) => f.id === e.familyId)?.name, target: e.target })),
+      ...(this.db.adminLog ?? []).map((l) => ({ at: l.at, source: 'admin' as const, actorName: name(l.actorId), action: l.action, target: l.target + (l.detail ? `: ${l.detail}` : '') })),
+    ].filter((r) => r.at >= start && r.at < end).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5000);
   }
 
   async adminSetAccount(userId: string, on: boolean): Promise<void> {
@@ -3927,7 +3989,8 @@ export class MockBackend implements PortalApi {
     if (xs.some((e) => e.userId !== u.id || !['draft', 'returned'].includes(e.status))) throw new Error('Only your own claims that are not yet submitted can be submitted.');
     if (xs.some((e) => !e.receipt && !e.noReceiptReason)) throw new Error('Attach a receipt to each claim, or say why there is none.');
     for (const e of xs) Object.assign(e, { status: 'submitted', submittedAt: nowIso(), reviewNote: '', reviewedByName: undefined, reviewedAt: undefined, updatedAt: nowIso() });
-    if (xs.length) for (const o of this.db.users.filter((x) => this.isOps(x) && x.id !== u.id)) this.notify(o.id, u.id, 'expense', 'Expenses to review', undefined, '/family', '/advisor/expenses?tab=review');
+    const deputies = this.isOps(u) ? (this.db.expenseDeputies ?? []) : [];
+    if (xs.length) for (const o of this.db.users.filter((x) => (this.isOps(x) || deputies.includes(x.id)) && x.status === 'active' && x.id !== u.id)) this.notify(o.id, u.id, 'expense', 'Expenses to review', undefined, '/family', '/advisor/expenses?tab=review');
     this.persist(); return xs.length;
   }
 
@@ -3938,18 +4001,26 @@ export class MockBackend implements PortalApi {
     Object.assign(e, { status: 'draft', submittedAt: undefined, updatedAt: nowIso() }); this.persist();
   }
 
+  /** Never your own. Ops: anyone else's. The deputy (0057): an Ops lead's only. */
+  private canDecide(u: User, e: Expense) {
+    if (e.userId === u.id) return false;
+    if (this.isOps(u)) return true;
+    const owner = this.db.users.find((x) => x.id === e.userId);
+    return (this.db.expenseDeputies ?? []).includes(u.id) && u.status === 'active' && owner?.teamRole === 'ops';
+  }
+
   async teamExpenses(): Promise<Expense[]> {
     const u = this.requireRole('advisor');
-    if (!this.isOps(u)) return [];
-    return this.expensesDb().filter((e) => e.status !== 'draft').map((e) => ({ ...this.readyExpense(e), mine: e.userId === u.id }))
+    return this.expensesDb().filter((e) => e.status !== 'draft' && (this.isOps(u) || this.canDecide(u, e)))
+      .map((e) => ({ ...this.readyExpense(e), mine: e.userId === u.id, canDecide: this.canDecide(u, e) }))
       .sort((a, b) => (b.submittedAt ?? '').localeCompare(a.submittedAt ?? ''));
   }
 
   async reviewExpense(eid: string, decision: 'approve' | 'return', note: string): Promise<void> {
     const u = this.requireRole('advisor');
-    if (!this.isOps(u)) throw new AccessDenied('Only Operations reviews expenses.');
     const e = this.expensesDb().find((x) => x.id === eid);
-    if (!e || e.status !== 'submitted') throw new Error('This claim is not waiting for review.');
+    if (!e || !(this.isOps(u) || this.canDecide(u, e))) throw new AccessDenied('Only Operations reviews expenses.');
+    if (e.status !== 'submitted') throw new Error('This claim is not waiting for review.');
     if (e.userId === u.id) throw new AccessDenied('Someone else has to review your own claims.');
     if (decision === 'return' && !note.trim()) throw new Error('Say why it is being sent back.');
     Object.assign(e, { status: decision === 'approve' ? 'approved' : 'returned', reviewedByName: u.name, reviewedAt: nowIso(), reviewNote: note.trim().slice(0, 1000), updatedAt: nowIso() });
@@ -3959,9 +4030,9 @@ export class MockBackend implements PortalApi {
 
   async payExpenses(ids: string[], ref: string): Promise<number> {
     const u = this.requireRole('advisor');
-    if (!this.isOps(u)) throw new AccessDenied('Only Operations marks expenses paid.');
     const xs = this.expensesDb().filter((e) => ids.includes(e.id));
-    if (xs.some((e) => e.status !== 'approved' || e.userId === u.id)) throw new Error('Only approved claims made by someone else can be marked paid.');
+    if (!this.isOps(u) && !(this.db.expenseDeputies ?? []).includes(u.id)) throw new AccessDenied('Only Operations marks expenses paid.');
+    if (xs.some((e) => e.status !== 'approved' || !this.canDecide(u, e))) throw new Error('Only approved claims made by someone else can be marked paid.');
     for (const e of xs) Object.assign(e, { status: 'paid', paidByName: u.name, paidAt: nowIso(), paidRef: ref.trim().slice(0, 80), updatedAt: nowIso() });
     for (const who of new Set(xs.map((e) => e.userId).filter(Boolean) as string[])) this.notify(who, u.id, 'expense', 'Expenses of yours have been paid', undefined, '/family', '/advisor/expenses');
     this.persist(); return xs.length;

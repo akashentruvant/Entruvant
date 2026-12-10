@@ -6,7 +6,7 @@ import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, Sta
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
-import type { Expense, ExpenseDraft } from './types';
+import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -1372,6 +1372,7 @@ export class SupabaseBackend implements PortalApi {
       id: r.id, name: r.name, email: r.email, role: r.role, status: r.status, teamRole: r.team_role ?? undefined, relation: r.relation ?? undefined,
       familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, partnerName: r.partner_name ?? undefined,
       charityName: r.charity_name ?? undefined, lastSignIn: r.last_sign_in ?? undefined,
+      twoStep: r.two_step ?? undefined, expensesDeputy: r.expenses_deputy ?? undefined, invitedAt: r.invited_at ?? undefined,
     }));
   }
 
@@ -1381,6 +1382,43 @@ export class SupabaseBackend implements PortalApi {
 
   async adminAudit(): Promise<AdminAuditRow[]> {
     return (check(await this.sb.rpc('admin_audit', { max_rows: 500 })) as Row[]).map((r) => ({
+      at: r.at, source: r.source, actorName: r.actor_name ?? undefined, action: r.action, familyName: r.family_name ?? undefined, target: r.target ?? undefined,
+    }));
+  }
+
+  async adminSetTeamRole(userId: string, role: TeamRole): Promise<void> {
+    check(await this.sb.rpc('admin_set_team_role', { uid: userId, r: role }));
+  }
+
+  async adminSetExpensesDeputy(userId: string, on: boolean): Promise<void> {
+    check(await this.sb.rpc('admin_set_expenses_deputy', { uid: userId, on_: on }));
+  }
+
+  async adminOverview(): Promise<AdminOverview> {
+    const res = await this.sb.rpc('admin_overview');
+    if (res.error && /admin_overview/.test(res.error.message)) throw new Error('This page needs the database update for the admin console (0057), which has not been applied yet.');
+    const r = check(res) as Row;
+    return {
+      invited: (r.invited ?? []).map((x: Row) => ({ id: x.id, name: x.name, role: x.role, familyName: x.family_name ?? undefined, invitedAt: x.invited_at ?? undefined })),
+      staffWithoutTwoStep: r.staff_without_two_step ?? [],
+      deletionRequests: (r.deletion_requests ?? []).map((x: Row) => ({ id: x.id, requesterName: x.requester_name, familyId: x.family_id ?? undefined, familyName: x.family_name ?? undefined, scope: x.scope, createdAt: x.created_at })),
+      familiesNobodyIn: r.families_nobody_in ?? [],
+      expensesWaiting: Number(r.expenses_waiting ?? 0), expensesToPay: Number(r.expenses_to_pay ?? 0), opsClaimsWaiting: Number(r.ops_claims_waiting ?? 0),
+      deputy: r.deputy ?? undefined, opsLeads: Number(r.ops_leads ?? 0), feedbackNew: Number(r.feedback_new ?? 0),
+      switchedOff: Number(r.switched_off ?? 0), quietFamilyMembers: Number(r.quiet_family_members ?? 0),
+    };
+  }
+
+  async adminAuditBetween(from: string, to: string): Promise<AdminAuditRow[]> {
+    const res = await this.sb.rpc('admin_audit_between', { from_: from, to_: to });
+    if (res.error && /admin_audit_between/.test(res.error.message)) {
+      // Before 0057: the newest 2,000 entries, cut to the dates asked for.
+      const end = new Date(new Date(`${to}T00:00:00`).getTime() + 86_400_000).toISOString(), start = new Date(`${from}T00:00:00`).toISOString();
+      return (check(await this.sb.rpc('admin_audit', { max_rows: 2000 })) as Row[]).filter((r) => r.at >= start && r.at < end).map((r) => ({
+        at: r.at, source: r.source, actorName: r.actor_name ?? undefined, action: r.action, familyName: r.family_name ?? undefined, target: r.target ?? undefined,
+      }));
+    }
+    return (check(res) as Row[]).map((r) => ({
       at: r.at, source: r.source, actorName: r.actor_name ?? undefined, action: r.action, familyName: r.family_name ?? undefined, target: r.target ?? undefined,
     }));
   }
@@ -1786,7 +1824,7 @@ export class SupabaseBackend implements PortalApi {
       receiptPath: r.receipt_path ?? undefined, noReceiptReason: r.no_receipt_reason ?? '', status: r.status, submittedAt: r.submitted_at ?? undefined,
       reviewedByName: r.reviewed_by_name ?? undefined, reviewedAt: r.reviewed_at ?? undefined, reviewNote: r.review_note ?? '',
       paidByName: r.paid_by_name ?? undefined, paidAt: r.paid_at ?? undefined, paidRef: r.paid_ref ?? '', createdAt: r.created_at, updatedAt: r.updated_at,
-      mine: r.mine ?? undefined,
+      mine: r.mine ?? undefined, canDecide: r.can_decide ?? undefined,
     }));
   }
 

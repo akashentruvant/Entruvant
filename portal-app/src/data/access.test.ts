@@ -961,3 +961,38 @@ describe('expenses (0056)', () => {
     expect((await api.teamExpenses()).find((e) => e.id === id)?.mine).toBe(true);
   });
 });
+
+describe('admin console, second part (0057)', () => {
+  it('the Ops lead sets team roles but never takes away their own Ops role', async () => {
+    await as('bob@entruvant.com');
+    await expect(api.adminSetTeamRole('u-heath', 'ops')).rejects.toThrow();
+    await expect(api.adminOverview()).rejects.toThrow();
+    await as('akash@entruvant.com');
+    await expect(api.adminSetTeamRole('u-akash', 'sales')).rejects.toThrow();
+    await api.adminSetTeamRole('u-bob', 'giving');
+    expect((await api.adminPeople()).find((p) => p.id === 'u-bob')?.teamRole).toBe('giving');
+    await api.adminSetTeamRole('u-bob', 'delivery');
+    expect((await api.adminAuditBetween(new Date().toISOString().slice(0, 10), new Date().toISOString().slice(0, 10))).filter((r) => r.action === 'changed team role')).toHaveLength(2);
+  });
+  it('the expenses deputy decides the Ops lead\'s own claims and sees nobody else\'s', async () => {
+    await as('akash@entruvant.com');
+    await expect(api.adminSetExpensesDeputy('u-akash', true)).rejects.toThrow();
+    const id = await api.saveExpense(null, { spentOn: '2026-12-02', category: 'office', description: 'Ops claim', merchant: '', amount: 30, currency: 'GBP', noReceiptReason: 'Online order' });
+    await api.submitExpenses([id]);
+    expect((await api.adminOverview()).deputy).toBeUndefined();
+    await api.adminSetExpensesDeputy('u-lawrence', true);
+    expect((await api.adminOverview()).deputy).toBe('Lawrence Ho');
+    await as('lawrence@entruvant.com');
+    const seen = await api.teamExpenses();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((e) => e.userId === 'u-akash')).toBe(true);
+    await api.reviewExpense(id, 'approve', '');
+    expect(await api.payExpenses([id], 'BACS')).toBe(1);
+    await as('heath@entruvant.com');
+    expect(await api.teamExpenses()).toEqual([]);
+    await as('akash@entruvant.com');
+    await api.adminSetExpensesDeputy('u-lawrence', false);
+    await as('lawrence@entruvant.com');
+    expect(await api.teamExpenses()).toEqual([]);
+  });
+});
