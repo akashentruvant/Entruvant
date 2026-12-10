@@ -11,7 +11,7 @@ export interface BuildEntry {
   time: string;
   /** PLAN.md reference, e.g. B1 or A4. */
   ref?: string;
-  area: 'Foundations' | 'Security' | 'Families' | 'Team console' | 'Giving' | 'Partners' | 'Charities' | 'Discovery' | 'Academy' | 'Calendar' | 'Hours' | 'HubSpot' | 'Email' | 'Design' | 'Quality' | 'Process';
+  area: 'Foundations' | 'Security' | 'Families' | 'Team console' | 'Giving' | 'Partners' | 'Charities' | 'Discovery' | 'Academy' | 'Calendar' | 'Hours' | 'HubSpot' | 'Email' | 'Design' | 'Quality' | 'Process' | 'Finance';
   title: string;
   /** What it does, one line each. */
   detail: string[];
