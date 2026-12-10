@@ -494,7 +494,7 @@ kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;backg
 .ch-legend{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .ch-legend li{display:flex;align-items:center;gap:8px;border-radius:4px;padding:2px 6px;transition:background .2s}.ch-legend li.on{background:var(--rm-hover)}
 .ch-legend i{width:10px;height:10px;border-radius:3px;flex:none}.ch-legend span{flex:1}
-.ch-legend.row-legend{flex-direction:row;gap:16px}.ch-legend.row-legend span{flex:none}
+.ch-legend.row-legend{flex-direction:row;flex-wrap:wrap;gap:6px 16px}.ch-legend.row-legend span{flex:none}
 .ch-donut{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
 .ch-donut svg circle{transition:stroke-dasharray 1.2s cubic-bezier(.32,.72,0,1),stroke-width .2s}
 .ch-donut .ch-centre{position:absolute;left:0;top:0;width:180px;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 40px}
@@ -752,7 +752,7 @@ label:has(> input[type=checkbox])>input{width:auto;margin:0}
 .fh-people>.fh-person:first-of-type{border-top:0}
 .fh-person b{display:block;color:var(--navy)}
 .fh-person small{display:block;color:var(--mute);font-size:13.5px;line-height:1.35}
-.fh-person .btn{min-height:36px;padding:0 12px;font-size:14px}
+.fh-person .btn{min-height:36px;padding:0 12px;font-size:14px;align-self:center}
 .fh-plat{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
 .fh-plat .fh-person{border-top:0;padding-bottom:0}
 .av.lg{width:46px;height:46px;font-size:15px}
@@ -884,6 +884,8 @@ a.fh-row:hover b{color:var(--goldtx)}
 .hr-stage td{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--goldtx);padding-top:16px!important}
 .hr-bar{min-width:90px}.hr-bar.over i{background:var(--red)}.hr-over{color:var(--red);font-weight:700}
 .hr-row{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+/* .btn pins itself to the top so it never stretches in a column; in rows that line fields up along the bottom it must follow the row. */
+:is(.send,.fh-todo>li,.dk-sliders,.ac-head,.hr-row,.bl-filters,.cm-bar,.cm-act,.tv-ops,.ins-pick,.ch-outcome,.as-form,.gv-dd-head,.fh-jhead,.mc-run,.mc-compose,.ix-head)>:is(.btn,button){align-self:auto}
 .hr-row>label{flex:0 1 160px}.hr-row>label.hr-w{flex:1 1 260px}
 .hr-row>label:has(> input[type=checkbox]){flex:none;padding-bottom:10px}
 .hr-linef{display:flex;flex-direction:column;gap:12px;padding:12px 0}
@@ -1146,7 +1148,7 @@ ul.plain.pf-people li{display:flex;flex-direction:column;padding:10px 16px;borde
 
 /* desktop menu: measured, never overflows (DeskNav) */
 header nav.desk{position:relative;align-items:center}
-.desk-ruler{position:absolute;visibility:hidden;pointer-events:none;display:flex;gap:2px;left:0;top:0;white-space:nowrap}
+.desk-ruler{position:fixed;visibility:hidden;pointer-events:none;display:flex;gap:2px;left:-10000px;top:0;white-space:nowrap}
 .desk-ruler a{padding:8px 9px;font-weight:600}
 .desk-morewrap{position:relative;flex:none}
 .desk-more{font:inherit;font-weight:600;color:var(--navy);background:none;border:0;padding:8px 9px;border-radius:4px;cursor:pointer;white-space:nowrap}
@@ -2160,6 +2162,7 @@ a.bi-tile:hover{border-color:var(--gold2);color:var(--ink)}
 .tt-cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
 .tt-w,.hr-row>label.tt-w{flex:1 1 220px}
 .hr-row>label.tt-chk{flex:0 0 auto}
+.hr-row>label.tt-step{flex:0 1 170px}
 .tt-chk{flex-direction:row;align-items:center;gap:8px;font-weight:600;min-height:44px}
 .tt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .tt-entry{display:grid;grid-template-columns:10px minmax(0,1fr) auto 64px auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -2200,7 +2203,7 @@ a.bi-tile:hover{border-color:var(--gold2);color:var(--ink)}
 .tt-sheethead{align-items:center}
 .tt-wknav{display:flex;align-items:center;gap:10px}
 .tt-wknav b{color:var(--navy);min-width:170px;text-align:center}
-.tt-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tt-scroll,.keep-table{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tt-sheet{min-width:760px}
 .tt-sheet th small{display:block;font-size:15px;letter-spacing:0;color:var(--navy);text-transform:none}
 .tt-sheet th.now,.tt-sheet th.now small{color:var(--goldtx)}
@@ -2392,7 +2395,7 @@ a.dk-tile:hover{border-color:var(--gold2)}
 .ot-tbl{width:100%;border-collapse:collapse;font-size:14.5px;min-width:560px}
 .ot-tbl th,.ot-tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .ot-tbl thead th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:700}
-.ot-tbl th[scope=row]{font-weight:600}
+.ot-tbl th[scope=row]{font-weight:600;text-align:left}
 .ot-tbl th[scope=row] .link{text-decoration:none;color:var(--navy);font-weight:600}
 .ot-tbl tr.on{background:var(--rm-hover)}
 .ot-tbl tr.on th[scope=row] .link{text-decoration:underline}
@@ -2408,6 +2411,36 @@ a.dk-tile:hover{border-color:var(--gold2)}
 .ot-ahead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .ot-st{font-size:12.5px;color:var(--mute);white-space:nowrap}.ot-st.is-saved{color:var(--green)}.ot-st.is-error{color:var(--red)}
 .ot-due{margin:0 0 16px;background:#F6E7C6;color:var(--deep);border-radius:4px;padding:10px 14px}
-@media (max-width:1080px){.ot-two{grid-template-columns:1fr}}
+@media (max-width:1080px){.ot-two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.ot-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ot-lab{display:flex;justify-content:space-between;align-items:baseline}.ot-lab b{font-family:'Lora',Georgia,serif;font-weight:400;font-size:20px;color:var(--navy);font-variant-numeric:lining-nums tabular-nums}
+
+/* ---------- Sales time: time to convert (0054) */
+.sx-bar{display:flex;height:10px;min-width:160px;border-radius:2px;overflow:hidden;background:var(--sand)}
+.sx-bar.tall{height:16px;margin:10px 0 12px}
+.sx-bar span{display:block;height:100%}
+.sx-bar span+span{border-left:1px solid #fff}
+.sx-research{background:#9DB0C9}.sx-outreach{background:#5E7FA6}.sx-meeting{background:var(--navy)}
+.sx-proposal{background:var(--gold)}.sx-follow_up{background:#E0BE7A}.sx-admin{background:#B9B3A6}.sx-other{background:#DDD8CC}
+.sx-legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:13.5px;color:var(--ink)}
+.sx-legend li{display:flex;align-items:center;gap:7px}
+.sx-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.sx-legend b{font-variant-numeric:tabular-nums;color:var(--navy)}
+.sx-src{display:block;font-size:12.5px}
+.sx-when{white-space:nowrap;font-size:14px}
+.sx-st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;background:var(--sand);color:var(--ink)}
+.sx-st.joined{background:#E6F1EA;color:var(--green)}.sx-st.open{background:#EEF2F8;color:var(--navy)}.sx-st.declined,.sx-st.closed{background:#F3EFE7;color:var(--mute)}
+
+/* ---------- Sales desk: Coming up (HubSpot reminders) and Time to convert */
+.dk-cal{list-style:none;margin:0;padding:0}
+.dk-cal li{display:grid;grid-template-columns:104px 108px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.dk-cal li:first-child{border-top:0}
+.dk-cal .dk-kind{justify-self:start}
+.dk-date{font-size:14px;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dk-cal a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.dk-cal a:hover b{text-decoration:underline}
+.dk-note{margin:0}
+.dk-sec{margin-top:8px}.dk-sec .hr-head{margin-bottom:2px}.dk-sec-p{margin:0 0 14px}
+@media (max-width:760px){.dk-cal li{grid-template-columns:88px minmax(0,1fr);row-gap:2px}.dk-cal .dk-kind{grid-row:2}.dk-cal a{grid-column:2;grid-row:1}.dk-cal li>span.muted{grid-column:2;grid-row:2}}
+@media (max-width:760px){.sx-tbl{min-width:640px}.sx-bar{min-width:110px}}
+@media (max-width:600px){.ot-tbl{min-width:0}.ot-tbl tr>:nth-child(2),.ot-tbl tr>:nth-child(5){display:none}}

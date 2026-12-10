@@ -10,6 +10,7 @@ import { BusyButton } from '../../ui/stars';
 import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { ApprovalsTab, BookingsTab, FamiliesTab, ForecastTab, InvoicesTab, OPS_TABS, OpsTabs, PolicyTab, UtilisationTab, type OpsTab } from './HoursOps';
+import { SalesTimeReport } from './SalesTime';
 
 const today = () => localDay();
 const errText = (x: unknown) => (x as Error).message;
@@ -353,7 +354,7 @@ export default function HoursOverview() {
   return (
     <>
       <PageHead label="Hours" title="Hours and invoicing">
-        The firm’s time in one place: each family’s budget, timesheets and time off to approve, utilisation, the months ahead, bookings, invoice drafts and the rules. Hours only: no rates are kept in the portal.
+        The firm’s time in one place: each family’s budget, timesheets and time off to approve, utilisation, the months ahead, bookings, invoice drafts, sales time and the rules. Hours only: no rates are kept in the portal.
       </PageHead>
       <OpsTabs tab={tab} go={go} waiting={c.waiting} drafts={c.drafts} />
       <div className="ho-body">
@@ -363,6 +364,7 @@ export default function HoursOverview() {
         {tab === 'forecast' && <ForecastTab />}
         {tab === 'bookings' && <BookingsTab />}
         {tab === 'invoices' && <InvoicesTab key={sp.get('family') ?? ''} forFamily={sp.get('family') ?? undefined} onChange={counts.reload} />}
+        {tab === 'sales' && <SalesTimeReport everyone />}
         {tab === 'policy' && <PolicyTab />}
       </div>
     </>

@@ -1,7 +1,7 @@
 import { listing } from '../ui/specialists';
 import { STAGE_ORDER, STAGE_ALERT_DAYS } from '../ui/dashboard';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
-import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource } from './types';
+import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource, SalesStep, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import { seed } from './seed';
@@ -69,6 +69,7 @@ export type StoredTask = Omit<Task, 'status' | 'priority' | 'notes' | 'position'
 type StoredTime = Omit<TimeEntry, 'who' | 'item' | 'source' | 'taskTitle' | 'inDraft' | 'editable'> & {
   familyId?: string; internal?: FirmWork; taskId?: string; startedAt?: string; endedAt?: string; source?: TimeSource; overtime?: boolean;
   bookingId?: string; invoiceId?: string; connectionId?: string; updatedAt?: string;
+  dealRef?: string; dealName?: string; introId?: string; salesStep?: SalesStep;
 };
 const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const plusDays = (day: string, n: number) => { const d = new Date(`${day}T12:00:00`); d.setDate(d.getDate() + n); return dayOf(d); };
@@ -2074,10 +2075,15 @@ export class MockBackend implements PortalApi {
       const lau = this.db.hourLines ?? [];
       const ln = (item: string) => lau.find((l) => l.item === item)?.id;
       const fam = (fid: string, lid?: string) => ({ familyId: fid, lineId: lid, billable: true });
-      const firm = (k: FirmWork) => ({ internal: k, billable: false });
+      const firm = (k: FirmWork) => ({ internal: k, billable: false } as { internal: FirmWork; billable: boolean; dealRef?: string; dealName?: string; introId?: string; salesStep?: SalesStep });
+      // Heath's sales time by prospect, so time-to-convert has a story: the Lau deal (won) took the longest; Okafor and Lindqvist are open.
+      const steps: SalesStep[] = ['research', 'outreach', 'meeting', 'meeting', 'proposal', 'follow_up', 'admin'];
+      const prospect = (d: number) => d > 28 ? { dealRef: 'The Lau family', dealName: 'The Lau family: journey', salesStep: steps[d % 7] }
+        : d > 14 ? { dealRef: 'The Okafor family', dealName: 'The Okafor family: journey', salesStep: steps[(d + 2) % 7] }
+        : d % 2 ? { introId: 'i1', salesStep: steps[d % 3] } : {};
       const plan: Record<string, ((d: number) => [ReturnType<typeof fam> | ReturnType<typeof firm>, number, string][])> = {
         'u-bob': (d) => [...(d % 3 === 0 ? [[fam('f-lau', ln(d % 2 ? 'Writing your Family Discovery Report' : 'Reading your Family Discovery')), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [fam('f-okafor'), 1 + (d % 2) * 0.5, ''], [firm('training'), 2, 'Course preparation'], [firm('admin'), 1.5, 'Notes and follow-ups']],
-        'u-heath': (d) => [[firm('sales'), 3 + (d % 4) * 0.5, 'Introductions'], [fam('f-okafor'), 1.5, ''], [firm('partners'), d % 3 ? 1 : 2, '']],
+        'u-heath': (d) => [[{ ...firm('sales'), ...prospect(d) }, 3 + (d % 4) * 0.5, 'Introductions'], [fam('f-okafor'), 1.5, ''], [firm('partners'), d % 3 ? 1 : 2, '']],
         'u-akash': (d) => [[firm('admin'), 3, 'Portal and operations'], ...(d % 7 === 0 ? [[fam('f-lau'), 0.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('other'), 2 + (d % 2), 'Finance and compliance']],
         'u-lawrence': (d) => [...(d % 4 === 0 ? [[fam('f-lau'), 1.5, ''] as [ReturnType<typeof fam>, number, string]] : []), [firm('giving'), 3, 'Charity due diligence']],
       };
@@ -2149,13 +2155,16 @@ export class MockBackend implements PortalApi {
     const { entries } = this.tt();
     let fid = x.familyId || undefined, internal = fid ? undefined : x.internal, lineId = x.lineId || undefined, bill = x.billable, day = x.workedOn || dayOf(new Date()), hrs = x.hours ?? 0;
     if (internal) { bill = false; lineId = undefined; }
+    const sales = internal === 'sales' ? { dealRef: x.dealRef || undefined, dealName: x.dealRef ? x.dealName || undefined : undefined, introId: x.introId || undefined, salesStep: x.salesStep || undefined }
+      : { dealRef: undefined, dealName: undefined, introId: undefined, salesStep: undefined };
+    if (sales.introId && !this.db.introductions.some((i) => i.id === sales.introId)) throw new Error('That introduction is not in the portal.');
     if (x.startedAt && x.endedAt) { hrs = Math.round(((Date.parse(x.endedAt) - Date.parse(x.startedAt)) / 36e5) * 100) / 100; day = x.workedOn || dayOf(new Date(x.startedAt)); }
     let who = x.userId || u.id;
     const old = tid ? entries.find((t) => t.id === tid) : undefined;
     if (tid) { if (!old || !this.timeEditable(u, old)) throw new Error('This entry cannot be changed: it is invoiced, locked, in a submitted week, or not yours.'); who = old.userId; }
     this.timeCheck(u, who, fid, internal, day, hrs, x.note ?? '', x.startedAt, x.endedAt, tid ?? undefined, !!x.overtime);
     if (lineId && !this.hrs().lines.some((l) => l.id === lineId && l.familyId === fid)) throw new Error('That line is not in this family\'s plan.');
-    const v = { familyId: fid, internal, lineId, taskId: x.taskId, workedOn: day, hours: hrs, billable: bill, note: (x.note ?? '').trim(), startedAt: x.startedAt, endedAt: x.endedAt, overtime: !!x.overtime, updatedAt: nowIso() };
+    const v = { familyId: fid, internal, lineId, taskId: x.taskId, workedOn: day, hours: hrs, billable: bill, note: (x.note ?? '').trim(), startedAt: x.startedAt, endedAt: x.endedAt, overtime: !!x.overtime, ...sales, updatedAt: nowIso() };
     if (old) { Object.assign(old, v); this.persist(); return old.id; }
     const nid = id();
     entries.push({ id: nid, userId: who, ...v, source: x.source ?? 'manual', connectionId: x.connectionId, bookingId: x.bookingId });
@@ -2172,7 +2181,8 @@ export class MockBackend implements PortalApi {
       .map((t) => ({ id: t.id, familyId: t.familyId, familyName: this.db.families.find((f) => f.id === t.familyId)?.name, internal: t.internal, lineId: t.lineId,
         item: lines.find((l) => l.id === t.lineId)?.item, taskId: t.taskId, taskTitle: t.taskId ? this.db.tasks.find((k) => k.id === t.taskId)?.title : undefined,
         workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note, startedAt: t.startedAt, endedAt: t.endedAt, source: t.source ?? 'manual',
-        invoiced: !!(t.invoicedAt || t.invoiceId), editable: this.timeEditable(u, t), overtime: !!t.overtime }));
+        invoiced: !!(t.invoicedAt || t.invoiceId), editable: this.timeEditable(u, t), overtime: !!t.overtime,
+        dealRef: t.dealRef, dealName: t.dealName, introId: t.introId, introName: this.db.introductions.find((i) => i.id === t.introId)?.familyName, salesStep: t.salesStep }));
   }
 
   async setDayHours(day: string, t: TimeTarget, hours: number) {
@@ -2192,7 +2202,7 @@ export class MockBackend implements PortalApi {
     const t = this.tt().timers[u.id];
     if (!t) return null;
     return { ...t, familyName: this.db.families.find((f) => f.id === t.familyId)?.name, item: this.hrs().lines.find((l) => l.id === t.lineId)?.item,
-      taskTitle: t.taskId ? this.db.tasks.find((k) => k.id === t.taskId)?.title : undefined };
+      taskTitle: t.taskId ? this.db.tasks.find((k) => k.id === t.taskId)?.title : undefined, introName: this.db.introductions.find((i) => i.id === t.introId)?.familyName };
   }
 
   async startTimer(x: TimeTarget & { taskId?: string; billable?: boolean; note?: string }) {
@@ -2202,7 +2212,8 @@ export class MockBackend implements PortalApi {
     if (!fid && !internal) throw new Error('Choose a family, or the kind of work for the firm.');
     if (fid && !this.hoursCan(u, fid)) throw new AccessDenied('Not a family you look after.');
     if (this.tt().timers[u.id]) await this.stopTimer();
-    this.tt().timers[u.id] = { familyId: fid, internal: fid ? undefined : internal, lineId: x.lineId, taskId: x.taskId, billable: !!fid && (x.billable ?? true), note: (x.note ?? '').trim(), startedAt: nowIso() };
+    this.tt().timers[u.id] = { familyId: fid, internal: fid ? undefined : internal, lineId: x.lineId, taskId: x.taskId, billable: !!fid && (x.billable ?? true), note: (x.note ?? '').trim(), startedAt: nowIso(),
+      ...(!fid && internal === 'sales' ? { dealRef: x.dealRef || undefined, dealName: x.dealRef ? x.dealName : undefined, introId: x.introId || undefined, salesStep: x.salesStep || undefined } : {}) };
     this.persist();
   }
 
@@ -2213,7 +2224,8 @@ export class MockBackend implements PortalApi {
     const s = Date.parse(t.startedAt);
     const e = Math.max(s + 6e4, Math.min(Date.now(), s + 12 * 36e5));
     delete this.tt().timers[u.id];
-    await this.saveTime(null, { familyId: t.familyId, internal: t.internal, lineId: t.lineId, taskId: t.taskId, billable: t.billable, note: note?.trim() || t.note,
+    await this.saveTime(null, { familyId: t.familyId, internal: t.internal, lineId: t.lineId, taskId: t.taskId, billable: t.billable,
+      dealRef: t.dealRef, dealName: t.dealName, introId: t.introId, salesStep: t.salesStep, note: note?.trim() || t.note,
       startedAt: t.startedAt, endedAt: new Date(e).toISOString(), workedOn: dayOf(new Date(s)), source: 'timer' });
     return Math.round(((e - s) / 36e5) * 100) / 100;
   }
@@ -2493,6 +2505,24 @@ export class MockBackend implements PortalApi {
         used: es.filter((t) => !perYear(t)).reduce((n, t) => n + t.hours, 0), usedThisYear: es.filter((t) => perYear(t) && t.workedOn.startsWith(yr)).reduce((n, t) => n + t.hours, 0),
         unbilled: es.filter((t) => t.billable && !t.invoicedAt && !t.invoiceId).reduce((n, t) => n + t.hours, 0), inDraft: es.filter((t) => t.invoiceId && !t.invoicedAt).reduce((n, t) => n + t.hours, 0) };
     });
+  }
+
+  async salesTime(from: string, to: string): Promise<SalesTimeRow[]> {
+    const u = this.staff();
+    const m = new Map<string, SalesTimeRow>();
+    for (const t of this.tt().entries) {
+      if (t.internal !== 'sales' || t.workedOn < from || t.workedOn > to || (t.userId !== u.id && !this.isOps(u))) continue;
+      const k = `${t.dealRef ?? ''}|${t.introId ?? ''}`;
+      const intro = this.db.introductions.find((i) => i.id === t.introId);
+      const r = m.get(k) ?? { dealRef: t.dealRef, dealName: t.dealName, introId: t.introId, introName: intro?.familyName, introStatus: intro?.status, hours: 0, steps: {}, people: [], firstDay: t.workedOn, lastDay: t.workedOn, entries: 0 };
+      const step = t.salesStep ?? 'other', who = this.db.users.find((x) => x.id === t.userId)?.name ?? '';
+      r.hours = Math.round((r.hours + t.hours) * 100) / 100; r.steps[step] = Math.round(((r.steps[step] ?? 0) + t.hours) * 100) / 100; r.entries++;
+      if (!r.people.includes(who)) r.people.push(who);
+      if (t.workedOn < r.firstDay) r.firstDay = t.workedOn; if (t.workedOn > r.lastDay) r.lastDay = t.workedOn;
+      if (t.dealName) r.dealName = t.dealName;
+      m.set(k, r);
+    }
+    return [...m.values()].sort((a, b) => b.lastDay.localeCompare(a.lastDay));
   }
 
   async timeByPerson(from: string, to: string): Promise<TimeByPerson[]> {
@@ -4006,6 +4036,32 @@ export class MockBackend implements PortalApi {
     return {
       pipelines, pipelineId: pipelineId ?? 'default', stages, ownersShown: true, fetchedAt: nowIso(),
       deals: [d('The Lau family', 2, 'Bob Embury', 48000, lau), d('The Okafor family', 0, 'Heath Stone'), d('The Haddad family', 1, 'Bob Embury', 36000), d('The Mensah family', 0, 'Lawrence Ho')],
+    };
+  }
+
+  async salesReminders(): Promise<SalesReminders> {
+    const u = this.requireRole('advisor');
+    const at = (days: number, h = 10) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+    const on = (days: number) => dayOf(new Date(Date.now() + days * 864e5));
+    const url = 'https://app.hubspot.com/';
+    if (u.email !== 'heath@entruvant.com' && u.email !== 'akash@entruvant.com') return { linked: false, tasks: [], meetings: [], keyDates: [], keyDatesOn: true, missing: [], fetchedAt: nowIso() };
+    return {
+      linked: true, keyDatesOn: true, missing: [], fetchedAt: nowIso(),
+      tasks: [
+        { id: 't1', title: 'Send the Legacy Snapshot outline', due: at(-2), priority: 'HIGH', type: 'EMAIL', contacts: ['Chidi Okafor'], url },
+        { id: 't2', title: 'Call back about the spring cohort', due: at(0, 15), priority: 'MEDIUM', type: 'CALL', contacts: ['Anna Lindqvist'], url },
+        { id: 't3', title: 'Thank-you note after the dinner', due: at(3), priority: 'LOW', type: 'TODO', contacts: ['Samuel Mensah'], url },
+        { id: 't4', title: 'Confirm the Discovery date', due: at(9), priority: 'MEDIUM', type: 'EMAIL', contacts: ['Leila Haddad'], url },
+      ],
+      meetings: [
+        { id: 'm1', title: 'Coffee with a new introducer', start: at(2, 9), url },
+        { id: 'm2', title: 'Okafor family: second meeting', start: at(6, 14), url },
+      ],
+      keyDates: [
+        { id: 'k1', who: 'Chidi Okafor', kind: 'Birthday', on: on(4), url },
+        { id: 'k2', who: 'Leila and Omar Haddad', kind: 'Anniversary', on: on(12), url },
+        { id: 'k3', who: 'Anna Lindqvist', kind: 'Birthday', on: on(26), url },
+      ],
     };
   }
 

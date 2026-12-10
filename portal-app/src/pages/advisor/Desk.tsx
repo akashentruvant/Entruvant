@@ -16,7 +16,7 @@ export function DeskTiles({ tiles }: { tiles: Tile[] }) {
 }
 
 export type Tone = 'red' | 'amber' | 'blue' | 'grey';
-export interface NextItem { key: string; kind: string; tone: Tone; title: ReactNode; sub?: ReactNode; to?: string; action?: ReactNode; rank: number; at?: string }
+export interface NextItem { key: string; kind: string; tone: Tone; title: ReactNode; sub?: ReactNode; to?: string; /** a page outside the portal, such as a HubSpot record */ href?: string; action?: ReactNode; rank: number; at?: string }
 
 /** Ranked by how pressing (rank), then oldest first. Shows eight, then the rest on request. */
 export function NextUp({ items, empty, title = 'Do next' }: { items: NextItem[]; empty: string; title?: string }) {
@@ -32,7 +32,7 @@ export function NextUp({ items, empty, title = 'Do next' }: { items: NextItem[];
             <li key={x.key}>
               <span className={`dk-kind ${x.tone}`}>{x.kind}</span>
               <div className="dk-what">
-                {x.to ? <Link to={x.to}><b>{x.title}</b></Link> : <b>{x.title}</b>}
+                {x.to ? <Link to={x.to}><b>{x.title}</b></Link> : x.href ? <a href={x.href} target="_blank" rel="noopener noreferrer"><b>{x.title}</b><span className="sr-only"> (opens HubSpot)</span></a> : <b>{x.title}</b>}
                 {x.sub && <span className="muted small">{x.sub}</span>}
               </div>
               {x.action && <div className="dk-do">{x.action}</div>}

@@ -1889,6 +1889,39 @@ select t.as_user('cef');
 select t.eq('a partner sees none', t.n('select * from rating_history'), 0);
 reset role;
 
+-- Sales time per prospect (0054)
+set role authenticated;
+select t.as_user('bob');
+select save_time(null, '{"internal":"sales","hours":1,"deal_ref":"9001","deal_name":"Test deal","sales_step":"meeting","note":"First meeting"}'::jsonb);
+select t.eq('sales time can name a deal and a step', (select count(*)::int from my_time(current_date, current_date) where deal_ref = '9001' and sales_step = 'meeting' and deal_name = 'Test deal'), 1);
+select save_time(null, '{"internal":"admin","hours":0.5,"deal_ref":"9002","sales_step":"meeting"}'::jsonb);
+select t.eq('a deal on other firm work is dropped', (select count(*)::int from my_time(current_date, current_date) where deal_ref = '9002'), 0);
+select t.raises('a deal is a HubSpot id, nothing else', $$select save_time(null, '{"internal":"sales","hours":0.5,"deal_ref":"x; drop"}'::jsonb)$$);
+select t.raises('an unknown introduction is refused', $$select save_time(null, jsonb_build_object('internal', 'sales', 'hours', 0.5, 'intro_id', gen_random_uuid()))$$);
+select t.raises('an unknown step is refused', $$select save_time(null, '{"internal":"sales","hours":0.5,"sales_step":"golf"}'::jsonb)$$);
+reset role; -- the whole run shares one clock: move the earlier test timer's minute out of the way
+update time_entries set started_at = started_at - interval '4 hours', ended_at = ended_at - interval '4 hours' where source = 'timer' and user_id = '00000000-0000-0000-0000-0000000000b0';
+set role authenticated;
+select t.as_user('bob');
+select start_timer('{"internal":"sales","deal_ref":"9001","deal_name":"Test deal","sales_step":"proposal"}'::jsonb);
+select t.eq('the timer keeps the deal', (my_timer()->>'dealRef' = '9001')::int, 1);
+select stop_timer();
+select t.eq('... and saves it with the time', (select count(*)::int from my_time(current_date, current_date) where deal_ref = '9001' and source = 'timer' and sales_step = 'proposal'), 1);
+select t.eq('sales time adds up per deal', (select (hours >= 1 and steps ? 'meeting' and steps ? 'proposal')::int from sales_time(current_date - 30, current_date) where deal_ref = '9001'), 1);
+select t.eq('your export carries the deal', (select count(*)::int from jsonb_array_elements(export_my_time()->'entries') e where e->>'deal' = 'Test deal'), 2);
+select t.as_user('lawrence');
+select t.eq('a colleague does not see your sales time', t.n($$select * from sales_time(current_date - 30, current_date) where deal_ref = '9001'$$), 0);
+select t.as_user('margaret');
+select t.eq('a family member sees none', t.n($$select * from sales_time(current_date - 30, current_date)$$), 0);
+reset role;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+select t.as_user('heath');
+select t.eq('the Ops lead sees everyone''s sales time', t.n($$select * from sales_time(current_date - 30, current_date) where deal_ref = '9001'$$), 1);
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+select t.raises('sales fields are for sales time only', $$insert into time_entries (user_id, internal, worked_on, hours, billable, deal_ref) values ('00000000-0000-0000-0000-0000000000b0', 'admin', current_date, 1, false, '1')$$);
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

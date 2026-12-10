@@ -6,7 +6,7 @@ import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, Sta
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
-import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson } from './types';
+import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
@@ -1107,7 +1107,8 @@ export class SupabaseBackend implements PortalApi {
     return String(check(await this.sb.rpc('save_time', { tid: id, x: {
       family_id: t.familyId ?? '', internal: t.familyId ? '' : t.internal ?? '', line_id: t.lineId ?? '', task_id: t.taskId ?? '', worked_on: t.workedOn,
       hours: t.hours == null ? '' : String(t.hours), billable: t.billable, note: t.note, started_at: t.startedAt ?? '', ended_at: t.endedAt ?? '',
-      source: t.source ?? '', connection_id: t.connectionId ?? '', booking_id: t.bookingId ?? '', overtime: !!t.overtime, user_id: t.userId ?? '' } })));
+      source: t.source ?? '', connection_id: t.connectionId ?? '', booking_id: t.bookingId ?? '', overtime: !!t.overtime, user_id: t.userId ?? '',
+      ...salesFields(t) } })));
   }
 
   async myTime(from: string, to: string, who?: string): Promise<MyTimeEntry[]> {
@@ -1116,6 +1117,7 @@ export class SupabaseBackend implements PortalApi {
       item: r.item ?? undefined, taskId: r.task_id ?? undefined, taskTitle: r.task_title ?? undefined, workedOn: r.worked_on, hours: Number(r.hours),
       billable: r.billable, note: r.note, startedAt: r.started_at ?? undefined, endedAt: r.ended_at ?? undefined, source: r.source,
       invoiced: !!r.invoiced, editable: !!r.editable, overtime: !!r.overtime,
+      dealRef: r.deal_ref ?? undefined, dealName: r.deal_name ?? undefined, introId: r.intro_id ?? undefined, introName: r.intro_name ?? undefined, salesStep: r.sales_step ?? undefined,
     }));
   }
 
@@ -1129,12 +1131,13 @@ export class SupabaseBackend implements PortalApi {
     const x = r.data;
     if (!x) return null;
     return { familyId: x.familyId ?? undefined, familyName: x.familyName ?? undefined, internal: x.internal ?? undefined, lineId: x.lineId ?? undefined,
-      item: x.item ?? undefined, taskId: x.taskId ?? undefined, taskTitle: x.taskTitle ?? undefined, billable: !!x.billable, note: x.note ?? '', startedAt: x.startedAt };
+      item: x.item ?? undefined, taskId: x.taskId ?? undefined, taskTitle: x.taskTitle ?? undefined, billable: !!x.billable, note: x.note ?? '', startedAt: x.startedAt,
+      dealRef: x.dealRef ?? undefined, dealName: x.dealName ?? undefined, introId: x.introId ?? undefined, introName: x.introName ?? undefined, salesStep: x.salesStep ?? undefined };
   }
 
   async startTimer(t: TimeTarget & { taskId?: string; billable?: boolean; note?: string }) {
     check(await this.sb.rpc('start_timer', { x: { family_id: t.familyId ?? '', internal: t.internal ?? '', line_id: t.lineId ?? '', task_id: t.taskId ?? '',
-      billable: t.billable ?? true, note: t.note ?? '' } }));
+      billable: t.billable ?? true, note: t.note ?? '', ...salesFields(t) } }));
   }
 
   async stopTimer(note?: string) { return Number(check(await this.sb.rpc('stop_timer', { note_: note ?? null }))); }
@@ -1232,6 +1235,16 @@ export class SupabaseBackend implements PortalApi {
       familyId: r.family_id, familyName: r.family_name, stage: r.stage, allocated: Number(r.allocated), allocatedMax: Number(r.allocated_max), yearly: Number(r.yearly),
       used: Number(r.used), usedThisYear: Number(r.used_this_year), unbilled: Number(r.unbilled), inDraft: Number(r.in_draft) }));
   }
+  async salesTime(from: string, to: string): Promise<SalesTimeRow[]> {
+    const r = (await this.sb.rpc('sales_time', { from_: from, to_: to })) as Res<Row[]>;
+    if (r.error) { if (/sales_time/.test(r.error.message ?? '')) return []; fail(r.error); } // 0054 not applied yet
+    return (r.data ?? []).map((x) => ({
+      dealRef: x.deal_ref ?? undefined, dealName: x.deal_name ?? undefined, introId: x.intro_id ?? undefined, introName: x.intro_name ?? undefined,
+      introStatus: x.intro_status ?? undefined, hours: Number(x.hours), steps: Object.fromEntries(Object.entries(x.steps ?? {}).map(([k, v]) => [k, Number(v)])),
+      people: x.people ?? [], firstDay: x.first_day, lastDay: x.last_day, entries: Number(x.entries),
+    }));
+  }
+
   async timeByPerson(from: string, to: string): Promise<TimeByPerson[]> {
     return (check(await this.sb.rpc('time_by_person', { from_: from, to_: to })) as Row[]).map((r) => ({
       userId: r.user_id, who: r.who, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, internal: r.internal ?? undefined,
@@ -1836,6 +1849,11 @@ export class SupabaseBackend implements PortalApi {
     this.role('advisor');
     return this.callFunction<CallDay>('hubspot-calls', { from, to });
   }
+  async salesReminders(): Promise<SalesReminders> {
+    this.role('advisor');
+    return this.callFunction<SalesReminders>('hubspot-reminders', {});
+  }
+
 
   async deal(dealId: string): Promise<DealDetail> {
     this.role('advisor');
@@ -1929,3 +1947,9 @@ function toConnection(r: Row): Connection {
 const fbRow = (r: Row): MyFeedback => ({
   id: r.id, kind: r.kind, target: r.target, targetTitle: r.target_title, rating: r.rating, comment: r.comment ?? '', createdAt: r.created_at, updatedAt: r.updated_at,
 });
+
+/** 0054: the prospect and step travel only with sales time; the server drops them on anything else. */
+function salesFields(t: TimeTarget) {
+  const sales = !t.familyId && t.internal === 'sales';
+  return { deal_ref: sales ? t.dealRef ?? '' : '', deal_name: sales && t.dealRef ? t.dealName ?? '' : '', intro_id: sales ? t.introId ?? '' : '', sales_step: sales ? t.salesStep ?? '' : '' };
+}

@@ -50,7 +50,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
   MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson,
-  InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson,
+  InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, SalesTimeRow, SalesReminders,
   CallDay, MemberProfile, FamilyBadge, ProfileCard, ProfileCardFields } from './types';
 
 // The single boundary between screens and data. Screens never touch storage.
@@ -319,6 +319,8 @@ export interface PortalApi {
   bookings(from: string, to: string): Promise<Booking[]>;
   hoursBudgets(): Promise<HoursBudget[]>;
   timeByPerson(from: string, to: string): Promise<TimeByPerson[]>;
+  /** 0054: sales time per prospect. Your own; the Ops lead sees everyone's. */
+  salesTime(from: string, to: string): Promise<SalesTimeRow[]>;
 
   // Admin console (Ops lead only)
   adminFamilies(): Promise<AdminFamily[]>;
@@ -471,6 +473,8 @@ export interface PortalApi {
   /** Calls booked in HubSpot between two times (Entruvant team only). */
   calls(from: string, to: string): Promise<CallDay>;
   /** Everything HubSpot holds about one deal (Entruvant team only). */
+  /** Your HubSpot tasks, meetings and contacts' key dates, read live (staff). */
+  salesReminders(): Promise<SalesReminders>;
   deal(dealId: string): Promise<DealDetail>;
   /** Who would be invited from this HubSpot deal. */
   accessPreview(dealId: string): Promise<AccessPreview>;

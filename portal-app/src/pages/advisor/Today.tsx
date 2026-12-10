@@ -12,6 +12,8 @@ import { Chart, Status } from '../../ui/motion';
 import type { Call, Family, User } from '../../data/types';
 import { AREA_LABEL, LastActive } from '../../ui/usage';
 import { DeskTiles, NextUp, daysSince, type NextItem } from './Desk';
+import { SalesTimeReport } from './SalesTime';
+import type { SalesReminders } from '../../data/types';
 import { DD_STAGES } from '../../data/types';
 
 // Each role's desk for today. Opens on your own role; every view is open to everyone. Shown on This week (the staff home).
@@ -252,7 +254,8 @@ function CallsToday() {
 function Sales() {
   const pipe = useLoad(() => api.pipeline(), []);
   const intros = useLoad(() => api.allIntroductions(), []);
-  const p = pipe.data;
+  const rem = useLoad(() => api.salesReminders(), []);
+  const p = pipe.data, r = rem.data;
   const stale = p ? p.deals.filter((d) => d.updated < iso(-14) && !/closed|lost|won/i.test(p.stages.find((s) => s.id === d.stageId)?.label ?? '')) : [];
   const fresh = intros.data?.filter((i) => i.status === 'received') ?? [];
   const [err, setErr] = useState('');
@@ -263,6 +266,7 @@ function Sales() {
     ...fresh.map((i) => ({ key: `i${i.id}`, kind: 'Contact', tone: (daysSince(i.createdAt) >= 3 ? 'red' : 'amber') as 'red' | 'amber', rank: 0, at: i.createdAt, title: i.familyName, sub: `${i.contactName} · introduced ${ago(i.createdAt)}`, to: '/advisor/introductions',
       action: <button className="btn ghost sm" onClick={() => contacted(i.id)}>Mark contacted</button> })),
     ...(p ? stale.map((d) => ({ key: `d${d.id}`, kind: 'Follow up', tone: 'amber' as const, rank: 1, at: d.updated, title: d.name, sub: `${p.stages.find((s) => s.id === d.stageId)?.label} · no update ${ago(d.updated)}`, to: `/advisor/hubspot/${d.id}` })) : []),
+    ...reminderItems(r),
   ];
   return (
     <>
@@ -272,8 +276,9 @@ function Sales() {
         { n: p ? stale.length : '…', label: 'not moved in 14 days', sub: 'in HubSpot', warn: stale.length > 0 },
         { n: intros.data ? joined : '…', label: 'joined from introductions', sub: 'last 90 days' },
       ]} />
-      <NextUp items={next} empty="Every introduction contacted and every deal moving." />
+      <NextUp items={next} empty="Every introduction contacted, every deal moving and no HubSpot task due." />
       {err && <p className="err" role="alert">{err}</p>}
+      <ComingUp r={r} error={rem.error} />
       <CallsToday />
       <Grid>
         <Panel title={p ? `Pipeline · ${p.pipelines.find((x) => x.id === p.pipelineId)?.label ?? ''}` : 'Pipeline'} count={p?.deals.length} to="/advisor/hubspot" toLabel="Open the pipeline">
@@ -296,7 +301,66 @@ function Sales() {
         ))}
         {p && stale.length > 12 && <p className="small muted">and {stale.length - 12} more.</p>}
       </Panel>
+      <div className="dk-sec">
+        <div className="hr-head"><h2>Time to convert</h2><Link className="small" to="/advisor/time">Log sales time</Link></div>
+        <p className="muted small dk-sec-p">Your sales time by prospect. Choose the deal or introduction, and the step, when you log it.</p>
+        <SalesTimeReport />
+      </div>
     </>
+  );
+}
+
+/** The local calendar day of a moment. */
+const dayOfIso = (x: string) => { const d = new Date(x); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const weekday = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** HubSpot tasks that are overdue or due within a week, and key dates within a week, join Do next. The rest wait in Coming up. */
+function reminderItems(r?: SalesReminders | null): NextItem[] {
+  if (!r?.linked) return [];
+  const today = localDay(), week = localDay(7);
+  const day = (d?: string) => (d ? dayOfIso(d) : '');
+  return [
+    ...r.tasks.filter((t) => !t.due || day(t.due) <= week).map((t) => {
+      const d = day(t.due), late = !!d && d < today, now = d === today;
+      return { key: `h${t.id}`, kind: late ? 'Overdue' : now ? 'Due today' : 'HubSpot task', tone: (late ? 'red' : now ? 'amber' : 'blue') as 'red' | 'amber' | 'blue', rank: late ? 0 : now ? 1 : 2, at: t.due,
+        title: t.title, sub: [t.contacts.join(', '), d && (late ? `due ${weekday(d)}` : now ? 'today' : weekday(d)), t.priority === 'HIGH' ? 'high priority' : ''].filter(Boolean).join(' · '), href: t.url };
+    }),
+    ...r.keyDates.filter((k) => k.on <= week).map((k) => ({ key: `k${k.id}`, kind: k.kind, tone: 'blue' as const, rank: 2, at: k.on,
+      title: k.who, sub: k.on === today ? 'today' : weekday(k.on), href: k.url })),
+  ];
+}
+
+function ComingUp({ r, error }: { r?: SalesReminders | null; error?: string | null }) {
+  if (!r) return error ? <p className="muted small">HubSpot reminders could not be read just now.</p> : null;
+  if (!r.linked) return <p className="muted small dk-note">Your portal email is not a HubSpot user, so HubSpot tasks and key dates cannot be matched to you.</p>;
+  const week = localDay(7);
+  const later = [
+    ...r.tasks.filter((t) => t.due && dayOfIso(t.due) > week).map((t) => ({ id: `t${t.id}`, on: dayOfIso(t.due!), kind: 'Task', what: t.title, who: t.contacts.join(', '), url: t.url })),
+    ...r.keyDates.filter((k) => k.on > week).map((k) => ({ id: `k${k.id}`, on: k.on, kind: k.kind, what: k.who, who: '', url: k.url })),
+    ...r.meetings.map((m) => ({ id: `m${m.id}`, on: dayOfIso(m.start), kind: 'Meeting', what: m.title, who: new Date(m.start).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), url: m.url })),
+  ].sort((a, b) => a.on.localeCompare(b.on));
+  return (
+    <section className="card dk-coming" aria-labelledby="dk-coming-h">
+      <div className="hr-head"><h2 id="dk-coming-h">Coming up</h2><span className="muted small">From HubSpot, next 30 days</span></div>
+      {later.length === 0 ? <p className="muted">Nothing else in the next 30 days.</p> : (
+        <ul className="dk-cal">
+          {later.map((x) => (
+            <li key={x.id}>
+              <span className="dk-date">{weekday(x.on)}</span>
+              <span className={`dk-kind ${x.kind === 'Meeting' ? 'grey' : 'blue'}`}>{x.kind}</span>
+              <a href={x.url} target="_blank" rel="noopener noreferrer"><b>{x.what}</b></a>
+              {x.who && <span className="muted small">{x.who}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(!r.keyDatesOn || r.missing.length > 0) && (
+        <p className="muted small">
+          {!r.keyDatesOn && 'Birthdays and anniversaries are off until the Ops lead names the HubSpot fields that hold them. '}
+          {r.missing.length > 0 && `HubSpot has not given the portal access to ${r.missing.join(', ')} yet.`}
+        </p>
+      )}
+    </section>
   );
 }
 

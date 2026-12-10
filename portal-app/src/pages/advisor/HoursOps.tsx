@@ -19,10 +19,10 @@ const short = (d: string) => DAY(d).toLocaleDateString('en-GB', { day: 'numeric'
 const span = (a: string, b: string) => (a === b ? fmtDate(a) : `${a.slice(0, 4) === b.slice(0, 4) ? short(a) : fmtDate(a)} to ${fmtDate(b)}`);
 const workdays = (a: string, b: string) => { let n = 0; for (let d = a; d <= b; d = plus(d, 1)) { const w = DAY(d).getDay(); if (w !== 0 && w !== 6) n++; } return n; };
 
-export type OpsTab = 'families' | 'approvals' | 'utilisation' | 'forecast' | 'bookings' | 'invoices' | 'policy';
+export type OpsTab = 'families' | 'approvals' | 'utilisation' | 'forecast' | 'bookings' | 'invoices' | 'sales' | 'policy';
 export const OPS_TABS: [OpsTab, string][] = [
   ['families', 'Families'], ['approvals', 'Approvals'], ['utilisation', 'Utilisation'], ['forecast', 'Forecast'],
-  ['bookings', 'Bookings'], ['invoices', 'Invoices'], ['policy', 'Policy'],
+  ['bookings', 'Bookings'], ['invoices', 'Invoices'], ['sales', 'Sales time'], ['policy', 'Policy'],
 ];
 
 /** The tab bar, with a count on Approvals and Invoices so waiting work is seen from any tab. */
@@ -89,7 +89,7 @@ export function FamiliesTab({ onInvoice }: { onInvoice: (familyId: string) => vo
   );
 }
 
-function Kpi({ n, label, sub, warn }: { n: React.ReactNode; label: string; sub?: string; warn?: boolean }) {
+export function Kpi({ n, label, sub, warn }: { n: React.ReactNode; label: string; sub?: string; warn?: boolean }) {
   return <div className="ho-kpi"><b className={warn ? 'warn' : ''}>{n}</b><span>{label}</span>{sub && <small>{sub}</small>}</div>;
 }
 
@@ -397,7 +397,7 @@ function BookingForm({ booking, people, families, defaultWho, onDone, onCancel }
       <p className="lbl">{booking ? 'Change booking' : 'Book time ahead'}</p>
       <div className="hr-row">
         <label>Person<select required value={f.userId} onChange={(e) => setF({ ...f, userId: e.target.value })}>{people.map((p) => <option key={p.userId} value={p.userId}>{p.name}</option>)}</select></label>
-        <TargetPicker value={target} onChange={setTarget} families={families} />
+        <TargetPicker value={target} onChange={setTarget} families={families} prospect={false} />
       </div>
       <div className="hr-row">
         <label>From<input type="date" required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value, ends: e.target.value > f.ends ? e.target.value : f.ends })} /></label>

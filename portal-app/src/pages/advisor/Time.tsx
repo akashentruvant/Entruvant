@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
-import { FIRM_WORK, type FirmWork, type HourLine, type MyTimeEntry, type TimeOffKind, type TimeTarget } from '../../data/types';
+import { FIRM_WORK, SALES_STEPS, type FirmWork, type HourLine, type MyTimeEntry, type SalesStep, type TimeOffKind, type TimeTarget } from '../../data/types';
 import { STAGES } from '../../content';
 import { fmtH } from '../../hours';
 import { localDay, useLoad, fmtDate } from '../../ui/hooks';
@@ -19,7 +19,10 @@ export const mondayOf = (d: string) => plus(d, -((DAY(d).getDay() + 6) % 7));
 const wd = (d: string, o: Intl.DateTimeFormatOptions = { weekday: 'short' }) => DAY(d).toLocaleDateString('en-GB', o);
 const hhmm = (s?: string) => (s ? new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 const targetKey = (t: TimeTarget) => `${t.familyId ?? ''}|${t.familyId ? '' : t.internal ?? ''}|${t.lineId ?? ''}`;
-const targetName = (t: { familyName?: string; internal?: string; item?: string }) => (t.familyName ? `${t.familyName}${t.item ? ` · ${t.item}` : ''}` : firmName(t.internal));
+const prospectName = (t: { dealName?: string; introName?: string }) => (t.dealName ?? t.introName ?? '').replace(/: journey$/, '');
+export const stepName = (k?: string) => SALES_STEPS.find((s) => s.id === k)?.name ?? 'Other';
+const targetName = (t: { familyName?: string; internal?: string; item?: string; dealName?: string; introName?: string; salesStep?: string }) => (t.familyName ? `${t.familyName}${t.item ? ` · ${t.item}` : ''}`
+  : t.internal === 'sales' && (prospectName(t) || t.salesStep) ? ['Sales', prospectName(t), t.salesStep && stepName(t.salesStep)].filter(Boolean).join(' · ') : firmName(t.internal));
 /** Tell the header's timer (and anything else listening) that time changed. */
 export const timeChanged = () => window.dispatchEvent(new Event('time-changed'));
 
@@ -59,7 +62,7 @@ export function useTargets() {
 }
 
 /** Family (and a line in its plan) or firm work. */
-export function TargetPicker({ value, onChange, families }: { value: TimeTarget; onChange: (t: TimeTarget) => void; families: { id: string; name: string }[] }) {
+export function TargetPicker({ value, onChange, families, prospect = true }: { value: TimeTarget; onChange: (t: TimeTarget) => void; families: { id: string; name: string }[]; /** the weekly timesheet adds up by family or kind of work only */ prospect?: boolean }) {
   const [lines, setLines] = useState<HourLine[]>([]);
   useEffect(() => { if (value.familyId) api.hourLines(value.familyId).then(setLines).catch(() => setLines([])); else setLines([]); }, [value.familyId]);
   const v = value.familyId ? `f:${value.familyId}` : value.internal ? `i:${value.internal}` : '';
@@ -68,7 +71,7 @@ export function TargetPicker({ value, onChange, families }: { value: TimeTarget;
       <label className="tt-w">For
         <select required value={v} onChange={(e) => {
           const [k, x] = e.target.value.split(':');
-          onChange(k === 'f' ? { familyId: x } : k === 'i' ? { internal: x as FirmWork } : {});
+          onChange(k === 'f' ? { familyId: x } : k === 'i' ? { internal: x as FirmWork, ...(x === 'sales' ? { salesStep: value.salesStep } : {}) } : {});
         }}>
           <option value="">Choose…</option>
           <optgroup label="Families">{families.map((f) => <option key={f.id} value={`f:${f.id}`}>{f.name}</option>)}</optgroup>
@@ -85,6 +88,44 @@ export function TargetPicker({ value, onChange, families }: { value: TimeTarget;
           </select>
         </label>
       )}
+      {prospect && !value.familyId && value.internal === 'sales' && <ProspectPicker value={value} onChange={onChange} />}
+    </>
+  );
+}
+
+/** Sales time names the prospect (a HubSpot deal or an introduction) and the step, so the team can see how long it takes to convert someone. */
+let prospectsCache: Promise<{ deals: { id: string; name: string }[]; intros: { id: string; name: string }[] }> | null = null;
+const loadProspects = () => (prospectsCache ??= Promise.all([
+  api.pipeline().then((p) => p.deals.filter((d) => !d.familyId).map((d) => ({ id: d.id, name: d.name.replace(/: journey$/, '') }))).catch(() => []),
+  api.allIntroductions().then((l) => l.filter((i) => i.status === 'received' || i.status === 'contacted').map((i) => ({ id: i.id, name: i.familyName }))).catch(() => []),
+]).then(([deals, intros]) => ({ deals, intros })));
+
+function ProspectPicker({ value, onChange }: { value: TimeTarget; onChange: (t: TimeTarget) => void }) {
+  const [opts, setOpts] = useState<{ deals: { id: string; name: string }[]; intros: { id: string; name: string }[] } | null>(null);
+  useEffect(() => { let on = true; loadProspects().then((o) => on && setOpts(o)); return () => { on = false; }; }, []);
+  const v = value.dealRef ? `d:${value.dealRef}` : value.introId ? `n:${value.introId}` : '';
+  // Keep a deal already on the entry even if it has since joined (and so left the open list).
+  const deals = opts?.deals ?? [];
+  const extra = value.dealRef && !deals.some((d) => d.id === value.dealRef) ? [{ id: value.dealRef, name: prospectName(value) || 'This deal' }] : [];
+  return (
+    <>
+      <label className="tt-w">Prospect
+        <select value={v} onChange={(e) => {
+          const [k, x] = [e.target.value.slice(0, 1), e.target.value.slice(2)];
+          const d = [...extra, ...deals].find((o) => o.id === x);
+          onChange({ ...value, dealRef: k === 'd' ? x : undefined, dealName: k === 'd' ? d?.name : undefined, introId: k === 'n' ? x : undefined });
+        }}>
+          <option value="">{opts ? 'General sales work' : 'Loading…'}</option>
+          {(extra.length > 0 || deals.length > 0) && <optgroup label="Deals in HubSpot">{[...extra, ...deals].map((d) => <option key={d.id} value={`d:${d.id}`}>{d.name}</option>)}</optgroup>}
+          {opts && opts.intros.length > 0 && <optgroup label="Introductions">{opts.intros.map((i) => <option key={i.id} value={`n:${i.id}`}>{i.name}</option>)}</optgroup>}
+        </select>
+      </label>
+      <label className="tt-step">Step
+        <select value={value.salesStep ?? ''} onChange={(e) => onChange({ ...value, salesStep: (e.target.value || undefined) as SalesStep | undefined })}>
+          <option value="">Choose…</option>
+          {SALES_STEPS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>
     </>
   );
 }
@@ -174,7 +215,7 @@ function EntryLine({ t, onEdit, onDone }: { t: MyTimeEntry; onEdit: () => void; 
 function EntryForm({ day, entry, families, overtime, start, end, onDone, onCancel }: {
   day: string; entry?: MyTimeEntry; families: { id: string; name: string }[]; overtime: boolean; start?: string; end?: string; onDone: () => void; onCancel?: () => void;
 }) {
-  const [target, setTarget] = useState<TimeTarget>(entry ? { familyId: entry.familyId, internal: entry.internal, lineId: entry.lineId } : {});
+  const [target, setTarget] = useState<TimeTarget>(entry ? { familyId: entry.familyId, internal: entry.internal, lineId: entry.lineId, dealRef: entry.dealRef, dealName: entry.dealName, introId: entry.introId, salesStep: entry.salesStep } : {});
   const [mode, setMode] = useState<'hours' | 'span'>(entry?.startedAt || start ? 'span' : 'hours');
   const [f, setF] = useState({ hours: entry ? String(entry.hours) : '', start: start ?? (entry?.startedAt ? hhmm(entry.startedAt) : ''), end: end ?? (entry?.endedAt ? hhmm(entry.endedAt) : ''),
     note: entry?.note ?? '', billable: entry?.billable ?? true, overtime: entry?.overtime ?? false });
@@ -367,7 +408,7 @@ function WeekSheet({ day, setDay }: { day: string; setDay: (d: string) => void }
           const fam = fams.data!.find((f) => f.id === adding.familyId);
           setExtra([...extra, { ...adding, name: fam ? fam.name : firmName(adding.internal) }]); setAdding({});
         }}>
-          <TargetPicker value={adding} onChange={setAdding} families={fams.data} />
+          <TargetPicker value={adding} onChange={setAdding} families={fams.data} prospect={false} />
           <button className="btn ghost">Add row</button>
         </form>
       )}

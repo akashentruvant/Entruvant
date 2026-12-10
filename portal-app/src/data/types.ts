@@ -540,6 +540,18 @@ export interface Call {
   url: string;
 }
 export interface CallDay { calls: Call[]; calendarsSynced: string[]; fetchedAt: string }
+/** Your own reminders from HubSpot, read live and never stored: open tasks (never their body), meetings in the next two weeks,
+ *  and key dates of your contacts (day and month only; off until the Ops lead names the HubSpot fields). Notes are never read. */
+export interface SalesReminders {
+  linked: boolean;
+  tasks: { id: string; title: string; due?: string; priority?: string; type?: string; contacts: string[]; url: string }[];
+  meetings: { id: string; title: string; start: string; url: string }[];
+  keyDates: { id: string; who: string; kind: string; on: string; url: string }[];
+  keyDatesOn: boolean;
+  /** HubSpot areas the portal's key cannot read yet (tasks, meetings, contacts, owners). */
+  missing: string[];
+  fetchedAt: string;
+}
 
 /** Everything HubSpot holds about one deal, read live (staff only). */
 export interface DealDetail {
@@ -904,16 +916,27 @@ export const FIRM_WORK: { id: FirmWork; name: string }[] = [
 ];
 export type TimeSource = 'manual' | 'timer' | 'timesheet' | 'diary' | 'booking';
 /** What the time was for: a family (and a line in its plan), or work for the firm. */
-export interface TimeTarget { familyId?: string; internal?: FirmWork; lineId?: string }
+export interface TimeTarget { familyId?: string; internal?: FirmWork; lineId?: string; /** 0054: sales time only. */ dealRef?: string; dealName?: string; introId?: string; salesStep?: SalesStep }
+/** 0054: the steps of a sale, so the team can see where the time goes before someone joins. */
+export type SalesStep = 'research' | 'outreach' | 'meeting' | 'proposal' | 'follow_up' | 'admin';
+export const SALES_STEPS: { id: SalesStep; name: string }[] = [
+  { id: 'research', name: 'Research' }, { id: 'outreach', name: 'Outreach' }, { id: 'meeting', name: 'Meetings' },
+  { id: 'proposal', name: 'Proposal' }, { id: 'follow_up', name: 'Follow-up' }, { id: 'admin', name: 'Sales admin' },
+];
+/** Sales time added up per prospect: a HubSpot deal, a portal introduction, or neither (general). Hours only. */
+export interface SalesTimeRow {
+  dealRef?: string; dealName?: string; introId?: string; introName?: string; introStatus?: Introduction['status'];
+  hours: number; steps: Partial<Record<SalesStep | 'other', number>>; people: string[]; firstDay: string; lastDay: string; entries: number;
+}
 export interface MyTimeEntry extends TimeTarget {
   id: string; familyName?: string; item?: string; taskId?: string; taskTitle?: string; workedOn: string; hours: number; billable: boolean; note: string;
-  startedAt?: string; endedAt?: string; source: TimeSource; invoiced: boolean; editable: boolean; overtime: boolean;
+  startedAt?: string; endedAt?: string; source: TimeSource; invoiced: boolean; editable: boolean; overtime: boolean; introName?: string;
 }
 export interface TimeDraft extends TimeTarget {
   taskId?: string; workedOn: string; hours?: number; billable: boolean; note: string; startedAt?: string; endedAt?: string;
   source?: TimeSource; connectionId?: string; bookingId?: string; overtime?: boolean; userId?: string;
 }
-export interface RunningTimer extends TimeTarget { familyName?: string; item?: string; taskId?: string; taskTitle?: string; billable: boolean; note: string; startedAt: string }
+export interface RunningTimer extends TimeTarget { introName?: string; familyName?: string; item?: string; taskId?: string; taskTitle?: string; billable: boolean; note: string; startedAt: string }
 export interface WorkLog {
   connections: { id: string; familyId: string; familyName: string; who: string; startsAt: string; minutes: number; status: string; logged: boolean }[];
   messages: number; messageFamilies: string[];
