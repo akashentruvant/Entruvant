@@ -117,7 +117,7 @@ export default function Layout() {
   }, [user.role, user.id]);
   const items = NAV[user.role];
   const primary = items.filter(([to]) => PRIMARY[user.role].includes(to));
-  const { groups, utility } = menuFor(user.role, user.teamRole === 'ops', communityOn);
+  const { groups, utility } = menuFor(user.role, user.teamRole === 'ops', communityOn, user.teamRole === 'sales');
   // On phones, More opens the menu whenever there is anything beyond the bottom bar.
   const extra = [...groups.flatMap((g) => g.items), ...utility].filter(([to]) => !PRIMARY[user.role].includes(to));
   const out = async () => { await signOut(); nav('/'); };
@@ -184,7 +184,7 @@ export default function Layout() {
 type Entry = [string, string];
 
 /** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
-export function menuFor(role: Role, ops: boolean, communityOn: boolean): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
+export function menuFor(role: Role, ops: boolean, communityOn: boolean, sales = false): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
   const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/docs', 'Docs'], ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
   switch (role) {
     case 'advisor':
@@ -193,7 +193,8 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
           { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/forms', 'Forms'], ['/advisor/calendar', 'Calendar']] },
           { title: 'Families', tagline: 'Every family, at every stage.', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
           { title: 'Network', tagline: 'Partners, charities and the community.', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
-          { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ['/advisor/time', 'Your time'], ['/advisor/expenses', 'Expenses'], ...(ops ? [['/advisor/hours', 'Hours'] as Entry, ['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/feedback', 'Feedback']] },
+          { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ['/advisor/time', 'Your time'], ...(ops ? [['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/feedback', 'Feedback']] },
+          { title: 'Money', tagline: 'Proposals, fees and what we spend.', items: [...(ops || sales ? [['/advisor/quotes', 'Quotes'] as Entry] : []), ...(ops ? [['/advisor/finance', 'Finance'] as Entry, ['/advisor/hours', 'Hours'] as Entry] : []), ['/advisor/expenses', 'Expenses']] },
         ],
         utility: util,
       };

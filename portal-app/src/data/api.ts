@@ -1,6 +1,6 @@
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
-import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
+import type { Expense, ExpenseDraft, AdminOverview, TeamRole, Rate, RateDraft, FinanceSettings, Quote, QuoteDraft, Proposal, FamilyBudget, BudgetDraft, LineRate, InvoiceDetail, FinanceData, Stage as FinStage } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -374,6 +374,47 @@ export interface PortalApi {
   teamExpenses(): Promise<Expense[]>;
   reviewExpense(id: string, decision: 'approve' | 'return', note: string): Promise<void>;
   payExpenses(ids: string[], ref: string): Promise<number>;
+
+  // Finance (0058). Money is for Operations; Sales sees the rate card and builds quotes; a family sees only a proposal sent to them by name.
+  /** G2. Sales and Operations read it; Operations keeps it. */
+  rateCard(): Promise<Rate[]>;
+  saveRate(id: string | null, d: RateDraft): Promise<string>;
+  deleteRate(id: string): Promise<void>;
+  /** Operations: all of it. Sales: the currency and the discount policy only. Anyone else: null. */
+  financeSettings(): Promise<Partial<FinanceSettings> | null>;
+  saveFinanceSettings(p: Partial<FinanceSettings>): Promise<void>;
+  /** G1. Sales and Operations. */
+  quotes(): Promise<Quote[]>;
+  saveQuote(id: string | null, d: QuoteDraft): Promise<string>;
+  duplicateQuote(id: string): Promise<string>;
+  deleteQuote(id: string): Promise<void>;
+  /** Operations agrees a discount above the policy, so Sales can send it. */
+  approveQuoteDiscount(id: string): Promise<void>;
+  /** To chosen members of the family who have signed in. They are told there is a proposal, never the price. */
+  sendQuote(id: string, memberIds: string[]): Promise<void>;
+  withdrawQuote(id: string): Promise<void>;
+  /** A family member: proposals sent to them by name. */
+  myProposals(): Promise<Proposal[]>;
+  /** Accepting sets up the family's plan and budgets. */
+  decideProposal(id: string, accept: boolean, reason: string): Promise<void>;
+  /** G3. Operations. */
+  budgets(): Promise<FamilyBudget[]>;
+  saveBudget(familyId: string, stage: FinStage, d: BudgetDraft): Promise<void>;
+  deleteBudget(familyId: string, stage: FinStage): Promise<void>;
+  saveLineRate(lineId: string, d: LineRate): Promise<void>;
+  /** G4. Operations. */
+  saveStaffCost(userId: string, d: { from: string; costHour: number; overtimeHour?: number }): Promise<void>;
+  deleteStaffCost(userId: string, from: string): Promise<void>;
+  /** null amount goes back to the usual monthly figure. */
+  saveOverheadMonth(month: string, amount: number | null, note: string): Promise<void>;
+  /** G4, G6. Operations: the raw figures; src/finance.ts works out revenue, profit and forecast. */
+  financeData(): Promise<FinanceData | null>;
+  /** G7. Operations. */
+  invoiceDetail(invoiceId: string): Promise<InvoiceDetail | null>;
+  saveInvoiceExtra(invoiceId: string, d: { description: string; amount: number; lineId?: string }): Promise<string>;
+  deleteInvoiceExtra(id: string): Promise<void>;
+  /** null ref clears it. */
+  markInvoicePaid(invoiceId: string, ref: string | null): Promise<void>;
 
   // Assistant (Phase C): families and the team. Answers only from what the person asking may see.
   /** Whether the assistant is switched on for this portal. */

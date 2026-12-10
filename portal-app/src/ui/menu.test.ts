@@ -14,6 +14,11 @@ describe('menu', () => {
   }
   it('Ops-only pages are not shown to the rest of the team', () => {
     const all = menuFor('advisor', false, false).groups.flatMap((g) => g.items).map(([to]) => to);
-    for (const to of ['/advisor/hours', '/advisor/admin', '/advisor/build-log', '/advisor/travel']) expect(all).not.toContain(to);
+    for (const to of ['/advisor/hours', '/advisor/admin', '/advisor/build-log', '/advisor/travel', '/advisor/finance', '/advisor/quotes']) expect(all).not.toContain(to);
+  });
+  it('Sales sees Quotes but not Finance', () => {
+    const all = menuFor('advisor', false, false, true).groups.flatMap((g) => g.items).map(([to]) => to);
+    expect(all).toContain('/advisor/quotes');
+    expect(all).not.toContain('/advisor/finance');
   });
 });

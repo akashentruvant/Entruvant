@@ -3,6 +3,9 @@ import Plan from './pages/family/Plan';
 import HoursOverview from './pages/advisor/Hours';
 import MyTime from './pages/advisor/Time';
 import Expenses from './pages/advisor/Expenses';
+import Quotes from './pages/advisor/Quotes';
+import Finance from './pages/advisor/Finance';
+import Proposal from './pages/family/Proposal';
 import Calendar from './pages/family/Calendar';
 import Profile from './pages/family/Profile';
 import AdvisorCalendar from './pages/advisor/Calendar';
@@ -134,6 +137,7 @@ export default function App() {
         <Route path="giving/charities" element={<FamilyCharities />} />
         <Route path="documents" element={<Documents />} />
         <Route path="messages" element={<Messages />} />
+        <Route path="proposal" element={<Proposal />} />
         <Route path="travel" element={<FamilyTravel />} />
         <Route path="specialists" element={<FamilySpecialists />} />
         <Route path="insights" element={<Insights />} />
@@ -160,6 +164,8 @@ export default function App() {
         <Route path="hours" element={<HoursOverview />} />
         <Route path="time" element={<MyTime />} />
         <Route path="expenses" element={<Expenses />} />
+        <Route path="quotes" element={<Quotes />} />
+        <Route path="finance" element={<Finance />} />
         <Route path="build-log" element={<BuildLog />} />
         <Route path="travel" element={<TravelRequests />} />
         <Route path="specialists" element={<SpecialistsConsole />} />

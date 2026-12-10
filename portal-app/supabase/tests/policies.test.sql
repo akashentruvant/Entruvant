@@ -2026,6 +2026,94 @@ select t.eq('a former deputy sees nothing', jsonb_array_length(team_expenses()),
 reset role;
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 
+-- Finance (0058): money is for Operations; Sales sees the rate card and quotes; a family sees only a proposal sent to them by name.
+reset role;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+update profiles set team_role = 'sales' where id = '00000000-0000-0000-0000-0000000000b0';
+set role authenticated;
+select t.as_user('heath');
+select save_finance_settings('{"default_rate":"150","discount_needs_ops_over":"10","budget_warn_pct":"80"}'::jsonb);
+select save_rate(null, '{"name":"Discovery","stage":"discovery","unit":"fixed","hours":"20","price":"9000"}'::jsonb);
+select t.eq('Operations keeps the rate card', jsonb_array_length(rate_card_list()), 1);
+select save_staff_cost('00000000-0000-0000-0000-0000000000b0', '{"cost_hour":"60","effective_from":"2026-01-01"}'::jsonb);
+select t.eq('Operations reads the figures', (finance_data() ? 'costs')::int, 1);
+select t.as_user('bob');
+select t.eq('Sales reads the rate card', jsonb_array_length(rate_card_list()), 1);
+select t.raises('Sales cannot change the rate card', $$select save_rate(null, '{"name":"x y","unit":"hour","price":"1"}'::jsonb)$$);
+select t.eq('Sales never reads costs, budgets or profit', (finance_data() is null)::int, 1);
+select t.eq('... nor budgets', jsonb_array_length(budgets_list()), 0);
+select t.raises('Sales cannot set a cost rate', $$select save_staff_cost('00000000-0000-0000-0000-0000000000b0', '{"cost_hour":"1"}'::jsonb)$$);
+select t.eq('Sales sees only the currency and the discount policy', (select count(*)::int from jsonb_object_keys(finance_settings_get())), 2);
+select save_quote(null, '{"family_id":"00000000-0000-0000-0000-00000000f001","title":"Your journey","intro":"Dear family","discount_pct":"15",
+  "lines":[{"stage":"discovery","item":"Discovery","billing":"fixed","hours":"20","fixed_amount":"9000"},{"stage":"cornerstone","item":"Cornerstone","billing":"tm","hours":"10","rate":"200"}]}'::jsonb);
+select t.eq('a quote adds up, with its discount', (select (q->>'total')::numeric from jsonb_array_elements(quotes_list()) q)::bigint, 9350);
+select t.raises('a discount above the policy needs Operations first', $$select send_quote((select (q->>'id')::uuid from jsonb_array_elements(quotes_list()) q), array['00000000-0000-0000-0000-0000000000a1'::uuid])$$);
+select t.as_user('margaret');
+select t.eq('a family sees no draft', jsonb_array_length(my_proposals()), 0);
+select t.raises('a family cannot list quotes', $$select 1/(jsonb_array_length(quotes_list()))$$);
+select t.raises('a family cannot read the figures', $$select 1/((finance_data() is not null)::int)$$);
+select t.as_user('heath');
+select approve_quote_discount((select (q->>'id')::uuid from jsonb_array_elements(quotes_list()) q));
+select t.as_user('bob');
+select t.raises('a proposal goes only to members of its family', $$select send_quote((select (q->>'id')::uuid from jsonb_array_elements(quotes_list()) q), array['00000000-0000-0000-0000-0000000000c1'::uuid])$$);
+select set_config('t.qid', (select q->>'id' from jsonb_array_elements(quotes_list()) q), false);
+select send_quote((select (q->>'id')::uuid from jsonb_array_elements(quotes_list()) q), array['00000000-0000-0000-0000-0000000000a1'::uuid]);
+select t.as_user('margaret');
+select t.eq('the member it was sent to reads it', jsonb_array_length(my_proposals()), 1);
+select t.eq('... without the team''s notes on it', ((my_proposals()->0) ? 'deal_ref')::int + ((my_proposals()->0) ? 'max_discount')::int, 0);
+select t.as_user('david');
+select t.eq('another member of the family does not see it', jsonb_array_length(my_proposals()), 0);
+select t.raises('... and cannot accept it', $$select decide_proposal(current_setting('t.qid')::uuid, true)$$);
+select t.as_user('peter');
+select t.eq('another family sees nothing', jsonb_array_length(my_proposals()), 0);
+select t.as_user('margaret');
+select decide_proposal((my_proposals()->0->>'id')::uuid, true);
+select t.as_user('heath');
+select t.eq('accepting sets up the plan', t.n($$select * from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item in ('Discovery', 'Cornerstone')$$), 2);
+select t.eq('... and a budget for each stage', jsonb_array_length(budgets_list()), 2);
+select t.eq('... at the agreed price', (select sum((b->>'amount')::numeric) from jsonb_array_elements(budgets_list()) b)::bigint, 9350);
+select save_budget('00000000-0000-0000-0000-00000000f001', 'discovery', jsonb_build_object('hours', (select coalesce(sum(billable), 0) + 2 from team_hour_lines('00000000-0000-0000-0000-00000000f001') where stage = 'discovery'), 'amount', 9000, 'cap', true));
+select t.as_user('bob');
+reset role;
+update families set advisor_id = '00000000-0000-0000-0000-0000000000b0' where id = '00000000-0000-0000-0000-00000000f001';
+set role authenticated;
+select t.as_user('bob');
+select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'line_id', (select id from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Discovery'),
+  'worked_on', current_date - 1, 'hours', 2, 'billable', true, 'note', 'Discovery prep'));
+select t.raises('a capped budget stops more billable time', $$select log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'line_id', (select id from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Discovery'), 'worked_on', current_date - 1, 'hours', 1, 'billable', true, 'note', 'more'))$$);
+select t.eq('... but not time logged as not billable', (log_time(jsonb_build_object('family_id', '00000000-0000-0000-0000-00000000f001', 'line_id', (select id from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Discovery'), 'worked_on', current_date - 1, 'hours', 1, 'billable', false, 'note', 'more')) is not null)::int, 1);
+select t.as_user('heath');
+select t.eq('Operations is told once a budget is nearly used', t.n($$select * from notifications where user_id = '00000000-0000-0000-0000-0000000000b1' and kind = 'finance' and title = 'A family budget is nearly used'$$), 1);
+select save_finance_settings('{"invoice_approved_time_only":true}'::jsonb);
+select t.raises('only approved time reaches an invoice, when the policy says so', $$select create_invoice_draft('00000000-0000-0000-0000-00000000f001', current_date - 30, current_date)$$);
+select save_finance_settings('{"invoice_approved_time_only":false}'::jsonb);
+select create_invoice_draft('00000000-0000-0000-0000-00000000f001', current_date - 30, current_date);
+select t.eq('a fixed fee bills nothing by the hour', (select amount from invoices_list('00000000-0000-0000-0000-00000000f001') where status = 'draft')::bigint, 0);
+select save_invoice_extra((select id from invoices_list('00000000-0000-0000-0000-00000000f001') where status = 'draft'), jsonb_build_object('description', 'Discovery, first half', 'amount', 4250,
+  'line_id', (select id from team_hour_lines('00000000-0000-0000-0000-00000000f001') where item = 'Discovery')));
+select t.eq('an instalment of the fixed fee is added', (select amount from invoices_list('00000000-0000-0000-0000-00000000f001') where status = 'draft')::bigint, 4250);
+select issue_invoice((select id from invoices_list('00000000-0000-0000-0000-00000000f001') where status = 'draft'), 'INV-1');
+select t.raises('an issued invoice cannot be changed', $$select save_invoice_extra((select id from invoices_list('00000000-0000-0000-0000-00000000f001') where ref = 'INV-1'), '{"description":"more","amount":1}'::jsonb)$$);
+select mark_invoice_paid((select id from invoices_list('00000000-0000-0000-0000-00000000f001') where ref = 'INV-1'), 'BACS');
+select t.eq('an invoice is marked paid', t.n($$select * from invoices_list('00000000-0000-0000-0000-00000000f001') where ref = 'INV-1' and paid_at is not null$$), 1);
+select t.as_user('bob');
+select t.eq('Sales never sees invoices', t.n($$select * from invoices_list(null)$$), 0);
+select t.as_user('lawrence');
+select t.eq('Giving sees no quotes', jsonb_array_length(quotes_list()), 0);
+select t.eq('... no rate card', jsonb_array_length(rate_card_list()), 0);
+select t.as_user('cef');
+select t.eq('a partner sees no quotes', jsonb_array_length(quotes_list()) + jsonb_array_length(my_proposals()), 0);
+select t.as_user('heath');
+select save_finance_settings('{"expense_receipt_over":"50","expense_note_over":"100"}'::jsonb);
+select t.as_user('bob');
+select save_expense(null, '{"spent_on":"2026-12-05","category":"meals","description":"Dinner, receipt lost","amount":"120","no_receipt_reason":"Lost"}'::jsonb);
+select t.raises('a claim over the limit needs a receipt', $$select submit_expenses(array(select (e->>'id')::uuid from jsonb_array_elements(my_expenses()) e where e->>'description' = 'Dinner, receipt lost'))$$);
+select t.eq('accounts tables stay closed', (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated')
+  and table_name in ('finance_settings', 'rate_card', 'quotes', 'quote_lines', 'line_rates', 'family_budgets', 'staff_costs', 'overhead_months', 'invoice_extras')), 0);
+reset role;
+update profiles set team_role = null where id in ('00000000-0000-0000-0000-0000000000b0', '00000000-0000-0000-0000-0000000000b1');
+update finance_settings set expense_receipt_over = null, expense_note_over = null;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

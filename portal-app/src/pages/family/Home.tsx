@@ -15,18 +15,18 @@ export default function FamilyHome() {
   const me = useUser();
   const { data, error, reload } = useLoad(async () => {
     const family = await api.myFamily();
-    const [tasks, answers, docs, courses, progress, log, members, messages, strategies, advisor, giving] = await Promise.all([
+    const [tasks, answers, docs, courses, progress, log, members, messages, strategies, proposals, advisor, giving] = await Promise.all([
       api.tasks(family.id), api.answers(family.id), api.documents(family.id), api.courses(), api.progress(family.id), api.accessLog(),
-      api.familyMembers(family.id), soft(api.messages(family.id), []), soft(api.givingStrategies(family.id), []),
+      api.familyMembers(family.id), soft(api.messages(family.id), []), soft(api.givingStrategies(family.id), []), soft(api.myProposals(), []),
       soft(api.userName(family.advisorId), ''), family.givingAdvisorId ? soft(api.userName(family.givingAdvisorId), '') : Promise.resolve(''),
     ]);
     const forms = (await soft(api.myForms(), [])).filter((x) => x.status !== 'submitted' && !x.closed);
     const course = courses.find((c) => c.stage === family.stage) ?? courses[0];
     const lessons = course ? await soft(api.lessons(course.id), []) : [];
-    return { forms, family, tasks, mine: answers.filter((a) => a.userId === me.id && a.text.trim()), docs, course, lessons, progress, log, members, messages, strategies, advisor, giving };
+    return { forms, family, tasks, mine: answers.filter((a) => a.userId === me.id && a.text.trim()), docs, course, lessons, progress, log, members, messages, strategies, advisor, giving, proposal: proposals.find((p) => p.status === 'sent') };
   }, [me.id]);
   if (!data) return <Loading error={error} />;
-  const { forms, family, tasks, mine, docs, course, lessons, progress, log, members, messages, strategies, advisor, giving } = data;
+  const { forms, family, tasks, mine, docs, course, lessons, progress, log, members, messages, strategies, advisor, giving, proposal } = data;
 
   const open = tasks.filter((t) => !t.done && (!t.assigneeId || t.assigneeId === me.id))
     .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
@@ -53,6 +53,14 @@ export default function FamilyHome() {
           {next ? ` After ${stageName(family.stage)} comes ${next.name}.` : ''}
         </p>
       </header>
+
+      {proposal && (
+        <section className="card fh-proposal" aria-label="A proposal for you">
+          <div><p className="lbl">For you to look at</p><h2>{proposal.title}</h2>
+            <p className="muted">{proposal.sentByName ? `${proposal.sentByName} shared a proposal with you` : 'Your advisor shared a proposal with you'}{proposal.validUntil ? `, open until ${fmtDate(proposal.validUntil)}` : ''}.</p></div>
+          <Link className="btn" to="/family/proposal">Read the proposal</Link>
+        </section>
+      )}
 
       <section className="card fh-journey" id="journey">
         <div className="fh-jhead">

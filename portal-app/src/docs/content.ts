@@ -68,7 +68,7 @@ The portal is where your family's work with us lives: where you are on the journ
 Home answers three questions each time you sign in.
 
 - **Where are we?** The journey, with the stage you are in marked and what comes after it.
-- **What is waiting for me?** Tasks given to you, messages, and anything new in your documents. When nothing is waiting, Home says so.
+- **What is waiting for me?** Tasks given to you, messages, and anything new in your documents. When a proposal is waiting for you, a card at the top takes you to it. When nothing is waiting, Home says so.
 - **Who is looking after us?** Your family advisor and, once giving work begins, your Giving advisor.
 
 Further down you will find the time set aside for your family at each stage, what you have received so far, learning for each of you, and **Who has seen your family's information**: the record of every time someone at Entruvant opened your answers or documents.
@@ -167,6 +167,26 @@ On Home, **Who has seen your family's information** lists every time someone at 
     {
       title: 'Your journey',
       pages: [
+        {
+          slug: 'proposal',
+          title: 'Your proposal',
+          summary: 'Reading a proposal, accepting or declining it, and asking about it.',
+          body: `
+When your advisor has prepared what we propose for your family, you are told there is a proposal waiting, and a card on your [Home](/family) takes you to it. The email never shows the price.
+
+## Reading it
+[Your proposal](/family/proposal) reads like a letter: a short introduction, then the work stage by stage, with the hours set aside and the fee for each part, any discount, the total before VAT, and the terms.
+
+Only the people it was sent to can read it and answer it. Others in your family do not see it unless it was sent to them too.
+
+## Answering it
+- **Accept** sets up your plan: the stages and the time set aside for each appear in [My journey](/family/journey), with the time set aside for your family.
+- **Decline**, with a reason if you wish. Your advisor is told.
+- **Ask a question** opens [Messages](/family/messages).
+
+A proposal is open until the date it shows. If it has expired, or your advisor sends a new version, ask for or read the latest one; earlier proposals stay listed below it.
+`,
+        },
         {
           slug: 'journey',
           title: 'The journey',
@@ -1025,6 +1045,59 @@ Operations reviews everyone else's claims. An Ops lead's own claims go to the **
 
 ## Who sees amounts
 A claim and its receipt are seen by you and Operations only. Drafts stay private to you until you submit them.
+`,
+        },
+        {
+          slug: 'quotes',
+          title: 'Quotes and proposals',
+          summary: 'For Sales and Operations: building a quote, discounts, sending it and what acceptance sets up.',
+          body: `
+[Quotes](/advisor/quotes) is where Sales and Operations build what we propose to a family. Nobody else on the team sees it.
+
+## Building a quote
+1. **New quote**: choose the family, or name a prospect who is not in the portal yet, and give it a title and an introduction.
+2. Add lines from the **rate card**, or a line of your own. Each line is a stage, the work, the hours, and how it is charged: by the hour, a fixed fee, or included at no charge.
+3. Set a discount on a line or on the whole quote, a date it is open until, and the terms.
+
+**Duplicate** makes a new version to compare against the old one. A quote can be deleted only while it is a draft.
+
+## Discounts
+Sales can give a discount up to the limit Operations sets. Above it, Operations must **agree the discount** before the quote can be sent.
+
+## Sending it
+Tick the family members who should receive it. Only they can read and accept it. They are told a proposal is waiting; the email never shows the price. Sending a new quote withdraws any earlier one still waiting for that family.
+
+## When the family answers
+- **Accepted**: the plan's lines and the time set aside are created from the quote, each line keeps its rate, and a budget is set for each stage. Operations, the sender and the person who made it are told.
+- **Declined**: you see the reason, if one was given.
+`,
+        },
+        {
+          slug: 'finance',
+          title: 'Finance',
+          summary: 'For Operations: profit, forecast, budgets, cost rates, the rate card, invoices and policies.',
+          body: `
+[Finance](/advisor/finance) is for Operations only. It works from the hours the team logs and the rates agreed with each family.
+
+## Overview and by family
+What the firm has earned, what the time cost, overheads, profit and margin, by month and by family, for the period you choose. Revenue is counted as the work is done: hourly work at its rate, fixed fees in step with the hours they cover. Overheads are shared by hours worked. Open a family to see each stage.
+
+A warning shows when someone has no cost rate, or when billable time has no rate of its own and is counted at the default rate.
+
+## Forecast
+What is agreed but not yet earned, spread over the months ahead where time is booked, otherwise evenly. Proposals still waiting for an answer are listed apart and not counted.
+
+## Budgets
+Each accepted proposal sets a budget for each stage. Operations is told once when a budget passes its warning level. A **capped** budget stops more billable time being logged against that stage; only Operations can log past it. **Plan rates** sets how each line of a family's plan is charged.
+
+## Costs and the rate card
+What an hour of each person's time costs the firm, from a date, with overtime if different, and the overheads for each month. The **rate card** lists the services and prices a quote starts from; changing it never changes a quote already made.
+
+## Invoices
+Under [Hours](/advisor/hours), on Invoices, a draft now shows its amount: time at each line's rate, fixed fees as instalments, other charges and VAT. Issue it with the number from the accounts system, mark it paid with a payment reference, and download issued invoices as a file for the accounts system.
+
+## Policies
+The currency, default rate, overheads, VAT, payment days, the discount Sales may give, the budget warning level, whether only approved timesheet weeks can be invoiced, and when an expense claim needs a receipt or its approval needs a note. Nobody approves their own time or expenses, whatever these say.
 `,
         },
         {

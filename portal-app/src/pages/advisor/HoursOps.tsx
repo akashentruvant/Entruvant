@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../data';
-import type { Booking, InvoiceRow, MyTimeEntry, TimePolicy, TimeTarget, TimesheetWeek, UtilisationRow } from '../../data/types';
+import type { Booking, InvoiceDetail, InvoiceRow, MyTimeEntry, TimePolicy, TimeTarget, TimesheetWeek, UtilisationRow } from '../../data/types';
 import { stageName } from '../../content';
 import { fmtH } from '../../hours';
 import { useLoad, localDay, fmtDate } from '../../ui/hooks';
@@ -9,6 +9,7 @@ import { Loading } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { FamilyHours } from './Hours';
 import { firmName, mondayOf, offKind, plus, TargetPicker, useTargets } from './Time';
+import { invoicesCsv, money, round2 } from '../../finance';
 
 const errText = (x: unknown) => (x as Error).message;
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -423,10 +424,11 @@ export function InvoicesTab({ forFamily, onChange }: { forFamily?: string; onCha
   const [creating, setCreating] = useState(!!forFamily);
   if (!data) return <Loading error={error} />;
   const drafts = data.invoices.filter((i) => i.status === 'draft'), issued = data.invoices.filter((i) => i.status === 'issued');
+  const unpaid = issued.filter((i) => !i.paidAt);
   const done = () => { reload(); onChange(); };
   return (
     <div className="stack">
-      <p className="muted small ho-note">Draft an invoice from a family’s billable hours, choose the entries, then raise it in the accounts system and issue it here with its number. Hours only: no rates or amounts are kept in the portal.</p>
+      <p className="muted small ho-note">Draft an invoice from a family’s billable hours, choose the entries, add any fixed fees or other charges, then raise it in the accounts system and issue it here with its number. Amounts follow each plan line’s rate (set under Finance, Budgets). Download issued invoices as a file for the accounts system, and mark them paid here.</p>
       {creating
         ? <NewDraft budgets={data.budgets} forFamily={forFamily} onDone={(id) => { setCreating(false); setOpen(id); done(); }} onCancel={() => setCreating(false)} />
         : <div className="ho-bar"><button className="btn sm" onClick={() => setCreating(true)}>New draft</button></div>}
@@ -435,17 +437,20 @@ export function InvoicesTab({ forFamily, onChange }: { forFamily?: string; onCha
         {drafts.length === 0 ? <p className="muted">No drafts.</p> : <ul className="ho-list">{drafts.map((i) => <InvoiceItem key={i.id} i={i} open={open === i.id} toggle={() => setOpen(open === i.id ? null : i.id)} onDone={done} />)}</ul>}
       </section>
       <section className="card">
-        <div className="hr-head"><h2>Issued</h2><span className="muted small">{issued.length} in all</span></div>
+        <div className="hr-head"><h2>Issued</h2><span className="muted small">{issued.length} in all{unpaid.length > 0 && ` · ${unpaid.length} unpaid`}</span>{issued.length > 0 && <button className="link" onClick={() => exportCsv(issued)}>Download for the accounts system</button>}</div>
         {issued.length === 0 ? <p className="muted">Nothing issued yet.</p> : (
-          <table className="grid ho-tbl">
-            <thead><tr><th>Number</th><th>Family</th><th>Period</th><th className="num">Entries</th><th className="num">Hours</th><th>Issued</th></tr></thead>
+          <div className="ho-scroll keep-table"><table className="grid ho-tbl">
+            <thead><tr><th>Number</th><th>Family</th><th>Period</th><th className="num">Hours</th><th className="num">Amount</th><th>Issued</th><th>Due</th><th>Paid</th></tr></thead>
             <tbody>{issued.map((i) => (
               <Fragment key={i.id}>
-                <tr><td><button className="link" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>{i.ref}</button></td><td>{i.familyName}</td><td>{span(i.periodFrom, i.periodTo)}</td><td className="num">{i.entries}</td><td className="num">{fmtH(i.hours)}</td><td>{i.issuedAt ? fmtDate(i.issuedAt.slice(0, 10)) : ''}</td></tr>
-                {open === i.id && <tr className="hr-open"><td colSpan={6}><Lines i={i} onDone={done} />{i.note && <p className="small muted">{i.note}</p>}</td></tr>}
+                <tr><td><button className="link" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>{i.ref}</button></td><td>{i.familyName}</td><td>{span(i.periodFrom, i.periodTo)}</td><td className="num">{fmtH(i.hours)}</td>
+                  <td className="num">{i.amount !== undefined ? money(i.amount, i.currency ?? 'GBP') : ''}</td><td>{i.issuedAt ? fmtDate(i.issuedAt.slice(0, 10)) : ''}</td>
+                  <td className={!i.paidAt && i.dueOn && i.dueOn < localDay() ? 'warn' : ''}>{i.dueOn ? fmtDate(i.dueOn) : ''}</td>
+                  <td><PaidCell i={i} onDone={done} /></td></tr>
+                {open === i.id && <tr className="hr-open"><td colSpan={8}><Lines i={i} onDone={done} /><InvoiceMoney i={i} onDone={done} />{i.note && <p className="small muted">{i.note}</p>}</td></tr>}
               </Fragment>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
       </section>
     </div>
@@ -497,11 +502,12 @@ function InvoiceItem({ i, open, toggle, onDone }: { i: InvoiceRow; open: boolean
         <span>{span(i.periodFrom, i.periodTo)} · {i.entries} {i.entries === 1 ? 'entry' : 'entries'}</span>
         <span className="muted small">Drafted {fmtDate(i.createdAt.slice(0, 10))}</span>
       </div>
-      <b className="ho-h">{fmtH(i.hours)} h</b>
+      <b className="ho-h">{fmtH(i.hours)} h{i.amount !== undefined && <small className="muted"> · {money(i.amount, i.currency ?? 'GBP')}</small>}</b>
       <div className="ho-btns"><button className="link" aria-expanded={open} onClick={toggle}>{open ? 'Close' : 'Open'}</button><button className="link" onClick={remove}>Delete</button></div>
       {open && (
         <div className="ho-full">
           <Lines i={i} onDone={onDone} />
+          <InvoiceMoney i={i} onDone={onDone} />
           <form className="hr-row ho-issue" onSubmit={issue}>
             <label>Invoice number<input required maxLength={60} value={f.ref} onChange={(e) => setF({ ...f, ref: e.target.value })} placeholder="INV-2027-001" /></label>
             <label className="hr-w">Note (team only)<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
@@ -540,6 +546,86 @@ function Lines({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
       {err && <p className="err" role="alert">{err}</p>}
     </div>
   );
+}
+
+function PaidCell({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
+  const [ref, setRef] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+  const mark = async (r: string | null) => { setErr(''); try { await api.markInvoicePaid(i.id, r); setRef(null); onDone(); } catch (x) { setErr(errText(x)); } };
+  if (i.paidAt) return <span>{fmtDate(i.paidAt.slice(0, 10))} <button className="link small" onClick={() => { if (confirm(`Mark ${i.ref} as not paid?`)) mark(null); }}>Undo</button></span>;
+  if (ref === null) return <button className="link" onClick={() => setRef('')}>Mark paid</button>;
+  return (
+    <form className="ho-paid" onSubmit={(e) => { e.preventDefault(); mark(ref); }}>
+      <input aria-label="Payment reference" maxLength={120} value={ref} placeholder="Payment reference" onChange={(e) => setRef(e.target.value)} />
+      <button className="link">Save</button> <button type="button" className="link" onClick={() => setRef(null)}>Cancel</button>
+      {err && <span className="err small"> {err}</span>}
+    </form>
+  );
+}
+
+/** Amounts on one invoice: time at each line's rate, fixed fees and other charges, VAT. */
+function InvoiceMoney({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
+  const { data, error, reload } = useLoad(() => api.invoiceDetail(i.id), [i.id, i.hours, i.amount]);
+  const [f, setF] = useState({ description: '', amount: 0, lineId: '' });
+  const [err, setErr] = useState('');
+  if (!data) return error ? <Loading error={error} /> : null;
+  const draft = i.status === 'draft', cur = data.currency;
+  const timeTotal = round2(sum(data.time, (t) => t.amount));
+  const extras = round2(sum(data.extras, (x) => x.amount));
+  const net = round2(timeTotal + extras), vat = round2((net * data.vatRate) / 100);
+  const byRate = new Map<number, number>();
+  for (const t of data.time) byRate.set(t.rate, (byRate.get(t.rate) ?? 0) + t.hours);
+  const run = async (fn: () => Promise<unknown>) => { setErr(''); try { await fn(); reload(); onDone(); } catch (x) { setErr(errText(x)); } };
+  const fixedLeft = data.fixed.filter((x) => x.invoiced < x.fixedAmount);
+  return (
+    <div className="ho-money">
+      <table className="grid ho-tbl ho-mini">
+        <tbody>
+          {[...byRate.entries()].sort((a, b) => b[0] - a[0]).map(([rate, h]) => (
+            <tr key={rate}><td>{rate > 0 ? `Time at ${money(rate, cur)} an hour` : 'Time inside a fixed fee'}</td><td className="num">{fmtH(h)} h</td><td className="num">{money(round2(rate * h), cur)}</td></tr>))}
+          {data.extras.map((x) => (
+            <tr key={x.id}><td>{x.description}</td><td />
+              <td className="num">{money(x.amount, cur)}{draft && <> <button className="link small" onClick={() => run(() => api.deleteInvoiceExtra(x.id))}>Remove</button></>}</td></tr>))}
+        </tbody>
+        <tfoot>
+          <tr><th colSpan={2}>Before VAT</th><th className="num">{money(net, cur)}</th></tr>
+          <tr><th colSpan={2}>VAT at {data.vatRate}%</th><th className="num">{money(vat, cur)}</th></tr>
+          <tr><th colSpan={2}>Total</th><th className="num">{money(round2(net + vat), cur)}</th></tr>
+        </tfoot>
+      </table>
+      {draft && (
+        <form className="hr-row ho-extra" onSubmit={(e) => { e.preventDefault(); run(() => api.saveInvoiceExtra(i.id, { description: f.description, amount: f.amount, lineId: f.lineId || undefined })).then(() => setF({ description: '', amount: 0, lineId: '' })); }}>
+          {fixedLeft.length > 0 && (
+            <label>Fixed fee<select value={f.lineId} onChange={(e) => {
+              const l = data.fixed.find((x) => x.lineId === e.target.value);
+              setF(l ? { lineId: l.lineId, description: `${stageName(l.stage).replace(/^Stage \d+: /, '')}: ${l.item}`, amount: round2(l.fixedAmount - l.invoiced) } : { description: '', amount: 0, lineId: '' });
+            }}><option value="">Other charge</option>{fixedLeft.map((x) => <option key={x.lineId} value={x.lineId}>{x.item} · {money(x.fixedAmount - x.invoiced, cur)} left</option>)}</select></label>
+          )}
+          <label className="hr-w">Description<input required maxLength={200} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+          <label>Amount<input type="number" required step={0.01} value={f.amount} onChange={(e) => setF({ ...f, amount: +e.target.value })} /></label>
+          <button className="btn sm ghost">Add</button>
+        </form>
+      )}
+      {err && <p className="err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+async function exportCsv(issued: InvoiceRow[]) {
+  const rows: Parameters<typeof invoicesCsv>[0] = [];
+  const details = await Promise.all(issued.map((i) => api.invoiceDetail(i.id)));
+  issued.forEach((i, n) => {
+    const d: InvoiceDetail | null = details[n];
+    if (!d) return;
+    const base = { ref: i.ref ?? '', contact: i.familyName, date: (i.issuedAt ?? '').slice(0, 10), due: d.dueOn ?? '', vat: d.vatRate };
+    const byRate = new Map<number, number>();
+    for (const t of d.time) if (t.rate > 0) byRate.set(t.rate, (byRate.get(t.rate) ?? 0) + t.hours);
+    for (const [rate, h] of byRate) rows.push({ ...base, description: `Advisory time ${span(i.periodFrom, i.periodTo)}`, quantity: round2(h), unit: rate });
+    for (const x of d.extras) rows.push({ ...base, description: x.description, quantity: 1, unit: x.amount });
+  });
+  const url = URL.createObjectURL(new Blob([invoicesCsv(rows)], { type: 'text/csv' }));
+  const a = document.createElement('a'); a.href = url; a.download = `invoices-${localDay()}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ---------------------------------------------------------------- policy

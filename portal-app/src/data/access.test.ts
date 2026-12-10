@@ -996,3 +996,73 @@ describe('admin console, second part (0057)', () => {
     expect(await api.teamExpenses()).toEqual([]);
   });
 });
+
+describe('Finance (0058): money is for Operations; Sales quotes; a family sees only a proposal sent to them', () => {
+  const draft = { familyId: 'f-avery', prospect: '', title: 'Your next stages', intro: 'Dear family', terms: '', currency: 'GBP', discountPct: 15,
+    lines: [{ stage: 'cornerstone' as const, item: 'Cornerstone', billing: 'tm' as const, hours: 10, rate: 300, fixedAmount: 0, discountPct: 0, perYear: false, note: '' }] };
+  it('Sales reads the rate card and builds quotes, but sees no costs, budgets, profit or invoices', async () => {
+    await as('heath@entruvant.com');
+    expect((await api.rateCard()).length).toBeGreaterThan(0);
+    await expect(api.saveRate(null, { name: 'x y', unit: 'hour', price: 1, note: '', active: true, position: 0 })).rejects.toThrow();
+    expect(await api.financeData()).toBeNull();
+    expect(await api.budgets()).toEqual([]);
+    expect(await api.invoices()).toEqual([]);
+    expect(Object.keys((await api.financeSettings()) ?? {}).sort()).toEqual(['currency', 'discountNeedsOpsOver']);
+    await expect(api.saveStaffCost('u-bob', { from: '2027-01-01', costHour: 1 })).rejects.toThrow();
+  });
+  it('a discount above the policy waits for Operations; the proposal goes only to chosen members; accepting sets up the plan and budget', async () => {
+    await as('heath@entruvant.com');
+    const qid = await api.saveQuote(null, draft);
+    expect((await api.quotes()).find((q) => q.id === qid)?.total).toBe(2550);
+    await expect(api.sendQuote(qid, ['u-margaret'])).rejects.toThrow(/Operations/);
+    await expect(api.sendQuote(qid, ['u-peter'])).rejects.toThrow();
+    await as('akash@entruvant.com');
+    await api.approveQuoteDiscount(qid);
+    await as('heath@entruvant.com');
+    await api.sendQuote(qid, ['u-margaret']);
+    await as('david@avery.family');
+    expect((await api.myProposals()).some((p) => p.id === qid)).toBe(false);
+    await expect(api.decideProposal(qid, true, '')).rejects.toThrow();
+    await as('peter@okafor.family');
+    expect((await api.myProposals()).some((p) => p.id === qid)).toBe(false);
+    await as('margaret@avery.family');
+    const mine = (await api.myProposals()).find((p) => p.id === qid)!;
+    expect(mine).toBeDefined();
+    expect(mine).not.toHaveProperty('dealRef');
+    expect(mine).not.toHaveProperty('maxDiscount');
+    expect(await api.quotes()).toEqual([]);
+    expect(await api.financeData()).toBeNull();
+    await api.decideProposal(qid, true, '');
+    await as('akash@entruvant.com');
+    const b = (await api.budgets()).find((x) => x.familyId === 'f-avery' && x.stage === 'cornerstone')!;
+    expect(b.amount).toBeGreaterThanOrEqual(2550);
+    expect((await api.hourLines('f-avery')).some((l) => l.item === 'Cornerstone' && l.allocated === 10)).toBe(true);
+  });
+  it('a capped budget stops more billable time, but not time logged as not billable', async () => {
+    await as('akash@entruvant.com');
+    const line = (await api.hourLines('f-avery')).find((l) => l.stage === 'blueprint')!;
+    await api.saveBudget('f-avery', 'blueprint', { hours: line.billable + 1, amount: 1000, warnPct: 50, cap: true });
+    await as('bob@entruvant.com');
+    const day = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    await api.logTime({ familyId: 'f-avery', lineId: line.id, workedOn: day, hours: 1, billable: true, note: 'Draft' });
+    await expect(api.logTime({ familyId: 'f-avery', lineId: line.id, workedOn: day, hours: 1, billable: true, note: 'More' })).rejects.toThrow(/budget/);
+    await api.logTime({ familyId: 'f-avery', lineId: line.id, workedOn: day, hours: 1, billable: false, note: 'More' });
+    await as('akash@entruvant.com');
+    expect((await api.notifications()).some((n) => n.title === 'A family budget is nearly used')).toBe(true);
+  });
+  it('Giving, partners and charities see no quotes and no rate card', async () => {
+    for (const who of ['lawrence@entruvant.com', 'harbour@partners.entruvant.com', 'eastside@charities.entruvant.com']) {
+      await as(who);
+      expect(await api.quotes()).toEqual([]);
+      expect(await api.rateCard()).toEqual([]);
+      expect(await api.financeSettings()).toBeNull();
+    }
+  });
+  it('a claim over the receipt limit needs a receipt', async () => {
+    await as('akash@entruvant.com');
+    await api.saveFinanceSettings({ expenseReceiptOver: 50 });
+    await as('bob@entruvant.com');
+    const id = await api.saveExpense(null, { spentOn: '2026-12-01', category: 'meals', description: 'Dinner', merchant: '', amount: 120, currency: 'GBP', noReceiptReason: 'Lost' });
+    await expect(api.submitExpenses([id])).rejects.toThrow(/receipt/);
+  });
+});

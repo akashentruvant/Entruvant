@@ -23,18 +23,29 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 170,
-  migrations: 57,
+  commits: 171,
+  migrations: 58,
   serverFunctions: 13,
-  databaseChecks: 977,
+  databaseChecks: 1013,
   liveChecks: 22,
-  appChecks: 127,
+  appChecks: 143,
   linesOfCode: 17000,
-  screens: 65,
+  screens: 68,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'G1', area: 'Finance', status: 'built',
+    title: 'Finance: quotes, proposals, budgets, profit, forecast and invoice amounts',
+    detail: [
+      'Sales and Operations build quotes from a rate card and send them to chosen family members, who read and accept or decline them in the portal. Accepting sets up the plan, each line\u2019s rate and a budget for each stage. Discounts above the Sales limit need Operations to agree.',
+      'Operations sees profit and margin by month, family and stage, a six-month forecast, budgets with warnings and caps, cost rates and overheads, and the policies for discounts, invoicing and expense claims. Invoices carry amounts, due dates and a paid mark, with a file for the accounts system.',
+      'Sales never sees costs, budgets, profit or invoices; families see only proposals sent to them, never the deal, the send list or the discount limit; no other team member sees any amount.',
+    ],
+    proof: '36 new database checks (1013 in all); 16 new app checks (143 in all); checked in the browser as the Ops lead, Sales and two family members, through accept, invoice, paid and export',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B34', area: 'Families', status: 'built',
     title: 'Docs in depth, with screenshots, that stay current',

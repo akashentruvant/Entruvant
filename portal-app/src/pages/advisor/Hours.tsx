@@ -354,7 +354,7 @@ export default function HoursOverview() {
   return (
     <>
       <PageHead label="Hours" title="Hours and invoicing">
-        The firm’s time in one place: each family’s budget, timesheets and time off to approve, utilisation, the months ahead, bookings, invoice drafts, sales time and the rules. Hours only: no rates are kept in the portal.
+        The firm’s time in one place: each family’s budget, timesheets and time off to approve, utilisation, the months ahead, bookings, invoice drafts, sales time and the rules. Amounts, profit and the rate card are under Finance.
       </PageHead>
       <OpsTabs tab={tab} go={go} waiting={c.waiting} drafts={c.drafts} />
       <div className="ho-body">

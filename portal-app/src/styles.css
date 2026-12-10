@@ -2682,3 +2682,53 @@ p.ex-note{margin:0;font-size:14px}
 .dc-mat{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(12,44,85,.06)}
 .dc-mat img{display:block;width:100%;height:auto}
 .dc-shot figcaption{margin-top:8px;font-size:14px;color:var(--mute)}
+
+/* Finance (G1–G8): quotes, family proposal, finance, invoice amounts */
+.qt,.fp,.fi{display:flex;flex-direction:column;gap:20px}
+.qt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.qt-title{margin:0;font-family:'Lora',Georgia,serif;font-weight:500;font-size:28px;color:var(--navy)}
+.qt-gap{margin-left:8px}
+.qt-lines input,.qt-lines select{padding:6px 8px;font-size:14px}
+.qt-lines td{vertical-align:middle}
+.qt-add{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.qt-add label{flex:1 1 320px}.qt-add .btn{align-self:auto}
+.qt-who{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.qt-who label{display:flex;gap:8px;align-items:center;font-weight:400}.qt-who input{width:auto}
+.note-ok{margin:0;padding:10px 14px;border-radius:4px;background:var(--greenbg);color:var(--green)}
+.fp-letter{max-width:820px;gap:20px;padding:32px 36px}
+.fp-top{display:flex;flex-direction:column;gap:4px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.fp-title{margin:0;font-family:'Lora',Georgia,serif;font-weight:500;font-size:30px;color:var(--navy);line-height:1.2}
+.fp-intro p{margin:0 0 10px;font-size:17px}
+.fp-stage h3,.fp-terms h3{margin:0 0 6px;font-family:'Lora',Georgia,serif;font-weight:500;font-size:19px;color:var(--navy)}
+.fp-tbl{width:100%}.fp-tbl td{vertical-align:top}
+.fp-h{display:block}
+.fp-sum{border-top:2px solid var(--navy)}
+.fp-total td{font-weight:700;color:var(--navy);font-size:17px}
+.fp-terms{padding-top:12px;border-top:1px solid var(--line)}.fp-terms p{margin:0 0 6px}
+.fp-act{padding-top:8px}
+.fp-earlier ul{margin:0}
+.fh-proposal{flex-direction:row;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;border-top-color:var(--navy)}
+.fh-proposal h2{margin:2px 0;font-family:'Lora',Georgia,serif;font-weight:500}.fh-proposal p{margin:0}
+.fi .ho-kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.fi-warn{margin:0;padding:10px 14px 10px 30px;border-left:3px solid var(--gold);background:#fff}
+.fi-warn li+li{margin-top:4px}
+td.warn,th.warn{color:var(--red)}
+.fi-barcol{width:22%;min-width:120px}
+.fi-bar{display:block;height:6px;border-radius:3px;margin:2px 0}
+.fi-rev{background:var(--navy)}.fi-cost{background:var(--gold2)}
+.fi-key{display:flex;align-items:center;gap:6px;margin:0}
+.fi-sw{display:inline-block;width:14px;height:6px;border-radius:3px}.fi-sw+.fi-sw,.fi-key .fi-sw:not(:first-child){margin-left:10px}
+.fi-sub td{font-size:14px;color:var(--mute)}.fi-sub td:first-child{padding-left:28px}
+.fi-firm td{border-top:2px solid var(--line);font-style:italic}
+.fi-meter{display:block;width:100%;min-width:90px;height:6px;border-radius:3px;background:var(--sand);overflow:hidden}
+.fi-meter span{display:block;height:100%;background:var(--navy)}.fi-meter span.warn{background:var(--gold)}
+.fi-rates{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.fi-rates input,.fi-rates select,.ho-tbl td input{padding:6px 8px;font-size:14px;max-width:130px}
+.fi-form{padding-top:14px;border-top:1px solid var(--line)}
+.fi-old{display:block}
+.ho-money{margin-top:12px}.ho-money tfoot th{text-align:left}.ho-money tfoot tr:last-child th{color:var(--navy);font-size:15px}
+.ho-extra{margin-top:10px}
+.ho-paid{display:flex;gap:6px;align-items:center}.ho-paid input{padding:5px 8px;font-size:13px;min-width:140px}
+@media (max-width:640px){.fp-letter{padding:22px 18px}.fp-title{font-size:24px}.qt-head{flex-direction:column}.fi-barcol{display:none}}
+.qt .pill,.fi .pill{text-transform:none}
+.fi .ho-act .link+.link,.ho-money .link{margin-left:10px}
+.ho-money table{width:100%;table-layout:auto}.ho-money td:first-child,.ho-money tfoot th:first-child{width:70%}

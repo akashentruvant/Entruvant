@@ -7,6 +7,7 @@ import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, Part
 import type { InsightMark, InsightCount } from '../insightTypes';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
+import type { Rate, RateDraft, FinanceSettings, Quote, QuoteDraft, QuoteLine, Proposal, FamilyBudget, BudgetDraft, LineRate, InvoiceDetail, FinanceData } from './types';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
@@ -1214,7 +1215,9 @@ export class SupabaseBackend implements PortalApi {
   async invoices(familyId?: string): Promise<InvoiceRow[]> {
     return (check(await this.sb.rpc('invoices_list', { fid: familyId ?? null })) as Row[]).map((r) => ({
       id: r.id, familyId: r.family_id, familyName: r.family_name, periodFrom: r.period_from, periodTo: r.period_to, status: r.status, ref: r.ref ?? undefined,
-      note: r.note, createdAt: r.created_at, issuedAt: r.issued_at ?? undefined, hours: Number(r.hours), entries: Number(r.entries) }));
+      note: r.note, createdAt: r.created_at, issuedAt: r.issued_at ?? undefined, hours: Number(r.hours), entries: Number(r.entries),
+      currency: r.currency ?? undefined, amount: r.amount === undefined || r.amount === null ? undefined : Number(r.amount), dueOn: r.due_on ?? undefined,
+      paidAt: r.paid_at ?? undefined, paidRef: r.paid_ref ?? undefined }));
   }
   async invoiceLines(invoiceId: string): Promise<InvoiceLine[]> {
     return (check(await this.sb.rpc('invoice_lines', { iid: invoiceId })) as Row[]).map((r) => ({
@@ -1865,6 +1868,143 @@ export class SupabaseBackend implements PortalApi {
     this.role('advisor'); check(await this.sb.rpc('review_expense', { eid: id, decision, note_: note }));
   }
   async payExpenses(ids: string[], ref: string): Promise<number> { this.role('advisor'); return check(await this.sb.rpc('pay_expenses', { ids, ref })) as number; }
+
+  // ---------- Finance (0058)
+  async rateCard(): Promise<Rate[]> {
+    this.role('advisor');
+    const res = await this.sb.rpc('rate_card_list');
+    if (res.error && /rate_card_list/.test(res.error.message)) return [];
+    return (check(res) as Row[]).map((r) => ({ id: r.id, name: r.name, stage: r.stage ?? undefined, unit: r.unit, role: r.role ?? undefined,
+      hours: r.hours === null ? undefined : Number(r.hours), price: Number(r.price), note: r.note, active: r.active, position: r.position }));
+  }
+  async saveRate(id: string | null, d: RateDraft): Promise<string> {
+    this.role('advisor');
+    return check(await this.sb.rpc('save_rate', { rid: id, x: { name: d.name, stage: d.stage ?? '', unit: d.unit, role: d.role ?? '', hours: d.hours ?? '',
+      price: d.price, note: d.note, active: d.active, position: d.position } })) as string;
+  }
+  async deleteRate(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('delete_rate', { rid: id })); }
+  async financeSettings(): Promise<Partial<FinanceSettings> | null> {
+    if (this.me()?.role !== 'advisor') return null;
+    const res = await this.sb.rpc('finance_settings_get');
+    if (res.error && /finance_settings_get/.test(res.error.message)) return null;
+    const r = check(res) as Row | null;
+    if (!r) return null;
+    const n = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
+    const out: Partial<FinanceSettings> = { currency: r.currency, discountNeedsOpsOver: n(r.discount_needs_ops_over) };
+    if ('default_rate' in r) Object.assign(out, { defaultRate: n(r.default_rate), overheadMonth: n(r.overhead_month), vatRate: n(r.vat_rate), paymentDays: n(r.payment_days),
+      invoiceApprovedTimeOnly: r.invoice_approved_time_only, expenseReceiptOver: n(r.expense_receipt_over), expenseNoteOver: n(r.expense_note_over), budgetWarnPct: n(r.budget_warn_pct) });
+    return out;
+  }
+  async saveFinanceSettings(p: Partial<FinanceSettings>): Promise<void> {
+    this.role('advisor');
+    const x: Row = {};
+    const map: [keyof FinanceSettings, string][] = [['currency', 'currency'], ['defaultRate', 'default_rate'], ['overheadMonth', 'overhead_month'], ['vatRate', 'vat_rate'],
+      ['paymentDays', 'payment_days'], ['discountNeedsOpsOver', 'discount_needs_ops_over'], ['invoiceApprovedTimeOnly', 'invoice_approved_time_only'], ['budgetWarnPct', 'budget_warn_pct']];
+    for (const [k, col] of map) if (p[k] !== undefined) x[col] = p[k];
+    if ('expenseReceiptOver' in p) x.expense_receipt_over = p.expenseReceiptOver ?? '';
+    if ('expenseNoteOver' in p) x.expense_note_over = p.expenseNoteOver ?? '';
+    check(await this.sb.rpc('save_finance_settings', { x }));
+  }
+  private toProposal(r: Row): Proposal {
+    return { id: r.id, familyId: r.family_id ?? undefined, familyName: r.family_name ?? undefined, prospect: r.prospect ?? '', title: r.title, intro: r.intro, terms: r.terms,
+      currency: r.currency, discountPct: Number(r.discount_pct), validUntil: r.valid_until ?? undefined, status: r.status, version: r.version, total: Number(r.total),
+      sentAt: r.sent_at ?? undefined, sentByName: r.sent_by_name ?? undefined, decidedName: r.decided_name ?? undefined, decidedAt: r.decided_at ?? undefined,
+      declineReason: r.decline_reason ?? '',
+      lines: (r.lines as Row[]).map((l): QuoteLine => ({ id: l.id, stage: l.stage, item: l.item, billing: l.billing, role: l.role ?? undefined, hours: Number(l.hours),
+        rate: Number(l.rate), fixedAmount: Number(l.fixed_amount), discountPct: Number(l.discount_pct), perYear: l.per_year, note: l.note, total: Number(l.total) })) };
+  }
+  async quotes(): Promise<Quote[]> {
+    this.role('advisor');
+    const res = await this.sb.rpc('quotes_list');
+    if (res.error && /quotes_list/.test(res.error.message)) return [];
+    return (check(res) as Row[]).map((r) => ({ ...this.toProposal(r), dealRef: r.deal_ref ?? undefined, parentId: r.parent_id ?? undefined, toUsers: r.to_users ?? [],
+      toNames: r.to_names ?? [], discountOkByName: r.discount_ok_by_name ?? undefined, createdByName: r.created_by_name ?? undefined, createdAt: r.created_at,
+      updatedAt: r.updated_at, maxDiscount: Number(r.max_discount) }));
+  }
+  async saveQuote(id: string | null, d: QuoteDraft): Promise<string> {
+    this.role('advisor');
+    return check(await this.sb.rpc('save_quote', { qid: id, x: { family_id: d.familyId ?? '', prospect: d.prospect, deal_ref: d.dealRef ?? '', title: d.title, intro: d.intro,
+      terms: d.terms, currency: d.currency, discount_pct: d.discountPct, valid_until: d.validUntil ?? '',
+      lines: d.lines.map((l) => ({ stage: l.stage, item: l.item, billing: l.billing, role: l.role ?? '', hours: l.hours, rate: l.rate, fixed_amount: l.fixedAmount,
+        discount_pct: l.discountPct, per_year: l.perYear, note: l.note })) } })) as string;
+  }
+  async duplicateQuote(id: string): Promise<string> { this.role('advisor'); return check(await this.sb.rpc('duplicate_quote', { qid: id })) as string; }
+  async deleteQuote(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('delete_quote', { qid: id })); }
+  async approveQuoteDiscount(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('approve_quote_discount', { qid: id })); }
+  async sendQuote(id: string, memberIds: string[]): Promise<void> { this.role('advisor'); check(await this.sb.rpc('send_quote', { qid: id, members: memberIds })); }
+  async withdrawQuote(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('withdraw_quote', { qid: id })); }
+  async myProposals(): Promise<Proposal[]> {
+    this.role('family');
+    const res = await this.sb.rpc('my_proposals');
+    if (res.error && /my_proposals/.test(res.error.message)) return [];
+    return (check(res) as Row[]).map((r) => this.toProposal(r));
+  }
+  async decideProposal(id: string, accept: boolean, reason: string): Promise<void> {
+    this.role('family'); check(await this.sb.rpc('decide_proposal', { qid: id, accept, reason }));
+  }
+  async budgets(): Promise<FamilyBudget[]> {
+    this.role('advisor');
+    const res = await this.sb.rpc('budgets_list');
+    if (res.error && /budgets_list/.test(res.error.message)) return [];
+    return (check(res) as Row[]).map((r) => ({ familyId: r.family_id, familyName: r.family_name, stage: r.stage, hours: Number(r.hours), amount: Number(r.amount),
+      currency: r.currency, warnPct: r.warn_pct, cap: r.cap, used: Number(r.used), warnedAt: r.warned_at ?? undefined, quoteTitle: r.quote_title ?? undefined }));
+  }
+  async saveBudget(familyId: string, stage: Stage, d: BudgetDraft): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('save_budget', { fid: familyId, st: stage, x: { hours: d.hours, amount: d.amount, currency: d.currency ?? '', warn_pct: d.warnPct, cap: d.cap } }));
+  }
+  async deleteBudget(familyId: string, stage: Stage): Promise<void> { this.role('advisor'); check(await this.sb.rpc('delete_budget', { fid: familyId, st: stage })); }
+  async saveLineRate(lineId: string, d: LineRate): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('save_line_rate', { lid: lineId, x: { billing: d.billing, rate: d.rate, fixed_amount: d.fixedAmount, currency: d.currency ?? '' } }));
+  }
+  async saveStaffCost(userId: string, d: { from: string; costHour: number; overtimeHour?: number }): Promise<void> {
+    this.role('advisor');
+    check(await this.sb.rpc('save_staff_cost', { who: userId, x: { effective_from: d.from, cost_hour: d.costHour, overtime_hour: d.overtimeHour ?? '' } }));
+  }
+  async deleteStaffCost(userId: string, from: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('delete_staff_cost', { who: userId, from_: from })); }
+  async saveOverheadMonth(month: string, amount: number | null, note: string): Promise<void> {
+    this.role('advisor'); check(await this.sb.rpc('save_overhead_month', { m: month, amount_: amount, note_: note }));
+  }
+  async financeData(): Promise<FinanceData | null> {
+    if (this.me()?.role !== 'advisor') return null;
+    const res = await this.sb.rpc('finance_data');
+    if (res.error && /finance_data/.test(res.error.message)) return null;
+    const r = check(res) as Row | null;
+    if (!r) return null;
+    const s = r.settings, n = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
+    return {
+      settings: { currency: s.currency, defaultRate: Number(s.default_rate), overheadMonth: Number(s.overhead_month), vatRate: Number(s.vat_rate), paymentDays: s.payment_days,
+        discountNeedsOpsOver: Number(s.discount_needs_ops_over), invoiceApprovedTimeOnly: s.invoice_approved_time_only, expenseReceiptOver: n(s.expense_receipt_over),
+        expenseNoteOver: n(s.expense_note_over), budgetWarnPct: s.budget_warn_pct },
+      families: r.families,
+      lines: (r.lines as Row[]).map((l) => ({ id: l.id, familyId: l.family_id, stage: l.stage, item: l.item, allocated: Number(l.allocated), billing: l.billing,
+        rate: n(l.rate), fixedAmount: Number(l.fixed_amount), hasRate: l.has_rate })),
+      time: (r.time as Row[]).map((t) => ({ familyId: t.family_id ?? undefined, lineId: t.line_id ?? undefined, userId: t.user_id, month: t.month, overtime: t.overtime,
+        billable: t.billable, hours: Number(t.hours) })),
+      costs: (r.costs as Row[]).map((c) => ({ userId: c.user_id, name: c.name, from: c.from, costHour: Number(c.cost_hour), overtimeHour: n(c.overtime_hour) })),
+      overheads: (r.overheads as Row[]).map((o) => ({ month: o.month, amount: Number(o.amount), note: o.note })),
+      bookings: (r.bookings as Row[]).map((b) => ({ familyId: b.family_id, lineId: b.line_id ?? undefined, starts: b.starts, ends: b.ends, hoursDay: Number(b.hours_day) })),
+      quotes: (r.quotes as Row[]).map((q) => ({ id: q.id, familyId: q.family_id ?? undefined, name: q.name, status: q.status, total: Number(q.total), sentAt: q.sent_at ?? undefined })),
+      invoices: (r.invoices as Row[]).map((i) => ({ familyId: i.family_id, issuedAt: i.issued_at ?? undefined, amount: n(i.amount), paidAt: i.paid_at ?? undefined })),
+      people: (r.people as Row[]).map((p) => ({ id: p.id, name: p.name, teamRole: p.team_role ?? undefined })),
+    };
+  }
+  async invoiceDetail(invoiceId: string): Promise<InvoiceDetail | null> {
+    this.role('advisor');
+    const r = check(await this.sb.rpc('invoice_detail', { iid: invoiceId })) as Row | null;
+    if (!r) return null;
+    return { id: r.id, currency: r.currency, amount: Number(r.amount), dueOn: r.due_on ?? undefined, paidAt: r.paid_at ?? undefined, paidRef: r.paid_ref ?? '', vatRate: Number(r.vat_rate),
+      time: (r.time as Row[]).map((t) => ({ id: t.id, workedOn: t.worked_on, who: t.who, item: t.item ?? undefined, stage: t.stage ?? undefined, hours: Number(t.hours), rate: Number(t.rate), amount: Number(t.amount) })),
+      extras: (r.extras as Row[]).map((x) => ({ id: x.id, description: x.description, amount: Number(x.amount) })),
+      fixed: (r.fixed as Row[]).map((f) => ({ lineId: f.line_id, item: f.item, stage: f.stage, fixedAmount: Number(f.fixed_amount), invoiced: Number(f.invoiced) })) };
+  }
+  async saveInvoiceExtra(invoiceId: string, d: { description: string; amount: number; lineId?: string }): Promise<string> {
+    this.role('advisor');
+    return check(await this.sb.rpc('save_invoice_extra', { iid: invoiceId, x: { description: d.description, amount: d.amount, line_id: d.lineId ?? '' } })) as string;
+  }
+  async deleteInvoiceExtra(id: string): Promise<void> { this.role('advisor'); check(await this.sb.rpc('delete_invoice_extra', { xid: id })); }
+  async markInvoicePaid(invoiceId: string, ref: string | null): Promise<void> { this.role('advisor'); check(await this.sb.rpc('mark_invoice_paid', { iid: invoiceId, ref_: ref })); }
 
   async myForms(): Promise<MyForm[]> {
     this.role('family');

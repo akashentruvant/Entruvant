@@ -498,7 +498,7 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback' | 'expense';
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback' | 'expense' | 'finance';
 export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
@@ -971,6 +971,8 @@ export interface TimePolicy {
 export interface InvoiceRow {
   id: string; familyId: string; familyName: string; periodFrom: string; periodTo: string; status: 'draft' | 'issued'; ref?: string; note: string;
   createdAt: string; issuedAt?: string; hours: number; entries: number;
+  /** 0058: amounts, Operations only. Fixed when the invoice is issued. */
+  currency?: string; amount?: number; dueOn?: string; paidAt?: string; paidRef?: string;
 }
 export interface InvoiceLine { id: string; included: boolean; workedOn: string; who: string; stage?: Stage; item?: string; hours: number; note: string }
 export interface Booking extends TimeTarget { id: string; userId: string; who: string; familyName?: string; item?: string; starts: string; ends: string; hoursDay: number; note: string; mine: boolean }
@@ -1074,4 +1076,76 @@ export interface Expense extends ExpenseDraft {
   mine?: boolean;
   /** Whether the caller may approve, send back or pay it (0057). */
   canDecide?: boolean;
+}
+
+// ---------- Finance (0058). Money: Operations. Sales: the rate card and quotes. A family: only a proposal sent to them by name.
+export type Billing = 'fixed' | 'tm' | 'nonbillable';
+export const BILLING: { id: Billing; name: string }[] = [
+  { id: 'fixed', name: 'Fixed fee' }, { id: 'tm', name: 'By the hour' }, { id: 'nonbillable', name: 'Not charged' },
+];
+export type RateUnit = 'hour' | 'fixed' | 'month';
+export interface Rate { id: string; name: string; stage?: Stage; unit: RateUnit; role?: TeamRole; hours?: number; price: number; note: string; active: boolean; position: number }
+export type RateDraft = Omit<Rate, 'id'>;
+
+export interface FinanceSettings {
+  currency: string; defaultRate: number; overheadMonth: number; vatRate: number; paymentDays: number;
+  /** A discount above this (per cent, overall or on a line) needs Operations to agree before Sales can send it. */
+  discountNeedsOpsOver: number;
+  /** Only time in an approved timesheet week reaches an invoice. */
+  invoiceApprovedTimeOnly: boolean;
+  /** Above this a receipt is required; a reason is not enough. */
+  expenseReceiptOver?: number;
+  /** Approving a claim above this needs a note. */
+  expenseNoteOver?: number;
+  budgetWarnPct: number;
+}
+
+export interface QuoteLine {
+  id?: string; stage: Stage; item: string; billing: Billing; role?: TeamRole; hours: number; rate: number; fixedAmount: number;
+  discountPct: number; perYear: boolean; note: string; total?: number;
+}
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'withdrawn';
+/** What a family member sees: the proposal sent to them. */
+export interface Proposal {
+  id: string; familyId?: string; familyName?: string; prospect: string; title: string; intro: string; terms: string; currency: string;
+  discountPct: number; validUntil?: string; status: QuoteStatus; version: number; total: number; lines: QuoteLine[];
+  sentAt?: string; sentByName?: string; decidedName?: string; decidedAt?: string; declineReason: string;
+}
+/** What Sales and Operations see. */
+export interface Quote extends Proposal {
+  dealRef?: string; parentId?: string; toUsers: string[]; toNames: string[]; discountOkByName?: string; createdByName?: string;
+  createdAt: string; updatedAt: string; maxDiscount: number;
+}
+export interface QuoteDraft {
+  familyId?: string; prospect: string; dealRef?: string; title: string; intro: string; terms: string; currency: string;
+  discountPct: number; validUntil?: string; lines: QuoteLine[];
+}
+
+export interface FamilyBudget {
+  familyId: string; familyName: string; stage: Stage; hours: number; amount: number; currency: string; warnPct: number; cap: boolean;
+  used: number; warnedAt?: string; quoteTitle?: string;
+}
+export interface BudgetDraft { hours: number; amount: number; currency?: string; warnPct: number; cap: boolean }
+export interface LineRate { billing: Billing; rate: number; fixedAmount: number; currency?: string }
+
+export interface InvoiceDetail {
+  id: string; currency: string; amount: number; dueOn?: string; paidAt?: string; paidRef: string; vatRate: number;
+  time: { id: string; workedOn: string; who: string; item?: string; stage?: Stage; hours: number; rate: number; amount: number }[];
+  extras: { id: string; description: string; amount: number }[];
+  /** Fixed fees on the family's plan, and how much of each has been put on invoices so far. */
+  fixed: { lineId: string; item: string; stage: Stage; fixedAmount: number; invoiced: number }[];
+}
+
+/** The raw figures (Operations only); revenue, profit and forecast are worked out from these in finance.ts. */
+export interface FinanceData {
+  settings: FinanceSettings;
+  families: { id: string; name: string; stage: Stage }[];
+  lines: { id: string; familyId: string; stage: Stage; item: string; allocated: number; billing: Billing; rate?: number; fixedAmount: number; hasRate: boolean }[];
+  time: { familyId?: string; lineId?: string; userId: string; month: string; overtime: boolean; billable: boolean; hours: number }[];
+  costs: { userId: string; name: string; from: string; costHour: number; overtimeHour?: number }[];
+  overheads: { month: string; amount: number; note: string }[];
+  bookings: { familyId: string; lineId?: string; starts: string; ends: string; hoursDay: number }[];
+  quotes: { id: string; familyId?: string; name: string; status: QuoteStatus; total: number; sentAt?: string }[];
+  invoices: { familyId: string; issuedAt?: string; amount?: number; paidAt?: string }[];
+  people: { id: string; name: string; teamRole?: TeamRole }[];
 }

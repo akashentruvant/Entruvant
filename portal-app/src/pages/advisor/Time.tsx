@@ -38,7 +38,7 @@ export default function MyTime() {
   return (
     <>
       <PageHead label="Hours" title="Your time">
-        Log time as you go with the timer, by the day, or on the weekly timesheet. Time for families counts against their plan; time for the firm counts towards your hours. Hours only: no rates are kept here.
+        Log time as you go with the timer, by the day, or on the weekly timesheet. Time for families counts against their plan; time for the firm counts towards your hours. Hours only: no rates show here.
       </PageHead>
       <div className="tabs tt-tabs" role="tablist" aria-label="Your time">
         {TABS.map(([t, n]) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>{n}</button>)}

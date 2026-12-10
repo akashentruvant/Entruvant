@@ -186,14 +186,14 @@ own introductions. Decide F3 onward after Release 1 ships, with costs from TechV
 
 | # | Step | Status |
 |---|------|--------|
-| G1 | Quotes and proposals (Heath) | Planned, Feb |
-| G2 | Rate cards | Planned, March |
-| G3 | Family budgets by stage | Planned, March |
-| G4 | Cost rates, overheads and profitability | Planned, March |
+| G1 | Quotes and proposals | **Built 10 Dec, not yet applied.** Migration 0058 (36 database checks; local only until approved for TEST, then live). Sales and Ops build a quote from the rate card (stages, hours, fixed/hourly/included, discounts by line or whole), duplicate as a version, send to chosen active family members. One live proposal per family: sending withdraws the earlier one. Discount above `discount_needs_ops_over` needs Ops to agree. Only recipients can accept, before expiry; accepting creates plan lines, line rates and stage budgets, and notifies Ops, sender and creator. Family view omits deal ref, send list and the limit. Email says only that a proposal is waiting. Demo prices only: **real journey prices needed.** |
+| G2 | Rate cards | Built 10 Dec with G1 (0058). Ops edits, Sales reads; quotes copy prices, so changes never alter a quote. |
+| G3 | Family budgets by stage | Built 10 Dec with G1 (0058). Budget per stage from acceptance or set by Ops; warn once at the warning %; a cap refuses billable time past it except from Ops (trigger on time entries); per-line rates (fixed, hourly, non-billable). |
+| G4 | Cost rates, overheads and profitability | Built 10 Dec with G1 (0058). Cost an hour per person from a date, overtime rate; overheads by month (default in settings); profit and margin by month, family, stage; the firm's own work shown apart; books start with the first recorded month. Ops only. |
 | G5 | Expenses | **Built 10 Dec, first part.** Migration 0056 (29 database checks). Any member of staff claims what they spent: date, category, amount and currency, what for, where, optionally a family; a receipt photo or PDF (photos shrunk to 1800 px in the browser) or a reason there is none. Save and submit later, or submit at once; tick several to submit together. Operations approves or sends back with a reason, then marks approved claims paid with a reference (the money moves in the bank, not here). Nobody decides their own claim, Ops included: **a second Ops lead is needed for Akash's own claims.** Amounts and receipts: the claimant and Ops only; a claim charged to a family is never shown to that family or its other advisers. Receipts in a private store; a submitted claim's receipt cannot be removed. Mileage at 45p a mile. CSV download for the accounts. On TEST and live 10 Dec, released. Still to do: card-statement import, approval limits by amount (G8), recharging a family (G3/G6), sending to the accounts system (G7). |
-| G6 | Revenue recognition and forecast | Planned, April |
-| G7 | Invoices with amounts, to the accounts system | Exploring, April |
-| G8 | Approval policies for time and expenses | Planned, April; the "nobody approves their own" rule is already in G5 |
+| G6 | Revenue recognition and forecast | Built 10 Dec with G1 (0058). Hourly at its rate, fixed fees by share of allocated hours capped at the fee, unpriced billable time at the default rate (flagged); six-month forecast spread by booked weekday hours, otherwise evenly; sent quotes listed apart. |
+| G7 | Invoices with amounts | Built 10 Dec with G1 (0058). Drafts show time at line rates, fixed-fee instalments and other charges, VAT; issue stores amount and due date; mark paid with a reference; CSV for the accounts system. **No accounts-system link until Xero or QuickBooks is chosen.** |
+| G8 | Approval policies | Built 10 Dec with G1 (0058). Invoice approved timesheet weeks only (setting); receipt required over a set amount (mileage exempt); approving a claim over a set amount needs a note; Sales discount limit. A second approver is not possible with one Ops lead. |
 
 ## Phase E: TechVision (finishing and security, before any real family signs in; realistic: mid-January to end of February)
 

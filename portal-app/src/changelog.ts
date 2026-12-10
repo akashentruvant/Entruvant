@@ -31,6 +31,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Quotes, finance and proposals',
+    titles: { family: 'Proposals in the portal' },
+    changes: [
+      { audience: 'family', text: 'When your advisor shares a proposal, you can read it in the portal, stage by stage, and accept or decline it there. Only the people it was sent to can read it.', docs: ['family/proposal', 'family/welcome'] },
+      { audience: 'team', text: 'Quotes (Money menu; Sales and Operations): build a quote from the rate card, with discounts, versions and a send list. Discounts above the Sales limit need Operations to agree. Accepting sets up the family’s plan, line rates and a budget for each stage.', docs: ['team/quotes'] },
+      { audience: 'team', text: 'Finance (Money menu; Operations only): profit and margin by month, family and stage; forecast revenue; budgets with warnings and caps; cost rates and overheads; the rate card; and policies for discounts, invoicing approved time only, and receipts and notes on larger expense claims.', docs: ['team/finance'] },
+      { audience: 'team', text: 'Invoices now carry amounts: time at each line’s rate, fixed-fee instalments, other charges and VAT, a due date, marking paid, and a download for the accounts system.', docs: ['team/finance'] },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Demo names changed',
     changes: [

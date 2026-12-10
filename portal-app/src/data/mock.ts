@@ -5,6 +5,8 @@ import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, Timeshe
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
+import type { Rate, RateDraft, FinanceSettings, Quote, QuoteDraft, QuoteLine, Proposal, FamilyBudget, BudgetDraft, LineRate, InvoiceDetail, FinanceData, Billing } from './types';
+import { lineTotal, quoteTotal, maxDiscount, round2 } from '../finance';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -157,7 +159,8 @@ export interface DB {
     timers: Record<string, Omit<RunningTimer, 'familyName' | 'item' | 'taskTitle'>>;
     weeks: { userId: string; weekStart: string; status: TimesheetWeek['status']; submittedAt: string; note: string }[];
     off: (Omit<TimeOff, 'who' | 'status'> & { status: TimeOff['status'] | 'declined' | 'cancelled' })[];
-    invoices: { id: string; familyId: string; periodFrom: string; periodTo: string; status: 'draft' | 'issued'; ref?: string; note: string; createdAt: string; issuedAt?: string }[];
+    invoices: { id: string; familyId: string; periodFrom: string; periodTo: string; status: 'draft' | 'issued'; ref?: string; note: string; createdAt: string; issuedAt?: string;
+      currency?: string; amount?: number; dueOn?: string; paidAt?: string; paidRef?: string }[];
     bookings: (BookingDraft & { id: string; userId: string })[];
   };
   events?: (Omit<TeamEvent, 'going' | 'notGoing' | 'familyName'> & { createdBy?: string })[];
@@ -169,6 +172,16 @@ export interface DB {
   givingReviews?: GivingReview[];
   givingComments?: Omit<GivingComment, 'authorName'>[];
   ddRequests?: DDRequest[];
+  finance?: {
+    settings: FinanceSettings;
+    rates: Rate[];
+    quotes: (Omit<Quote, 'familyName' | 'total' | 'toNames' | 'maxDiscount' | 'sentByName' | 'discountOkByName' | 'createdByName'> & { sentBy?: string; createdBy?: string; discountOkBy?: string })[];
+    lineRates: Record<string, LineRate & { currency: string }>;
+    budgets: (Omit<FamilyBudget, 'familyName' | 'used' | 'quoteTitle'> & { quoteId?: string })[];
+    costs: { userId: string; from: string; costHour: number; overtimeHour?: number }[];
+    overheads: { month: string; amount: number; note: string }[];
+    extras: { id: string; invoiceId: string; lineId?: string; description: string; amount: number }[];
+  };
 }
 
 interface StoredPost { id: string; authorId: string; familyId?: string; topic: CommunityPost['topic']; audience: CommunityPost['audience']; anonymous: boolean;
@@ -2020,6 +2033,7 @@ export class MockBackend implements PortalApi {
     const { lines, entries } = this.hrs();
     if (t.lineId && !lines.some((l) => l.id === t.lineId && l.familyId === t.familyId)) throw new Error('That line is not in this family\'s plan.');
     this.timeCheck(u, u.id, t.familyId, undefined, t.workedOn, t.hours, t.note, undefined, undefined, undefined, false);
+    this.budgetGuard(u, t.familyId, t.lineId || undefined, t.billable, t.hours);
     entries.push({ id: id(), familyId: t.familyId, lineId: t.lineId || undefined, userId: u.id, workedOn: t.workedOn, hours: t.hours, billable: t.billable, note: t.note.trim(), source: 'manual' });
     this.persist();
   }
@@ -2169,6 +2183,7 @@ export class MockBackend implements PortalApi {
     if (tid) { if (!old || !this.timeEditable(u, old)) throw new Error('This entry cannot be changed: it is invoiced, locked, in a submitted week, or not yours.'); who = old.userId; }
     this.timeCheck(u, who, fid, internal, day, hrs, x.note ?? '', x.startedAt, x.endedAt, tid ?? undefined, !!x.overtime);
     if (lineId && !this.hrs().lines.some((l) => l.id === lineId && l.familyId === fid)) throw new Error('That line is not in this family\'s plan.');
+    this.budgetGuard(u, fid, lineId, bill, hrs, old ? { hours: old.hours, lineId: old.lineId, billable: old.billable } : undefined);
     const v = { familyId: fid, internal, lineId, taskId: x.taskId, workedOn: day, hours: hrs, billable: bill, note: (x.note ?? '').trim(), startedAt: x.startedAt, endedAt: x.endedAt, overtime: !!x.overtime, ...sales, updatedAt: nowIso() };
     if (old) { Object.assign(old, v); this.persist(); return old.id; }
     const nid = id();
@@ -2398,15 +2413,17 @@ export class MockBackend implements PortalApi {
   }
 
   private opsOnly() { if (!this.isOps(this.me())) throw new AccessDenied('Only the Ops lead invoices.'); }
+  private timeApproved(uid: string, day: string) { return this.tt().weeks.some((w) => w.userId === uid && w.weekStart === weekOf(day) && w.status === 'approved'); }
 
   async createInvoiceDraft(fid: string, from: string, to: string) {
     this.opsOnly();
     if (to < from) throw new Error('The end is before the start.');
     const { entries, invoices } = this.tt();
-    const take = entries.filter((t) => t.familyId === fid && t.billable && !t.invoicedAt && !t.invoiceId && t.workedOn >= from && t.workedOn <= to);
-    if (!take.length) throw new Error('There is no billable time to invoice in that period.');
+    const onlyOk = this.fin().settings.invoiceApprovedTimeOnly;
+    const take = entries.filter((t) => t.familyId === fid && t.billable && !t.invoicedAt && !t.invoiceId && t.workedOn >= from && t.workedOn <= to && (!onlyOk || this.timeApproved(t.userId, t.workedOn)));
+    if (!take.length) throw new Error(onlyOk ? 'There is no approved billable time to invoice in that period.' : 'There is no billable time to invoice in that period.');
     const nid = id();
-    invoices.push({ id: nid, familyId: fid, periodFrom: from, periodTo: to, status: 'draft', note: '', createdAt: nowIso() });
+    invoices.push({ id: nid, familyId: fid, periodFrom: from, periodTo: to, status: 'draft', note: '', createdAt: nowIso(), currency: this.fin().settings.currency });
     for (const t of take) t.invoiceId = nid;
     this.persist();
     return nid;
@@ -2419,6 +2436,7 @@ export class MockBackend implements PortalApi {
     if (!i) throw new Error('That is not a draft.');
     const t = entries.find((x) => x.id === tid && x.familyId === i.familyId && x.billable && !x.invoicedAt && (x.invoiceId === iid || (include && !x.invoiceId)));
     if (!t) throw new Error('That entry cannot be changed on this draft.');
+    if (include && this.fin().settings.invoiceApprovedTimeOnly && !this.timeApproved(t.userId, t.workedOn)) throw new Error('That time is not in an approved timesheet week.');
     t.invoiceId = include ? iid : undefined;
     this.persist();
   }
@@ -2429,7 +2447,8 @@ export class MockBackend implements PortalApi {
     const { entries, invoices } = this.tt();
     const i = invoices.find((x) => x.id === iid && x.status === 'draft');
     if (!i) throw new Error('That is not a draft.');
-    Object.assign(i, { status: 'issued', ref: ref.trim(), note: note.trim(), issuedAt: nowIso() });
+    const due = new Date(Date.now() + this.fin().settings.paymentDays * 864e5).toISOString().slice(0, 10);
+    Object.assign(i, { status: 'issued', ref: ref.trim(), note: note.trim(), issuedAt: nowIso(), amount: this.invoiceAmount(iid), dueOn: due });
     for (const t of entries) if (t.invoiceId === iid) { t.invoicedAt = nowIso(); t.invoiceRef = ref.trim(); }
     this.persist();
   }
@@ -2448,7 +2467,8 @@ export class MockBackend implements PortalApi {
     const { entries, invoices } = this.tt();
     return invoices.filter((i) => !fid || i.familyId === fid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((i) => {
       const es = entries.filter((t) => t.invoiceId === i.id);
-      return { ...i, familyName: this.db.families.find((f) => f.id === i.familyId)?.name ?? '', hours: es.reduce((n, t) => n + t.hours, 0), entries: es.length };
+      return { ...i, familyName: this.db.families.find((f) => f.id === i.familyId)?.name ?? '', hours: es.reduce((n, t) => n + t.hours, 0), entries: es.length,
+        currency: i.currency ?? this.fin().settings.currency, amount: i.amount ?? this.invoiceAmount(i.id) };
     });
   }
 
@@ -3988,6 +4008,8 @@ export class MockBackend implements PortalApi {
     const xs = this.expensesDb().filter((e) => ids.includes(e.id));
     if (xs.some((e) => e.userId !== u.id || !['draft', 'returned'].includes(e.status))) throw new Error('Only your own claims that are not yet submitted can be submitted.');
     if (xs.some((e) => !e.receipt && !e.noReceiptReason)) throw new Error('Attach a receipt to each claim, or say why there is none.');
+    const lim = this.fin().settings.expenseReceiptOver;
+    if (lim !== undefined && lim !== null && xs.some((e) => !e.receipt && e.category !== 'mileage' && e.amount > lim)) throw new Error(`A claim over ${lim.toFixed(2)} needs a receipt.`);
     for (const e of xs) Object.assign(e, { status: 'submitted', submittedAt: nowIso(), reviewNote: '', reviewedByName: undefined, reviewedAt: undefined, updatedAt: nowIso() });
     const deputies = this.isOps(u) ? (this.db.expenseDeputies ?? []) : [];
     if (xs.length) for (const o of this.db.users.filter((x) => (this.isOps(x) || deputies.includes(x.id)) && x.status === 'active' && x.id !== u.id)) this.notify(o.id, u.id, 'expense', 'Expenses to review', undefined, '/family', '/advisor/expenses?tab=review');
@@ -4023,6 +4045,8 @@ export class MockBackend implements PortalApi {
     if (e.status !== 'submitted') throw new Error('This claim is not waiting for review.');
     if (e.userId === u.id) throw new AccessDenied('Someone else has to review your own claims.');
     if (decision === 'return' && !note.trim()) throw new Error('Say why it is being sent back.');
+    const lim = this.fin().settings.expenseNoteOver;
+    if (decision === 'approve' && lim !== undefined && lim !== null && e.amount > lim && !note.trim()) throw new Error(`A claim over ${lim.toFixed(2)} needs a note saying why it is approved.`);
     Object.assign(e, { status: decision === 'approve' ? 'approved' : 'returned', reviewedByName: u.name, reviewedAt: nowIso(), reviewNote: note.trim().slice(0, 1000), updatedAt: nowIso() });
     if (e.userId) this.notify(e.userId, u.id, 'expense', decision === 'approve' ? 'An expense claim of yours was approved' : 'An expense claim of yours was sent back', undefined, '/family', '/advisor/expenses');
     this.persist();
@@ -4036,6 +4060,356 @@ export class MockBackend implements PortalApi {
     for (const e of xs) Object.assign(e, { status: 'paid', paidByName: u.name, paidAt: nowIso(), paidRef: ref.trim().slice(0, 80), updatedAt: nowIso() });
     for (const who of new Set(xs.map((e) => e.userId).filter(Boolean) as string[])) this.notify(who, u.id, 'expense', 'Expenses of yours have been paid', undefined, '/family', '/advisor/expenses');
     this.persist(); return xs.length;
+  }
+
+  // ---------- Finance (mirrors 0058). Money: Operations. Sales: rate card and quotes. A family: only a proposal sent to them by name.
+  private fin() {
+    if (!this.db.finance) {
+      const lines = this.hrs().lines;
+      const lineRates: Record<string, LineRate & { currency: string }> = {};
+      // Demo prices only: the Avery family's accepted proposal, priced per line.
+      for (const l of lines.filter((x) => x.familyId === 'f-avery')) {
+        lineRates[l.id] = ['snapshot', 'discovery'].includes(l.stage) ? { billing: 'fixed', rate: 0, fixedAmount: Math.round(l.allocated * 400), currency: 'GBP' }
+          : l.stage === 'cornerstone' || l.stage === 'mantle' ? { billing: 'tm', rate: 350, fixedAmount: 0, currency: 'GBP' } : { billing: 'tm', rate: 300, fixedAmount: 0, currency: 'GBP' };
+      }
+      const budgets: NonNullable<DB['finance']>['budgets'] = [];
+      for (const st of [...new Set(lines.filter((x) => x.familyId === 'f-avery').map((l) => l.stage))]) {
+        const ls = lines.filter((x) => x.familyId === 'f-avery' && x.stage === st);
+        budgets.push({ familyId: 'f-avery', stage: st, hours: ls.reduce((n, l) => n + l.allocated, 0), currency: 'GBP', warnPct: 80, cap: false, quoteId: 'q-avery',
+          amount: ls.reduce((n, l) => n + (lineRates[l.id].billing === 'fixed' ? lineRates[l.id].fixedAmount : l.allocated * lineRates[l.id].rate), 0) });
+      }
+      const ago = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
+      const ql = (stage: QuoteLine['stage'], item: string, billing: Billing, hours: number, rate: number, fixedAmount: number, discountPct = 0): QuoteLine =>
+        ({ id: id(), stage, item, billing, hours, rate, fixedAmount, discountPct, perYear: false, note: '' });
+      this.db.finance = {
+        settings: { currency: 'GBP', defaultRate: 300, overheadMonth: 6000, vatRate: 20, paymentDays: 30, discountNeedsOpsOver: 10, invoiceApprovedTimeOnly: false, budgetWarnPct: 80 },
+        rates: [
+          { id: id(), name: 'Legacy Snapshot', stage: 'snapshot', unit: 'fixed', hours: 7, price: 2800, note: 'Conversation, reading, writing and presenting', active: true, position: 1 },
+          { id: id(), name: 'Family Discovery', stage: 'discovery', unit: 'fixed', hours: 16, price: 6400, note: 'For the parents', active: true, position: 2 },
+          { id: id(), name: 'Business Discovery', stage: 'discovery', unit: 'fixed', hours: 8, price: 3200, note: '', active: true, position: 3 },
+          { id: id(), name: 'Giving Discovery', stage: 'discovery', unit: 'fixed', hours: 8, price: 3200, note: '', active: true, position: 4 },
+          { id: id(), name: 'Cornerstone', stage: 'cornerstone', unit: 'hour', price: 350, note: 'Plus travel', active: true, position: 5 },
+          { id: id(), name: 'The Academy', stage: 'academy', unit: 'month', price: 1500, note: 'Quarterly check-ins and coordinating specialists', active: true, position: 6 },
+          { id: id(), name: 'Delivery adviser', unit: 'hour', role: 'delivery', price: 300, note: 'For work not on the standard journey', active: true, position: 7 },
+          { id: id(), name: 'Giving adviser', unit: 'hour', role: 'giving', price: 300, note: '', active: true, position: 8 },
+        ],
+        quotes: [
+          { id: 'q-avery', familyId: 'f-avery', prospect: '', title: 'Your Entruvant Journey: Snapshot and Discovery', intro: 'Thank you for the time you have given us. This sets out the first two stages of the Journey and what each involves.',
+            terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'GBP', discountPct: 0, status: 'accepted', version: 1,
+            lines: [ql('snapshot', 'Legacy Snapshot', 'fixed', 7, 0, 2800), ql('discovery', 'Family Discovery', 'fixed', 16, 0, 6400)],
+            toUsers: ['u-margaret'], createdAt: ago(80), updatedAt: ago(72), sentAt: ago(78), sentBy: 'u-heath', createdBy: 'u-heath', decidedName: 'Margaret Avery', decidedAt: ago(72), declineReason: '' },
+          { id: 'q-okafor', familyId: 'f-okafor', prospect: '', title: 'Your Entruvant Journey', intro: 'As we discussed, this is the Journey from the Legacy Snapshot to Cornerstone.',
+            terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'GBP', discountPct: 5, status: 'sent', version: 1,
+            lines: [ql('snapshot', 'Legacy Snapshot', 'fixed', 7, 0, 2800), ql('discovery', 'Family Discovery', 'fixed', 16, 0, 6400), ql('cornerstone', 'Cornerstone', 'tm', 12, 350, 0)],
+            toUsers: ['u-peter'], createdAt: ago(9), updatedAt: ago(6), sentAt: ago(6), sentBy: 'u-heath', createdBy: 'u-heath', declineReason: '' },
+          { id: 'q-lindqvist', prospect: 'The Lindqvist family', dealRef: 'The Lindqvist family', title: 'Your Entruvant Journey', intro: '', terms: '', currency: 'GBP', discountPct: 15, status: 'draft', version: 1,
+            lines: [ql('snapshot', 'Legacy Snapshot', 'fixed', 7, 0, 2800), ql('discovery', 'Family Discovery', 'fixed', 16, 0, 6400), ql('discovery', 'Business Discovery', 'fixed', 8, 0, 3200)],
+            toUsers: [], createdAt: ago(2), updatedAt: ago(1), createdBy: 'u-heath', declineReason: '' },
+        ],
+        lineRates, budgets,
+        costs: [{ userId: 'u-bob', from: '2026-01-01', costHour: 95, overtimeHour: 120 }, { userId: 'u-heath', from: '2026-01-01', costHour: 85 },
+          { userId: 'u-lawrence', from: '2026-01-01', costHour: 80 }, { userId: 'u-akash', from: '2026-01-01', costHour: 90 }],
+        overheads: [], extras: [],
+      };
+      this.persist();
+    }
+    return this.db.finance;
+  }
+  private canQuote(u: User) { return u.role === 'advisor' && u.status === 'active' && (u.teamRole === 'ops' || u.teamRole === 'sales'); }
+  private finOps(msg: string) { const u = this.me(); if (!this.isOps(u)) throw new AccessDenied(msg); return u; }
+
+  async rateCard(): Promise<Rate[]> {
+    const u = this.me();
+    return this.canQuote(u) ? [...this.fin().rates].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)) : [];
+  }
+  async saveRate(rid: string | null, d: RateDraft): Promise<string> {
+    this.finOps('Only Operations keeps the rate card.');
+    if (d.name.trim().length < 2) throw new Error('Give the service a name.');
+    if (!(d.price >= 0)) throw new Error('Give a price.');
+    const f = this.fin();
+    const clean = { ...d, name: d.name.trim().slice(0, 120), note: d.note.slice(0, 300) };
+    if (rid) { const r = f.rates.find((x) => x.id === rid); if (!r) throw new Error('No such rate.'); Object.assign(r, clean); this.persist(); return rid; }
+    const nid = id(); f.rates.push({ id: nid, ...clean }); this.persist(); return nid;
+  }
+  async deleteRate(rid: string): Promise<void> { this.finOps('Only Operations keeps the rate card.'); const f = this.fin(); f.rates = f.rates.filter((r) => r.id !== rid); this.persist(); }
+
+  async financeSettings(): Promise<Partial<FinanceSettings> | null> {
+    const u = this.me();
+    const s = this.fin().settings;
+    if (this.isOps(u)) return { ...s };
+    if (this.canQuote(u)) return { currency: s.currency, discountNeedsOpsOver: s.discountNeedsOpsOver };
+    return null;
+  }
+  async saveFinanceSettings(p: Partial<FinanceSettings>): Promise<void> {
+    this.finOps('Only Operations sets finance policies.');
+    Object.assign(this.fin().settings, Object.fromEntries(Object.entries(p).filter(([k, v]) => v !== undefined || k.startsWith('expense'))));
+    this.persist();
+  }
+
+  private readyQuote(q: NonNullable<DB['finance']>['quotes'][number], staff: boolean): Quote {
+    const name = (uid?: string) => (uid ? this.db.users.find((x) => x.id === uid)?.name : undefined);
+    const lines = q.lines.map((l) => ({ ...l, total: lineTotal(l) }));
+    const out: Quote = { ...q, lines, familyName: this.db.families.find((f) => f.id === q.familyId)?.name, total: quoteTotal(q.lines, q.discountPct),
+      sentByName: name(q.sentBy), toNames: q.toUsers.map((x) => name(x) ?? '').filter(Boolean).sort(), discountOkByName: name(q.discountOkBy),
+      createdByName: name(q.createdBy), maxDiscount: maxDiscount(q.lines, q.discountPct) };
+    if (staff) return out;
+    const { dealRef, parentId, toUsers, toNames, discountOkByName, createdByName, createdAt, updatedAt, maxDiscount: _m, ...family } = out;
+    void dealRef; void parentId; void toUsers; void toNames; void discountOkByName; void createdByName; void createdAt; void updatedAt; void _m;
+    return family as Quote;
+  }
+  async quotes(): Promise<Quote[]> {
+    const u = this.me();
+    if (!this.canQuote(u)) return [];
+    return this.fin().quotes.map((q) => this.readyQuote(q, true)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+  private cleanLines(ls: QuoteLine[]): QuoteLine[] {
+    return ls.map((l) => {
+      if ((l.item ?? '').trim().length < 2) throw new Error('Each line needs a name.');
+      const n = (v: number, max: number) => { if (!(v >= 0) || v > max) throw new Error('Check the figures on each line.'); return round2(v); };
+      return { id: id(), stage: l.stage, item: l.item.trim().slice(0, 120), billing: l.billing, role: l.role || undefined, hours: n(l.hours, 2000), rate: n(l.rate, 1e7),
+        fixedAmount: n(l.fixedAmount, 1e7), discountPct: n(l.discountPct, 100), perYear: !!l.perYear, note: (l.note ?? '').slice(0, 300) };
+    });
+  }
+  async saveQuote(qid: string | null, d: QuoteDraft): Promise<string> {
+    const u = this.me();
+    if (!this.canQuote(u)) throw new AccessDenied('Quotes are made by Sales and Operations.');
+    const f = this.fin();
+    if (d.title.trim().length < 2) throw new Error('Give the proposal a title.');
+    if (!d.familyId && !d.prospect.trim()) throw new Error('Choose a family, or name the prospect.');
+    if (!(d.discountPct >= 0 && d.discountPct <= 100)) throw new Error('A discount is between 0 and 100 per cent.');
+    const clean = { familyId: d.familyId || undefined, prospect: d.prospect.trim().slice(0, 120), dealRef: d.dealRef?.trim() || undefined, title: d.title.trim().slice(0, 160),
+      intro: d.intro.slice(0, 4000), terms: d.terms.slice(0, 4000), currency: (d.currency || f.settings.currency).toUpperCase(), discountPct: round2(d.discountPct),
+      validUntil: d.validUntil || undefined, lines: this.cleanLines(d.lines), updatedAt: nowIso() };
+    if (qid) {
+      const q = f.quotes.find((x) => x.id === qid);
+      if (!q) throw new Error('No such quote.');
+      if (q.status !== 'draft') throw new Error('Only a draft can be changed. Duplicate it to make a new version.');
+      Object.assign(q, clean, { discountOkBy: undefined }); this.persist(); return qid;
+    }
+    const nid = id();
+    f.quotes.push({ id: nid, ...clean, status: 'draft', version: 1, toUsers: [], createdAt: nowIso(), createdBy: u.id, declineReason: '' });
+    this.persist(); return nid;
+  }
+  async duplicateQuote(qid: string): Promise<string> {
+    const u = this.me();
+    if (!this.canQuote(u)) throw new AccessDenied('Quotes are made by Sales and Operations.');
+    const f = this.fin();
+    const q = f.quotes.find((x) => x.id === qid);
+    if (!q) throw new Error('No such quote.');
+    const root = q.parentId ?? q.id;
+    const version = Math.max(...f.quotes.filter((x) => x.id === root || x.parentId === root).map((x) => x.version)) + 1;
+    const nid = id();
+    f.quotes.push({ ...q, id: nid, parentId: q.id, version, status: 'draft', lines: q.lines.map((l) => ({ ...l, id: id() })), toUsers: [], createdAt: nowIso(), updatedAt: nowIso(),
+      createdBy: u.id, sentAt: undefined, sentBy: undefined, decidedName: undefined, decidedAt: undefined, declineReason: '', discountOkBy: undefined });
+    this.persist(); return nid;
+  }
+  async deleteQuote(qid: string): Promise<void> {
+    if (!this.canQuote(this.me())) throw new AccessDenied('Quotes are made by Sales and Operations.');
+    const f = this.fin();
+    if (!f.quotes.some((q) => q.id === qid && q.status === 'draft')) throw new Error('Only a draft can be deleted. Withdraw a sent proposal instead.');
+    f.quotes = f.quotes.filter((q) => q.id !== qid); this.persist();
+  }
+  async approveQuoteDiscount(qid: string): Promise<void> {
+    const u = this.finOps('Only Operations agrees a discount above the policy.');
+    const q = this.fin().quotes.find((x) => x.id === qid && x.status === 'draft');
+    if (!q) throw new Error('Only a draft can be agreed.');
+    q.discountOkBy = u.id; q.updatedAt = nowIso();
+    if (q.createdBy && q.createdBy !== u.id) this.notify(q.createdBy, u.id, 'finance', 'A discount on a quote was agreed', undefined, '/family', '/advisor/quotes');
+    this.persist();
+  }
+  async sendQuote(qid: string, members: string[]): Promise<void> {
+    const u = this.me();
+    if (!this.canQuote(u)) throw new AccessDenied('Quotes are made by Sales and Operations.');
+    const f = this.fin();
+    const q = f.quotes.find((x) => x.id === qid);
+    if (!q || q.status !== 'draft') throw new Error('Only a draft can be sent.');
+    if (!q.familyId) throw new Error('Choose the family first. A prospect needs a portal account before a proposal can be sent.');
+    if (!q.lines.length) throw new Error('Add at least one line.');
+    if (!members.length) throw new Error('Choose who in the family receives it.');
+    if (members.some((m) => !this.db.users.some((x) => x.id === m && x.familyId === q.familyId && x.role === 'family' && x.status === 'active'))) throw new Error('Send only to members of this family who have signed in.');
+    if (maxDiscount(q.lines, q.discountPct) > f.settings.discountNeedsOpsOver && !this.isOps(u) && !q.discountOkBy) throw new Error(`A discount above ${f.settings.discountNeedsOpsOver} per cent needs Operations to agree it first.`);
+    for (const o of f.quotes) if (o.familyId === q.familyId && o.status === 'sent' && o.id !== qid) o.status = 'withdrawn';
+    Object.assign(q, { status: 'sent', toUsers: members, sentBy: u.id, sentAt: nowIso(), updatedAt: nowIso() });
+    for (const m of members) this.notify(m, u.id, 'finance', 'Your advisor shared a proposal with you', q.familyId, '/family/proposal', '/advisor/quotes');
+    this.persist();
+  }
+  async withdrawQuote(qid: string): Promise<void> {
+    if (!this.canQuote(this.me())) throw new AccessDenied('Quotes are made by Sales and Operations.');
+    const q = this.fin().quotes.find((x) => x.id === qid && x.status === 'sent');
+    if (!q) throw new Error('Only a proposal waiting for an answer can be withdrawn.');
+    q.status = 'withdrawn'; q.updatedAt = nowIso(); this.persist();
+  }
+  async myProposals(): Promise<Proposal[]> {
+    const u = this.me();
+    if (u.role !== 'family' || u.status !== 'active') return [];
+    return this.fin().quotes.filter((q) => q.familyId === u.familyId && q.toUsers.includes(u.id) && ['sent', 'accepted', 'declined'].includes(q.status))
+      .map((q) => this.readyQuote(q, false)).sort((a, b) => (b.sentAt ?? '').localeCompare(a.sentAt ?? ''));
+  }
+  async decideProposal(qid: string, accept: boolean, reason: string): Promise<void> {
+    const u = this.requireRole('family');
+    const f = this.fin();
+    const q = f.quotes.find((x) => x.id === qid);
+    if (!q || q.familyId !== u.familyId || !q.toUsers.includes(u.id)) throw new AccessDenied();
+    if (q.status !== 'sent') throw new Error('This proposal is not waiting for an answer.');
+    if (q.validUntil && q.validUntil < dayOf(new Date())) throw new Error('This proposal has expired. Ask your advisor for a new one.');
+    Object.assign(q, { status: accept ? 'accepted' : 'declined', decidedName: u.name, decidedAt: nowIso(), declineReason: accept ? '' : reason.trim().slice(0, 1000), updatedAt: nowIso() });
+    if (accept) {
+      const { lines } = this.hrs();
+      const k = (1 - q.discountPct / 100);
+      for (const l of q.lines) {
+        const lid = id();
+        lines.push({ id: lid, familyId: q.familyId!, stage: l.stage, item: l.item, allocated: l.hours, perYear: l.perYear, note: l.note, position: 100 + lines.length });
+        f.lineRates[lid] = { billing: l.billing, rate: round2(l.rate * (1 - l.discountPct / 100) * k), fixedAmount: round2(l.fixedAmount * (1 - l.discountPct / 100) * k), currency: q.currency };
+      }
+      for (const st of [...new Set(q.lines.filter((l) => l.billing !== 'nonbillable').map((l) => l.stage))]) {
+        const ls = q.lines.filter((l) => l.stage === st && l.billing !== 'nonbillable');
+        const add = { hours: ls.reduce((n, l) => n + l.hours, 0), amount: round2(ls.reduce((n, l) => n + lineTotal(l), 0) * k) };
+        const b = f.budgets.find((x) => x.familyId === q.familyId && x.stage === st);
+        if (b) Object.assign(b, { hours: b.hours + add.hours, amount: round2(b.amount + add.amount), quoteId: q.id, warnedAt: undefined });
+        else f.budgets.push({ familyId: q.familyId!, stage: st, ...add, currency: q.currency, warnPct: f.settings.budgetWarnPct, cap: false, quoteId: q.id });
+      }
+    }
+    for (const x of this.db.users.filter((x) => x.role === 'advisor' && x.status === 'active' && (x.teamRole === 'ops' || x.id === q.sentBy || x.id === q.createdBy)))
+      this.notify(x.id, u.id, 'finance', accept ? 'A proposal was accepted' : 'A proposal was declined', undefined, '/family', '/advisor/quotes');
+    this.persist();
+  }
+
+  private budgetUsed(fid: string, stage: string) {
+    const { lines, entries } = this.hrs();
+    return entries.filter((t) => t.familyId === fid && t.billable && lines.find((l) => l.id === t.lineId)?.stage === stage).reduce((n, t) => n + t.hours, 0);
+  }
+  /** Mirrors time_budget_guard: refuse billable time past a capped budget (Operations may still log), and warn Operations once. */
+  private budgetGuard(u: User, fid: string | undefined, lineId: string | undefined, billable: boolean, hours: number, skip?: { hours: number; lineId?: string; billable: boolean }) {
+    if (!fid || !lineId || !billable) return;
+    const f = this.fin();
+    const st = this.hrs().lines.find((l) => l.id === lineId)?.stage;
+    const b = f.budgets.find((x) => x.familyId === fid && x.stage === st);
+    if (!b || !st || b.hours === 0) return;
+    const used = this.budgetUsed(fid, st) - (skip && skip.billable && skip.lineId === lineId ? skip.hours : 0) + hours;
+    if (b.cap && used > b.hours && !this.isOps(u)) throw new Error('The budget for this stage is used up. Ask Operations to raise it, or log the time as not billable.');
+    if (!b.warnedAt && used >= (b.hours * b.warnPct) / 100) {
+      b.warnedAt = nowIso();
+      for (const o of this.db.users.filter((x) => this.isOps(x))) this.notify(o.id, u.id, 'finance', 'A family budget is nearly used', undefined, '/family', '/advisor/finance?tab=budgets');
+    }
+  }
+  async budgets(): Promise<FamilyBudget[]> {
+    if (!this.isOps(this.me())) return [];
+    const f = this.fin();
+    return f.budgets.map((b) => ({ ...b, familyName: this.db.families.find((x) => x.id === b.familyId)?.name ?? '', used: this.budgetUsed(b.familyId, b.stage),
+      quoteTitle: f.quotes.find((q) => q.id === b.quoteId)?.title })).sort((a, b) => a.familyName.localeCompare(b.familyName) || STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage));
+  }
+  async saveBudget(fid: string, stage: FamilyBudget['stage'], d: BudgetDraft): Promise<void> {
+    this.finOps('Only Operations sets budgets.');
+    if (!(d.hours >= 0) || !(d.amount >= 0)) throw new Error('Hours and amount cannot be negative.');
+    const f = this.fin();
+    const b = f.budgets.find((x) => x.familyId === fid && x.stage === stage);
+    const v = { hours: d.hours, amount: d.amount, currency: d.currency || f.settings.currency, warnPct: d.warnPct, cap: d.cap, warnedAt: undefined };
+    if (b) Object.assign(b, v); else f.budgets.push({ familyId: fid, stage, ...v });
+    this.persist();
+  }
+  async deleteBudget(fid: string, stage: FamilyBudget['stage']): Promise<void> {
+    this.finOps('Only Operations sets budgets.');
+    const f = this.fin(); f.budgets = f.budgets.filter((b) => !(b.familyId === fid && b.stage === stage)); this.persist();
+  }
+  async saveLineRate(lineId: string, d: LineRate): Promise<void> {
+    this.finOps('Only Operations sets rates.');
+    if (!this.hrs().lines.some((l) => l.id === lineId)) throw new Error('No such line.');
+    this.fin().lineRates[lineId] = { billing: d.billing, rate: d.rate, fixedAmount: d.fixedAmount, currency: d.currency || this.fin().settings.currency };
+    this.persist();
+  }
+  async saveStaffCost(userId: string, d: { from: string; costHour: number; overtimeHour?: number }): Promise<void> {
+    this.finOps('Only Operations sets cost rates.');
+    if (!this.db.users.some((x) => x.id === userId && x.role === 'advisor')) throw new Error('Only for the Entruvant team.');
+    if (!(d.costHour >= 0)) throw new Error('Give the cost an hour.');
+    const f = this.fin();
+    const from = d.from || dayOf(new Date()).slice(0, 8) + '01';
+    f.costs = f.costs.filter((c) => !(c.userId === userId && c.from === from));
+    f.costs.push({ userId, from, costHour: d.costHour, overtimeHour: d.overtimeHour }); this.persist();
+  }
+  async deleteStaffCost(userId: string, from: string): Promise<void> {
+    this.finOps('Only Operations sets cost rates.');
+    const f = this.fin(); f.costs = f.costs.filter((c) => !(c.userId === userId && c.from === from)); this.persist();
+  }
+  async saveOverheadMonth(month: string, amount: number | null, note: string): Promise<void> {
+    this.finOps('Only Operations sets overheads.');
+    const f = this.fin(), m = month.slice(0, 8) + '01';
+    f.overheads = f.overheads.filter((o) => o.month !== m);
+    if (amount !== null) f.overheads.push({ month: m, amount, note: note.slice(0, 300) });
+    this.persist();
+  }
+  async financeData(): Promise<FinanceData | null> {
+    if (!this.isOps(this.me())) return null;
+    const f = this.fin(), { lines } = this.hrs(), { entries, bookings, invoices } = this.tt();
+    const time = new Map<string, FinanceData['time'][number]>();
+    for (const t of entries) {
+      const month = t.workedOn.slice(0, 8) + '01';
+      const k = [t.familyId, t.lineId, t.userId, month, !!t.overtime, t.billable].join('|');
+      const r = time.get(k) ?? { familyId: t.familyId, lineId: t.lineId, userId: t.userId, month, overtime: !!t.overtime, billable: t.billable, hours: 0 };
+      r.hours = round2(r.hours + t.hours); time.set(k, r);
+    }
+    const today = dayOf(new Date());
+    return {
+      settings: { ...f.settings },
+      families: this.db.families.map((x) => ({ id: x.id, name: x.name, stage: x.stage })),
+      lines: lines.map((l) => { const r = f.lineRates[l.id]; return { id: l.id, familyId: l.familyId, stage: l.stage, item: l.item, allocated: l.allocated,
+        billing: r?.billing ?? 'tm', rate: r?.rate, fixedAmount: r?.fixedAmount ?? 0, hasRate: !!r }; }),
+      time: [...time.values()],
+      costs: f.costs.map((c) => ({ ...c, name: this.db.users.find((x) => x.id === c.userId)?.name ?? '' })),
+      overheads: [...f.overheads],
+      bookings: bookings.filter((b) => b.familyId && b.ends >= today).map((b) => ({ familyId: b.familyId!, lineId: b.lineId, starts: b.starts, ends: b.ends, hoursDay: b.hoursDay })),
+      quotes: f.quotes.filter((q) => ['sent', 'draft'].includes(q.status)).map((q) => ({ id: q.id, familyId: q.familyId, name: this.db.families.find((x) => x.id === q.familyId)?.name ?? q.prospect,
+        status: q.status, total: quoteTotal(q.lines, q.discountPct), sentAt: q.sentAt })),
+      invoices: invoices.filter((i) => i.status === 'issued').map((i) => ({ familyId: i.familyId, issuedAt: i.issuedAt, amount: i.amount, paidAt: i.paidAt })),
+      people: this.db.users.filter((x) => x.role === 'advisor' && x.status !== 'disabled').map((x) => ({ id: x.id, name: x.name, teamRole: x.teamRole })),
+    };
+  }
+  /** Mirrors entry_rate: by-the-hour lines at their rate; fixed and not charged add nothing per hour; no line or no rate at the default. */
+  private entryRate(t: StoredTime) {
+    const f = this.fin();
+    const r = t.lineId ? f.lineRates[t.lineId] : undefined;
+    return !r ? f.settings.defaultRate : r.billing === 'tm' ? r.rate : 0;
+  }
+  private invoiceAmount(iid: string) {
+    const { entries } = this.tt();
+    return round2(entries.filter((t) => t.invoiceId === iid).reduce((n, t) => n + t.hours * this.entryRate(t), 0)
+      + this.fin().extras.filter((x) => x.invoiceId === iid).reduce((n, x) => n + x.amount, 0));
+  }
+  async invoiceDetail(iid: string): Promise<InvoiceDetail | null> {
+    if (!this.isOps(this.me())) return null;
+    const f = this.fin(), { entries, invoices } = this.tt(), { lines } = this.hrs();
+    const i = invoices.find((x) => x.id === iid);
+    if (!i) return null;
+    return {
+      id: i.id, currency: i.currency ?? f.settings.currency, amount: i.amount ?? this.invoiceAmount(i.id), dueOn: i.dueOn, paidAt: i.paidAt, paidRef: i.paidRef ?? '', vatRate: f.settings.vatRate,
+      time: entries.filter((t) => t.invoiceId === iid).sort((a, b) => a.workedOn.localeCompare(b.workedOn)).map((t) => { const l = lines.find((x) => x.id === t.lineId); const rate = this.entryRate(t);
+        return { id: t.id, workedOn: t.workedOn, who: this.db.users.find((x) => x.id === t.userId)?.name ?? '', item: l?.item, stage: l?.stage, hours: t.hours, rate, amount: round2(t.hours * rate) }; }),
+      extras: f.extras.filter((x) => x.invoiceId === iid).map(({ id: xid, description, amount }) => ({ id: xid, description, amount })),
+      fixed: lines.filter((l) => l.familyId === i.familyId && f.lineRates[l.id]?.billing === 'fixed' && f.lineRates[l.id].fixedAmount > 0)
+        .map((l) => ({ lineId: l.id, item: l.item, stage: l.stage, fixedAmount: f.lineRates[l.id].fixedAmount, invoiced: round2(f.extras.filter((x) => x.lineId === l.id).reduce((n, x) => n + x.amount, 0)) })),
+    };
+  }
+  async saveInvoiceExtra(iid: string, d: { description: string; amount: number; lineId?: string }): Promise<string> {
+    this.opsOnly();
+    const i = this.tt().invoices.find((x) => x.id === iid && x.status === 'draft');
+    if (!i) throw new Error('That is not a draft.');
+    if (d.description.trim().length < 2) throw new Error('Say what the line is for.');
+    if (!Number.isFinite(d.amount)) throw new Error('Give the amount.');
+    if (d.lineId && !this.hrs().lines.some((l) => l.id === d.lineId && l.familyId === i.familyId)) throw new Error('That line is not on this family\'s plan.');
+    const nid = id();
+    this.fin().extras.push({ id: nid, invoiceId: iid, lineId: d.lineId, description: d.description.trim().slice(0, 200), amount: round2(d.amount) });
+    this.persist(); return nid;
+  }
+  async deleteInvoiceExtra(xid: string): Promise<void> {
+    this.opsOnly();
+    const f = this.fin(), x = f.extras.find((e) => e.id === xid);
+    if (!x || !this.tt().invoices.some((i) => i.id === x.invoiceId && i.status === 'draft')) throw new Error('Only a line on a draft can be removed.');
+    f.extras = f.extras.filter((e) => e.id !== xid); this.persist();
+  }
+  async markInvoicePaid(iid: string, ref: string | null): Promise<void> {
+    this.opsOnly();
+    const i = this.tt().invoices.find((x) => x.id === iid && x.status === 'issued');
+    if (!i) throw new Error('Only an issued invoice can be marked paid.');
+    i.paidAt = ref === null ? undefined : nowIso(); i.paidRef = ref?.trim() ?? ''; this.persist();
   }
 
   async saveFormAnswers(sid: string, given: FormAnswers, submit: boolean): Promise<void> {
