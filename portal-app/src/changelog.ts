@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'A simpler menu',
     changes: [
       { audience: 'family', text: 'The menu is now one page in three groups: your journey, your family’s work, and keeping in touch, with your advisor beside them. What’s new, the roadmap, security and signing out sit in one line at the foot.' },
