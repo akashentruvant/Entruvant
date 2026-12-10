@@ -2461,3 +2461,12 @@ a.dk-tile:hover{border-color:var(--gold2)}
 @media (max-width:760px){.dk-cal li{grid-template-columns:88px minmax(0,1fr);row-gap:2px}.dk-cal .dk-kind{grid-row:2}.dk-cal a{grid-column:2;grid-row:1}.dk-cal li>span.muted{grid-column:2;grid-row:2}}
 @media (max-width:760px){.sx-tbl{min-width:640px}.sx-bar{min-width:110px}}
 @media (max-width:600px){.ot-tbl{min-width:0}.ot-tbl tr>:nth-child(2),.ot-tbl tr>:nth-child(5){display:none}}
+
+/* ---------- Menu button: one definition at every width, last so nothing overrides it.
+   The icon has a fixed box; the label is trimmed to its capital height (text-box) so it centres on the letters,
+   not on the font's line box, which differs between iOS and desktop. Older browsers fall back to line-height 1. */
+header.top .menubtn{align-items:center;line-height:1}
+header.top .menubtn .mb-phone{align-items:center;gap:8px;height:22px;line-height:1}
+header.top .menubtn .mb-phone>svg{display:block;width:20px;height:20px;flex:none;margin:0}
+header.top .menubtn .mb-phone>span{display:block;line-height:1;font-size:15px;text-box:trim-both cap alphabetic}
+@supports not (text-box:trim-both cap alphabetic){header.top .menubtn .mb-phone>span{padding-top:1px}}
