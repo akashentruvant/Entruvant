@@ -1631,6 +1631,14 @@ select t.eq('other notifications are unchanged', (select count(*)::int from noti
 delete from notifications;
 delete from tasks where title in ('Quiet task', 'Emailed task', 'Whole family emailed', 'Team task emailed', 'Margaret asks for an email');
 
+-- Trusted-partner areas (0048)
+set role authenticated;
+select t.as_akash();
+select t.eq('a new area can be used', t.n($$select save_specialist(null, 'Area Test Ltd', 'faith_investing', '', '{}', '', '', '', current_date, true)$$), 1);
+select t.raises('an unknown area is refused', $$select save_specialist(null, 'Bad Area Ltd', 'astrology', '', '{}', '', '', '', current_date, true)$$);
+reset role;
+delete from specialists where name = 'Area Test Ltd';
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

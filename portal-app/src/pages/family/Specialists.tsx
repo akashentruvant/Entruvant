@@ -1,18 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../../data';
-import type { Specialist, SpecialistArea } from '../../data/types';
+import { Link } from 'react-router-dom';
+import type { Specialist } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { AREA, REQ_STATUS, checkedLabel } from '../../ui/specialists';
+import { AREA, AREA_GROUP, AREA_GROUPS, REQ_STATUS, checkedLabel } from '../../ui/specialists';
 
 /** D5 "Trusted partners": firms Entruvant has met and checked. Asking for an introduction goes to our operations team. */
 export default function Specialists() {
   const { data, error, reload } = useLoad(async () => ({ firms: await api.specialists(), mine: await api.specialistRequests() }), []);
-  const [area, setArea] = useState<SpecialistArea | 'all'>('all');
+  const [area, setArea] = useState<string>('all');
   const [asking, setAsking] = useState<string | null>(null);
   if (!data) return <Loading error={error} />;
-  const areas = [...new Set(data.firms.map((f) => f.area))];
-  const shown = data.firms.filter((f) => area === 'all' || f.area === area);
+  // Filter by group (seven), not by each of the thirty areas.
+  const areas = AREA_GROUPS.map((g) => g.group).filter((g) => data.firms.some((f) => AREA_GROUP[f.area] === g));
+  const shown = data.firms.filter((f) => area === 'all' || AREA_GROUP[f.area] === area);
   const open = new Set(data.mine.filter((r) => r.status === 'requested').map((r) => r.specialistId));
   return (
     <>
@@ -32,9 +34,9 @@ export default function Specialists() {
         </section>
       )}
       {areas.length > 1 && (
-        <div className="sp-areas" role="group" aria-label="Area">
+        <div className="sp-areas" role="group" aria-label="Kind of help">
           <button className={area === 'all' ? 'on' : ''} onClick={() => setArea('all')}>All</button>
-          {areas.map((a) => <button key={a} className={area === a ? 'on' : ''} onClick={() => setArea(a)}>{AREA[a]}</button>)}
+          {areas.map((a) => <button key={a} className={area === a ? 'on' : ''} onClick={() => setArea(a)}>{a}</button>)}
         </div>
       )}
       {data.firms.length === 0 ? <p className="muted">Our list of trusted partners is being prepared. Message your advisor if you need someone now.</p> : (
@@ -55,6 +57,20 @@ export default function Specialists() {
           ))}
         </div>
       )}
+
+      <details className="card sp-cover">
+        <summary><span className="lbl">Everything we can help you find</span><small className="muted">{AREA_GROUPS.reduce((n, g) => n + g.areas.length, 0) - 1} areas</small></summary>
+        <p className="muted small" style={{ margin: 0 }}>If you need someone in an area with no firm listed yet, ask your advisor. We introduce only people we have met and checked, and we tell you first about any commercial relationship.</p>
+        <div className="sp-groups">
+          {AREA_GROUPS.filter((g) => g.group !== 'Other').map((g) => (
+            <div key={g.group}>
+              <p className="sp-sub">{g.group}</p>
+              <ul className="sp-glist">{g.areas.map(([k, l, h]) => <li key={k}><b>{l}</b><span>{h}</span></li>)}</ul>
+            </div>
+          ))}
+        </div>
+        <Link className="btn ghost" to="/family/messages">Ask your advisor</Link>
+      </details>
     </>
   );
 }

@@ -179,7 +179,15 @@ export interface TravelRequest {
   userEmail?: string;
 }
 
-export type SpecialistArea = 'technology' | 'legal' | 'tax' | 'philanthropy' | 'investment' | 'family_office' | 'governance' | 'wellbeing' | 'education' | 'property' | 'other';
+/** Must match the area check in 0048. */
+export type SpecialistArea =
+  | 'legal' | 'tax' | 'investment' | 'banking' | 'accounting' | 'insurance' | 'family_office' | 'succession' | 'residency'
+  | 'governance' | 'mediation' | 'next_gen' | 'education' | 'counselling' | 'later_life' | 'special_needs'
+  | 'philanthropy' | 'faith_investing' | 'pastoral'
+  | 'medical' | 'wellbeing' | 'recovery'
+  | 'technology' | 'security' | 'reputation'
+  | 'property' | 'household' | 'art' | 'aviation_marine' | 'travel'
+  | 'other';
 
 /** A firm Entruvant has met and checked (D5, "Trusted partners"). */
 export interface Specialist {

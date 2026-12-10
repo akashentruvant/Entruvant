@@ -1588,3 +1588,7 @@ table.db-stages td{padding:10px;border-bottom:1px solid var(--line);font-variant
 @page{size:A4;margin:18mm 16mm}
 @media print{.pr-wrap{background:#fff;padding:0;min-height:0}.pr-sheet{box-shadow:none;padding:0;max-width:none}.as-fab{display:none!important}}
 @media (max-width:640px){.pr-sheet{padding:32px 24px}.pr-title{font-size:28px}}
+.sp-cover summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
+.sp-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px 28px}
+.sp-glist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.sp-glist li{display:flex;flex-direction:column;font-size:14.5px;line-height:1.35}.sp-glist span{color:var(--mute);font-size:13.5px}

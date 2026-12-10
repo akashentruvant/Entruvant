@@ -5,7 +5,7 @@ import { api } from '../../data';
 import type { Specialist, SpecialistArea, SpecialistRequest, SpecialistRequestStatus } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { AREA, REQ_STATUS, checkedLabel, listing } from '../../ui/specialists';
+import { AREA, AREA_GROUPS, AREA_HINT, REQ_STATUS, checkedLabel, listing } from '../../ui/specialists';
 
 const STATUSES: SpecialistRequestStatus[] = ['requested', 'introduced', 'declined', 'closed'];
 
@@ -110,7 +110,7 @@ function Edit({ firm, onDone, onCancel }: { firm?: Specialist; onDone: () => voi
     <form className="card tv-form" onSubmit={save}>
       <div className="tv-two">
         <label>Firm<input required maxLength={120} value={f.name} onChange={(e) => set('name', e.target.value)} /></label>
-        <label>Area<select value={f.area} onChange={(e) => set('area', e.target.value as SpecialistArea)}>{Object.entries(AREA).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label>Area<select value={f.area} onChange={(e) => set('area', e.target.value as SpecialistArea)}>{AREA_GROUPS.map((g) => <optgroup key={g.group} label={g.group}>{g.areas.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</optgroup>)}</select><small className="muted">{AREA_HINT[f.area]}</small></label>
         <label>Where<input maxLength={120} value={f.location} onChange={(e) => set('location', e.target.value)} placeholder="e.g. London and remote" /></label>
         <label>Checked by us on<input type="date" max={new Date().toISOString().slice(0, 10)} value={f.checkedOn ?? ''} onChange={(e) => set('checkedOn', e.target.value)} /></label>
       </div>
