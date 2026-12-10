@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'The menu opens over the page',
     changes: [
       { audience: 'family', text: 'Discovery now opens on the area you are part-way through, with a photograph and the next question waiting for you. The ten areas sit beneath as tabs, each underlined by how much of it you have answered; the arrows move between them.' },
