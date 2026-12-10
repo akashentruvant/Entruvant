@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 126,
+  commits: 127,
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'For the team, counts beside This week, Tasks, Academy and Trusted partners, from the Monday numbers. Calmer on a phone: two tiles across, the whole menu on one screen. No motion for anyone who has asked their device for less.',
     ],
     proof: 'The menu checks still pass (every page once, no group over seven, Ops-only pages hidden); checked on desktop and phone for Ops, an advisor and a family member',
-    commits: [],
+    commits: ['5b5ac34'],
   },
   {
     date: '2026-12-10', time: '23:58', ref: 'Menu', area: 'Design', status: 'built',
