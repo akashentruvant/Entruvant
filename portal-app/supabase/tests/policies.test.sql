@@ -1863,6 +1863,32 @@ select handle_feedback((select id from tt where k = 'fb'), 'closed', 'Called');
 reset role;
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 
+-- Ten areas over time (0053)
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('a member sees their own rating history', t.n('select * from rating_history'), 1);
+insert into ratings (user_id, family_id, area, now_score, hope_score) values (auth.uid(), '00000000-0000-0000-0000-00000000f001', 'Faith', 4, 7);
+select t.eq('saving a rating records a check-in', t.n('select * from rating_history'), 2);
+update ratings set now_score = 7 where area = 'Family';
+select t.eq('saving again the same day keeps one check-in', t.n($$select * from rating_history where area = 'Family'$$), 1);
+select t.eq('... with the latest score', (select now_score from rating_history where area = 'Family'), 7);
+select t.raises('nobody writes the history directly', $$insert into rating_history (user_id, family_id, area, now_score, hope_score) values (auth.uid(), '00000000-0000-0000-0000-00000000f001', 'Health', 9, 9)$$);
+select t.raises('nobody can change the history', $$update rating_history set now_score = 1$$);
+select t.raises('nobody can delete the history', $$delete from rating_history$$);
+select t.eq('the history is in Download my information', jsonb_array_length(export_my_rating_history()), 2);
+select t.as_user('david');
+select t.eq('another member of the family sees none of it', t.n('select * from rating_history'), 0);
+select t.eq('... nor in their own download', jsonb_array_length(export_my_rating_history()), 0);
+select t.as_user('bob');
+select t.eq('the family''s adviser sees their history', t.n('select * from rating_history'), 2);
+select t.as_user('heath');
+select t.eq('another adviser sees none', t.n('select * from rating_history'), 0);
+select t.as_user('lawrence');
+select t.eq('the Giving adviser sees none', t.n('select * from rating_history'), 0);
+select t.as_user('cef');
+select t.eq('a partner sees none', t.n('select * from rating_history'), 0);
+reset role;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

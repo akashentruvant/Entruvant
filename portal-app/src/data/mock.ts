@@ -33,7 +33,7 @@ import type { TeamDashboard, Specialist, SpecialistRequest, SpecialistRequestSta
   Message,
   OutboxEvent,
   Partner,
-  Rating,
+  Rating, RatingCheckIn,
   Session,
   Stage,
   Task,
@@ -92,6 +92,7 @@ export interface DB {
   cohorts: Cohort[];
   answers: Answer[];
   ratings: Rating[];
+  ratingHistory?: RatingCheckIn[];
   docs: Doc[];
   folders?: DocFolder[];
   travel?: TravelRequest[];
@@ -262,6 +263,7 @@ export class MockBackend implements PortalApi {
       about: 'Demo export: everything in the demo portal that you can see.',
       me: { name: u.name, email: u.email, role: u.role },
       my_answers: fid ? (await this.answers(fid)).filter((a) => a.userId === u.id) : [],
+      my_ten_areas_over_time: fid ? (await this.ratingHistory(fid)).filter((r) => r.userId === u.id) : [],
       documents: fid ? await this.documents(fid) : [],
       messages: fid ? await this.messages(fid) : [],
     };
@@ -502,6 +504,25 @@ export class MockBackend implements PortalApi {
     return clone(u.role === 'advisor' ? all : all.filter((r) => r.userId === u.id));
   }
 
+  async ratingHistory(familyId: string): Promise<RatingCheckIn[]> {
+    const u = this.requireFamily(familyId);
+    const all = this.history().filter((r) => r.familyId === familyId);
+    return clone((u.role === 'advisor' ? all : all.filter((r) => r.userId === u.id)).sort((a, b) => a.day.localeCompare(b.day)));
+  }
+
+  /** Check-ins, seeded for the demo with two earlier rounds so the change over a year shows. */
+  private history(): RatingCheckIn[] {
+    if (!this.db.ratingHistory) {
+      const ago = (m: number) => dayOf(new Date(new Date().getFullYear(), new Date().getMonth() - m, 12));
+      const past: Record<string, [number, number][]> = { Family: [[4, 7], [5, 8]], Legacy: [[3, 6], [3, 7]], Faith: [[6, 8], [7, 8]], Health: [[5, 7], [5, 7]], Business: [[7, 8], [6, 8]], Giving: [[3, 6], [4, 7]] };
+      this.db.ratingHistory = this.db.ratings.flatMap((r) => [
+        ...(r.userId === 'u-margaret' && past[r.area] ? past[r.area].map(([n, h], i) => ({ userId: r.userId, familyId: r.familyId, area: r.area, day: ago(12 - i * 6), now: n, hope: h })) : []),
+        { userId: r.userId, familyId: r.familyId, area: r.area, day: r.updatedAt.slice(0, 10), now: r.now, hope: r.hope },
+      ]);
+    }
+    return this.db.ratingHistory;
+  }
+
   async saveRating(area: string, now: number, hope: number): Promise<Rating> {
     const u = this.requireRole('family');
     const clamp = (n: number) => Math.max(1, Math.min(10, Math.round(n)));
@@ -511,6 +532,10 @@ export class MockBackend implements PortalApi {
       r = { userId: u.id, familyId: u.familyId!, area, now: clamp(now), hope: clamp(hope), updatedAt: nowIso() };
       this.db.ratings.push(r);
     }
+    const h = this.history(), day = dayOf(new Date());
+    const c = h.find((x) => x.userId === u.id && x.area === area && x.day === day);
+    if (c) Object.assign(c, { now: r.now, hope: r.hope });
+    else h.push({ userId: u.id, familyId: r.familyId, area, day, now: r.now, hope: r.hope });
     this.persist();
     return clone(r);
   }
@@ -2863,7 +2888,7 @@ export class MockBackend implements PortalApi {
     if (!/^test\b/i.test(f.name)) throw new Error('Only test families (named "TEST ...") can be deleted here.');
     const people = new Set(this.db.users.filter((x) => x.familyId === familyId).map((x) => x.id));
     const keep = <T extends { familyId?: string }>(xs: T[]) => xs.filter((x) => x.familyId !== familyId);
-    this.db.answers = keep(this.db.answers); this.db.ratings = keep(this.db.ratings); this.db.docs = keep(this.db.docs);
+    this.db.answers = keep(this.db.answers); this.db.ratings = keep(this.db.ratings); if (this.db.ratingHistory) this.db.ratingHistory = keep(this.db.ratingHistory); this.db.docs = keep(this.db.docs);
     this.db.messages = keep(this.db.messages); this.db.tasks = keep(this.db.tasks); this.db.progress = keep(this.db.progress); this.db.audit = keep(this.db.audit).filter((e) => !people.has(e.actorId));
     this.db.invitations = this.db.invitations.filter((i) => !people.has(i.userId));
     this.db.users = this.db.users.filter((x) => !people.has(x.id));

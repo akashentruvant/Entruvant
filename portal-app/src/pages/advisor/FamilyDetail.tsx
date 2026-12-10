@@ -1,3 +1,4 @@
+import { AreasOverTime } from '../../ui/areasOverTime';
 import { Status } from '../../ui/motion';
 import { FamilyHours } from './Hours';
 import FamilyAcademy from './FamilyAcademy';
@@ -125,7 +126,7 @@ function People({ core, reload }: { core: Core; reload: () => void }) {
 
 function Answers({ familyId, members }: { familyId: string; members: User[] }) {
   const [who, setWho] = useState(members[0]?.id ?? '');
-  const { data, error } = useLoad(async () => ({ answers: await api.answers(familyId), ratings: await api.ratings(familyId) }), [familyId]);
+  const { data, error } = useLoad(async () => ({ answers: await api.answers(familyId), ratings: await api.ratings(familyId), history: await api.ratingHistory(familyId) }), [familyId]);
   if (!data) return <Loading error={error} />;
   const mine = data.answers.filter((a) => a.userId === who);
   const rs = data.ratings.filter((r) => r.userId === who);
@@ -165,6 +166,10 @@ function Answers({ familyId, members }: { familyId: string; members: User[] }) {
           })}
         </section>
       </div>
+      <section className="card">
+        <p className="lbl">Ten areas over time</p>
+        <AreasOverTime history={data.history} userId={who} you={false} />
+      </section>
     </>
   );
 }

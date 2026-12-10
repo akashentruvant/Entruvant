@@ -26,7 +26,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   Message,
   OutboxEvent,
   PartnerFamilyView,
-  Rating,
+  Rating, RatingCheckIn,
   Session,
   Stage,
   Task,
@@ -108,6 +108,8 @@ export interface PortalApi {
   saveAnswer(questionId: string, text: string, sharedWith: ShareLevel): Promise<Answer>;
   ratings(familyId: string): Promise<Rating[]>;
   saveRating(area: string, now: number, hope: number): Promise<Rating>;
+  /** Every check-in, oldest first: the person's own, or (for their adviser) the family's. */
+  ratingHistory(familyId: string): Promise<RatingCheckIn[]>;
   documents(familyId: string): Promise<Doc[]>;
   uploadDocument(title: string, file: FileRef, shareWithFamily: boolean): Promise<Doc>;
   recordDocumentView(docId: string): Promise<void>;

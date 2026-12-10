@@ -48,6 +48,10 @@ export function seed(): DB {
     ratings: [
       { userId: 'u-margaret', familyId: 'f-lau', area: 'Family', now: 6, hope: 8, updatedAt: now },
       { userId: 'u-margaret', familyId: 'f-lau', area: 'Legacy', now: 4, hope: 7, updatedAt: now },
+      { userId: 'u-margaret', familyId: 'f-lau', area: 'Faith', now: 8, hope: 9, updatedAt: now },
+      { userId: 'u-margaret', familyId: 'f-lau', area: 'Health', now: 5, hope: 8, updatedAt: now },
+      { userId: 'u-margaret', familyId: 'f-lau', area: 'Business', now: 6, hope: 7, updatedAt: now },
+      { userId: 'u-margaret', familyId: 'f-lau', area: 'Giving', now: 6, hope: 8, updatedAt: now },
     ],
     docs: [
       { id: 'd1', familyId: 'f-lau', title: 'Legacy Snapshot: Margaret', kind: 'snapshot', status: 'published', audience: 'family', authorId: 'u-bob', body: 'What we heard: a builder who wants the next chapter to be chosen, not inherited.\n\nThree threads to pull on in Discovery: the business, the conversation about money, and what Grace and Samuel each want.', createdAt: now, publishedAt: now },

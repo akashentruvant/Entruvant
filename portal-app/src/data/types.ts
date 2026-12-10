@@ -87,6 +87,8 @@ export interface Rating {
   hope: number; // 1-10
   updatedAt: string;
 }
+/** B5: one check-in per person, area and day (saving again that day keeps the last). Seen by the person and their adviser. */
+export interface RatingCheckIn { userId: string; familyId: string; area: string; day: string; now: number; hope: number }
 
 export interface FileRef {
   name: string;

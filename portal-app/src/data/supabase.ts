@@ -10,7 +10,7 @@ import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, Timeshe
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
-  LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
+  LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, RatingCheckIn, Session, Stage, Task, User,
   ShareLevel,
   TwoStepSetup,
   TwoStepStatus,
@@ -314,7 +314,8 @@ export class SupabaseBackend implements PortalApi {
     const pc = await this.sb.rpc('export_my_profile');
     const tm = await this.sb.rpc('export_my_time');
     const fb = await this.sb.rpc('my_ratings');
-    return { ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    const rh = await this.sb.rpc('export_my_rating_history');
+    return { ...(rh.error ? {} : { my_ten_areas_over_time: rh.data }), ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -432,6 +433,14 @@ export class SupabaseBackend implements PortalApi {
     const clamp = (n: number) => Math.max(1, Math.min(10, Math.round(n)));
     const row = { user_id: u.id, family_id: u.familyId, area, now_score: clamp(now), hope_score: clamp(hope), updated_at: new Date().toISOString() };
     return toRating(check(await this.sb.from('ratings').upsert(row, { onConflict: 'user_id,area' }).select().single()));
+  }
+
+  async ratingHistory(familyId: string): Promise<RatingCheckIn[]> {
+    this.me();
+    const r = await this.sb.from('rating_history').select('*').eq('family_id', familyId).order('on_day');
+    // Until 0053 is on this database, the latest ratings are the only check-in.
+    if (r.error) return (await this.ratings(familyId)).map((x) => ({ userId: x.userId, familyId: x.familyId, area: x.area, day: x.updatedAt.slice(0, 10), now: x.now, hope: x.hope }));
+    return (r.data as Row[]).map((x) => ({ userId: x.user_id, familyId: x.family_id, area: x.area, day: x.on_day, now: x.now_score, hope: x.hope_score }));
   }
 
   async documents(familyId: string): Promise<Doc[]> {
