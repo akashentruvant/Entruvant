@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 150,
-  migrations: 54,
+  commits: 157,
+  migrations: 56,
   serverFunctions: 13,
-  databaseChecks: 931,
+  databaseChecks: 960,
   liveChecks: 22,
-  appChecks: 99,
+  appChecks: 104,
   linesOfCode: 17000,
   screens: 65,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'G5', area: 'Finance', status: 'built',
+    title: 'Expenses',
+    detail: [
+      'Any member of staff claims what they spent for the firm: date, category, amount and currency, what it was for, where, and a family if it was for one. A photo or PDF of the receipt (photos made smaller in the browser before upload), or a reason there is none. Mileage is worked out at 45p a mile. Save to submit later, or submit one or several at once.',
+      'Operations approves or sends back with a reason, then marks approved claims paid with a reference, and can download every claim as a spreadsheet. The person is told at each step, never with the amount. Amounts and receipts are seen by the person and Operations only; nobody decides their own claim, and a submitted claim\u2019s receipt cannot be removed.',
+    ],
+    proof: '29 new database checks (960 in all) and 2 app checks; the whole flow checked in the browser on desktop and phone',
+    commits: ['cb7be71'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B32', area: 'Hours', status: 'built',
     title: 'Sales time by prospect, and time to convert',
