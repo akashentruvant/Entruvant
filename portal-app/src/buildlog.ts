@@ -36,7 +36,7 @@ export const BUILD_TOTALS = {
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
   {
-    date: '2026-12-10', time: '23:55', ref: 'F8', area: 'Team console', status: 'built',
+    date: '2026-12-10', time: '23:55', ref: 'F8', area: 'Team console', status: 'live',
     title: 'This week: the Monday numbers',
     detail: [
       'Migration 0045 starts a stage history: every move is recorded with when and who. Until now only the current stage was kept, so time in stage could not be known; existing families start from their last known move.',
@@ -47,7 +47,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['5cf79c1', '0c9cc4a'],
   },
   {
-    date: '2026-12-10', time: '23:40', ref: 'D5', area: 'Families', status: 'built',
+    date: '2026-12-10', time: '23:40', ref: 'D5', area: 'Families', status: 'live',
     title: 'Trusted partners: shown only when what we say is true',
     detail: [
       'The family page says the firms are ones we have met and checked, and under a firm with no relationship text it says we have no commercial relationship with it. Both could have been untrue: a firm saved with no check date, or with the relationship box simply left empty, was shown with those words all the same, and a check from years ago still read as checked.',
@@ -78,7 +78,7 @@ export const BUILD_LOG: BuildEntry[] = [
     commits: ['5f36be3'],
   },
   {
-    date: '2026-12-10', time: '21:30', ref: 'B3', area: 'Academy', status: 'built',
+    date: '2026-12-10', time: '21:30', ref: 'B3', area: 'Academy', status: 'live',
     title: 'Academy monthly connections and the year’s record',
     detail: [
       'Migration 0042: a standing monthly appointment for each participant, scheduled for the year by the family’s advisor, and runnable by any colleague (a facilitator, say). Agenda of up to eight lines; the participant’s preparation (moved, stalled, help wanted); a record afterwards: held or missed, progress, notes for the participant, next steps, development chosen, and team-only notes.',
