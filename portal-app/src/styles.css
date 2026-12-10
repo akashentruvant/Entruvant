@@ -213,6 +213,14 @@ main>*,.stack>*,.card>*{min-width:0;max-width:100%}
   table.grid td[data-label]::before{content:attr(data-label);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:700}
   table.grid td:is([data-label="Task"],[data-label="Name"],[data-label="Lesson"],[data-label="Change"]){flex-basis:100%;font-weight:600;color:var(--navy)}
   table.grid td:is([data-label="Task"],[data-label="Name"],[data-label="Lesson"])::before{display:none}
+  /* Tables of figures: the first cell is the row's name on its own line; the figures sit in an even three-column grid, label over value. */
+  table.grid:has(td.num) tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+  table.grid:has(td.num) td:first-child{grid-column:1/-1;font-weight:600;color:var(--navy);font-size:16px}
+  table.grid:has(td.num) td:first-child::before{display:none}
+  table.grid:has(td.num) td.num{text-align:left;font-variant-numeric:tabular-nums}
+  table.grid:has(td.num) td.bi-ringcell{display:none}
+  table.grid:has(td.num) td.bi-ringcell+td{grid-column:1/-1;font-weight:600;font-size:16px}
+  table.grid:has(td.num) td.bi-ringcell+td::before{display:none}
 }
 @media (max-width:760px){
   .track{grid-template-columns:1fr!important;gap:0}

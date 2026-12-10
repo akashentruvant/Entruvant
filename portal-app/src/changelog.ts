@@ -34,7 +34,8 @@ export const CHANGELOG: Release[] = [
       { audience: 'team', text: 'Each role has its own desk on This week: four headline figures and a ranked Do next list for Delivery, Sales and Giving.' },
       { audience: 'team', text: 'Sales time names the prospect (a HubSpot deal or an introduction) and the step: research, outreach, meetings, proposal, follow-up or admin. Time to convert shows the hours and weeks each family took to join and where the time went. You see your own; Operations sees everyone\u2019s.' },
       { audience: 'team', text: 'The Sales desk reads your HubSpot tasks, meetings and contacts\u2019 key dates. Overdue and this week\u2019s tasks join Do next; the rest wait in Coming up. Read live, never stored, and never the text of notes or tasks.' },
-      { audience: 'team', text: 'Tidier screens: the timer\u2019s Start button and every button beside a field now line up, the Your time page is styled throughout, and no page scrolls sideways on a phone.' },
+      { audience: 'team', text: 'Team this month and the Hours tabs now show the whole team, including anyone invited who has not signed in yet.' },
+      { audience: 'team', text: 'Tidier screens: the timer\u2019s Start button and every button beside a field now line up, the Your time page is styled throughout, and no page scrolls sideways on a phone. On a phone, tables of figures line up in even columns.' },
     ],
   },
   {

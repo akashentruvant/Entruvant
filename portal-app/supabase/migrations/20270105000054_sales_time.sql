@@ -1,4 +1,4 @@
--- 0054 Sales time: which prospect the time was for, and the step of the sale.
+-- 0054 Sales time: which prospect the time was for, and the step of the sale. Also: invited team members count in capacity.
 --   * Time for the firm's sales can name a HubSpot deal (its id and name only: never amounts or notes) or a portal introduction,
 --     and a step: research, outreach, meetings, proposal, follow-up, admin.
 --   * sales_time() adds it up per prospect, so the team can see how long it takes to turn a prospect into a family.
@@ -155,4 +155,79 @@ create or replace function export_my_time() returns jsonb language sql stable se
       from time_entries where user_id = auth.uid()), '[]'::jsonb),
     'time_off', coalesce((select jsonb_agg(jsonb_build_object('kind', kind, 'starts', starts, 'ends', ends, 'days', days, 'status', status) order by starts)
       from time_off where user_id = auth.uid()), '[]'::jsonb))
+$$;
+
+
+-- Everyone on the team counts in capacity, the forecast, bookings and Policy from the day they are invited,
+-- not only once they first sign in, so Operations sees the whole team. Logging time still needs a signed-in account.
+create or replace function utilisation(from_ date, to_ date) returns table (user_id uuid, who text, team_role team_role, capacity numeric, time_off numeric,
+  worked numeric, billable numeric, family_hours numeric, firm_hours numeric)
+language sql stable security definer set search_path = public as $$
+  with s as (select * from time_settings where id = 1),
+  ppl as (
+    select p.id, p.name, p.team_role, coalesce(tp.week_hours, s.week_hours) wh from profiles p cross join s left join time_people tp on tp.user_id = p.id
+    where p.role = 'advisor' and p.status in ('active', 'invited') and coalesce(tp.tracks, true) and (p.id = auth.uid() or is_ops()) and is_staff()
+  )
+  select p.id, p.name, p.team_role,
+    round(p.wh / 5 * (working_days(from_, least(to_, from_ + 366)) - coalesce(o.d, 0)), 1),
+    round(p.wh / 5 * coalesce(o.d, 0), 1),
+    coalesce(sum(t.hours), 0), coalesce(sum(t.hours) filter (where t.billable), 0),
+    coalesce(sum(t.hours) filter (where t.family_id is not null), 0), coalesce(sum(t.hours) filter (where t.family_id is null), 0)
+  from ppl p
+  left join lateral (select sum(case when o.half_day then 0.5 else working_days(greatest(o.starts, from_), least(o.ends, to_)) end) d
+    from time_off o where o.user_id = p.id and o.status = 'approved' and o.ends >= from_ and o.starts <= to_) o on true
+  left join time_entries t on t.user_id = p.id and t.worked_on between from_ and to_
+  group by p.id, p.name, p.team_role, p.wh, o.d
+  order by p.name
+$$;
+
+create or replace function time_policy() returns jsonb language sql stable security definer set search_path = public as $$
+  select case when is_staff() then jsonb_build_object('lockMode', s.lock_mode, 'lockGraceDays', s.lock_grace_days, 'lockedBefore', s.locked_before,
+    'lockDate', time_lock_date(), 'maxHoursDay', s.max_hours_day, 'allowWeekends', s.allow_weekends, 'requireNote', s.require_note,
+    'weekHours', s.week_hours, 'leaveDays', s.leave_days, 'utilisationTarget', s.utilisation_target,
+    'overtimeAllowed', is_ops() or coalesce((select overtime from time_people where user_id = auth.uid()), false),
+    'people', case when is_ops() then coalesce((select jsonb_agg(jsonb_build_object('userId', p.id, 'name', p.name,
+      'weekHours', tp.week_hours, 'leaveDays', tp.leave_days, 'tracks', coalesce(tp.tracks, true), 'overtime', coalesce(tp.overtime, false)) order by p.name)
+      from profiles p left join time_people tp on tp.user_id = p.id where p.role = 'advisor' and p.status in ('active', 'invited')), '[]'::jsonb) end) end
+  from time_settings s where s.id = 1
+$$;
+
+create or replace function save_booking(bid uuid, x jsonb) returns uuid language plpgsql security definer set search_path = public as $$
+declare who uuid := coalesce(nullif(x->>'user_id', '')::uuid, auth.uid()); fid uuid := nullif(x->>'family_id', '')::uuid;
+  int_ text := case when nullif(x->>'family_id', '') is null then coalesce(nullif(x->>'internal', ''), 'other') end; nid uuid;
+begin
+  if not is_staff() then raise exception 'Not allowed'; end if;
+  if who <> auth.uid() and not is_ops() then raise exception 'You book your own time; the Ops lead books for others.'; end if;
+  if not exists (select 1 from profiles where id = who and role = 'advisor' and status in ('active', 'invited')) then raise exception 'Only for the Entruvant team.'; end if;
+  if fid is not null and not (hours_can(fid) or is_ops()) then raise exception 'Not a family you look after.'; end if;
+  if bid is null then
+    insert into time_bookings (user_id, family_id, internal, line_id, starts, ends, hours_day, note, created_by)
+    values (who, fid, int_, nullif(x->>'line_id', '')::uuid, (x->>'starts')::date, coalesce(nullif(x->>'ends', '')::date, (x->>'starts')::date),
+      (x->>'hours_day')::numeric, coalesce(btrim(x->>'note'), ''), auth.uid()) returning id into nid;
+    return nid;
+  end if;
+  update time_bookings set family_id = fid, internal = int_, line_id = nullif(x->>'line_id', '')::uuid, starts = (x->>'starts')::date,
+    ends = coalesce(nullif(x->>'ends', '')::date, (x->>'starts')::date), hours_day = (x->>'hours_day')::numeric, note = coalesce(btrim(x->>'note'), '')
+  where id = bid and (user_id = auth.uid() or is_ops());
+  if not found then raise exception 'No such booking, or not yours.'; end if;
+  return bid;
+end $$;
+
+create or replace function utilisation_forecast(months int default 4) returns table (month date, user_id uuid, who text, capacity numeric, booked numeric, connections numeric)
+language sql stable security definer set search_path = public as $$
+  with s as (select * from time_settings where id = 1),
+  ms as (select m::date m, (m + interval '1 month' - interval '1 day')::date e
+    from generate_series(date_trunc('month', current_date), date_trunc('month', current_date) + make_interval(months => least(greatest(months, 1), 12) - 1), interval '1 month') m),
+  ppl as (select p.id, p.name, coalesce(tp.week_hours, s.week_hours) wh
+    from profiles p cross join s left join time_people tp on tp.user_id = p.id
+    where p.role = 'advisor' and p.status in ('active', 'invited') and coalesce(tp.tracks, true) and is_staff() and (p.id = auth.uid() or is_ops()))
+  select ms.m, p.id, p.name,
+    round(p.wh / 5 * (working_days(ms.m, ms.e) - coalesce((select sum(case when o.half_day then 0.5 else working_days(greatest(o.starts, ms.m), least(o.ends, ms.e)) end)
+      from time_off o where o.user_id = p.id and o.status = 'approved' and o.ends >= ms.m and o.starts <= ms.e), 0)), 1),
+    coalesce((select sum(b.hours_day * working_days(greatest(b.starts, ms.m), least(b.ends, ms.e))) from time_bookings b
+      where b.user_id = p.id and b.ends >= ms.m and b.starts <= ms.e), 0),
+    coalesce((select sum(c.minutes) / 60.0 from academy_connections c join families f on f.id = c.family_id
+      where coalesce(c.runner_id, f.advisor_id) = p.id and c.status = 'scheduled' and c.starts_at::date between ms.m and ms.e), 0)
+  from ms cross join ppl p
+  order by ms.m, p.name
 $$;

@@ -1919,6 +1919,12 @@ set role authenticated;
 select t.as_user('heath');
 select t.eq('the Ops lead sees everyone''s sales time', t.n($$select * from sales_time(current_date - 30, current_date) where deal_ref = '9001'$$), 1);
 reset role;
+update profiles set status = 'invited' where id = '00000000-0000-0000-0000-0000000000b2';
+set role authenticated;
+select t.as_user('heath');
+select t.eq('a team member not yet signed in still counts in capacity', t.n($$select * from utilisation(current_date - 7, current_date) where user_id = '00000000-0000-0000-0000-0000000000b2'$$), 1);
+reset role;
+update profiles set status = 'active' where id = '00000000-0000-0000-0000-0000000000b2';
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 select t.raises('sales fields are for sales time only', $$insert into time_entries (user_id, internal, worked_on, hours, billable, deal_ref) values ('00000000-0000-0000-0000-0000000000b0', 'admin', current_date, 1, false, '1')$$);
 
