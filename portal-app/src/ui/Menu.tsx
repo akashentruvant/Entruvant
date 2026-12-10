@@ -70,7 +70,7 @@ export default function Menu({ role, name, roleLabel, groups, utility, onClose, 
                     <Link ref={gi === 0 && i === 0 ? first : undefined} to={e.to} onClick={onClose}
                       className={`mn-link${e.current ? ' cur' : ''}`} aria-current={e.current ? 'page' : undefined}>
                       {e.label}
-                      {counts[e.to] ? <sup className="mn-count" aria-label={`(${counts[e.to]} need attention)`}>{counts[e.to]}</sup> : null}
+                      {counts[e.to] ? <span className="mn-count" aria-label={`(${counts[e.to]} need attention)`}>{counts[e.to]}</span> : null}
                     </Link>
                   </li>
                 ))}
