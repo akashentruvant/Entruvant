@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 135,
-  migrations: 49,
+  commits: 137,
+  migrations: 50,
   serverFunctions: 12,
-  databaseChecks: 798,
+  databaseChecks: 823,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
-  screens: 59,
+  screens: 62,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B23', area: 'Families', status: 'built',
+    title: 'Forms and questionnaires',
+    detail: [
+      'Staff write a form once, with seven kinds of question (short and long answers, one or several choices, a 1 to 10 scale, yes or no, a date), mark what is required, preview it as the family will see it, and send it to a whole family or chosen members with a due date, a note and an optional email that says only that a form is waiting.',
+      'Each person answers on their own; answers save as they write and lock once sent. Staff see who has answered and read answers by person or by question, and only answers that have been sent; reading them is logged. Families find waiting forms on Home and under Forms, and their answers are part of their data export.',
+    ],
+    proof: '25 new database checks (823 in all); applied on TEST; checked on desktop and phone with demo data',
+    commits: ['4311aa7'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B2', area: 'Giving', status: 'built',
     title: 'Family Giving, reimagined',
