@@ -33,14 +33,14 @@ export default function Travel() {
                   <h3 style={{ margin: '2px 0 4px' }}>{TRAVEL_STATUS[r.status].family}</h3>
                   <p className="muted small">Sent {fmtDate(r.createdAt)}{r.updatedAt !== r.createdAt ? ` · last changed ${fmtDate(r.updatedAt)}` : ''}</p>
                 </div>
-                {(r.status === 'submitted' || r.status === 'in_hand') && <button className="btn ghost" onClick={() => setEditing(r)}>Change</button>}
+                {(r.status === 'submitted' || r.status === 'in_hand') && <button className="btn secondary" onClick={() => setEditing(r)}>Change</button>}
               </div>
               <dl className="tv-sum">{travelSummary(r.details).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
               {r.opsNote && r.status !== 'submitted' && <p className="tv-note"><b>From our team:</b> {r.opsNote}</p>}
               {r.status === 'booked' && <p className="muted small">To change a booked trip, send us a message.</p>}
             </section>
           ))}
-          <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setEditing('new')}>Preferences for another trip</button>
+          <button className="btn secondary" style={{ alignSelf: 'flex-start' }} onClick={() => setEditing('new')}>Preferences for another trip</button>
         </div>
       )}
     </>

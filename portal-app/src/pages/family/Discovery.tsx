@@ -139,7 +139,7 @@ function Snapshot({ familyId }: { familyId: string }) {
         <b>Your fifteen questions</b>
         <span className="muted small">Where most families begin. {data ? `${mine} of ${QUESTIONS.length} answered.` : ''}</span>
       </div>
-      <span className="btn ghost">{mine ? 'Continue' : 'Begin'}</span>
+      <span className="btn secondary">{mine ? 'Continue' : 'Begin'}</span>
     </Link>
   );
 }
@@ -166,7 +166,7 @@ export function DiscoveryArea() {
           shared={data.others.filter((x) => x.questionId === qid)} nameOf={nameOf} />;
       })}
       <nav className="dk-pager" aria-label="Areas">
-        {prev ? <Link className="btn ghost" to={`/family/discovery/${prev.id}`}>← {prev.name}</Link> : <span />}
+        {prev ? <Link className="btn secondary" to={`/family/discovery/${prev.id}`}>← {prev.name}</Link> : <span />}
         {next ? <Link className="btn" to={`/family/discovery/${next.id}`}>{next.name} →</Link> : <Link className="btn" to="/family/discovery">Back to all areas</Link>}
       </nav>
     </>
@@ -185,7 +185,7 @@ function RateArea({ area, existing, onSaved }: { area: string; existing?: Rating
       <div className="dk-sliders">
         <label>Today <b>{now}</b><input type="range" min={1} max={10} value={now} onChange={(e) => setNow(+e.target.value)} /></label>
         <label>In a year <b>{hope}</b><input type="range" min={1} max={10} value={hope} onChange={(e) => setHope(+e.target.value)} /></label>
-        <button className="btn ghost" disabled={busy || !dirty} onClick={async () => { setBusy(true); await api.saveRating(area, now, hope); setBusy(false); onSaved(); }}>
+        <button className="btn secondary" disabled={busy || !dirty} onClick={async () => { setBusy(true); await api.saveRating(area, now, hope); setBusy(false); onSaved(); }}>
           {busy ? 'Saving…' : dirty ? 'Save rating' : 'Saved'}
         </button>
       </div>

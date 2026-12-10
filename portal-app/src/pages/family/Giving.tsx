@@ -173,8 +173,8 @@ export default function Giving() {
                   <p className="lbl">Your review</p>
                   <p className="small muted" style={{ margin: 0 }}>Tell {first} where you stand. You can change your answer until the strategy is final.</p>
                   <div className="inl" style={{ flexWrap: 'wrap' }}>
-                    <button className={mine?.decision === 'agreed' ? 'btn' : 'btn ghost'} onClick={() => review('agreed')}>I am happy with this draft</button>
-                    <button className={mine?.decision === 'changes' ? 'btn' : 'btn ghost'} onClick={() => review('changes')}>I would like changes</button>
+                    <button className={mine?.decision === 'agreed' ? 'btn' : 'btn secondary'} onClick={() => review('agreed')}>I am happy with this draft</button>
+                    <button className={mine?.decision === 'changes' ? 'btn' : 'btn secondary'} onClick={() => review('changes')}>I would like changes</button>
                   </div>
                   {mine?.decision === 'changes' && <p className="small muted" style={{ margin: 0 }}>Say what you would change in a comment, or suggest a different split above.</p>}
                   <p className="lbl" style={{ marginTop: 8 }}>The family</p>
@@ -270,7 +270,7 @@ export default function Giving() {
             {dd.map((r) => (
               <DDCard key={r.id} r={r} who={r.requestedBy === me.id ? 'you' : name(r.requestedBy)} advisor={advisor}
                 actions={r.requestedBy === me.id && ['requested', 'scoping'].includes(r.stage)
-                  ? <button className="link small" style={{ alignSelf: 'flex-start' }} onClick={() => withdraw(r)}>Withdraw this request</button> : undefined} />
+                  ? <button className="link small danger" style={{ alignSelf: 'flex-start' }} onClick={() => withdraw(r)}>Withdraw this request</button> : undefined} />
             ))}
           </div>
         )}

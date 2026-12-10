@@ -4,7 +4,7 @@ import { DealBody } from './Deal';
 import { Peek, Seg, Toolbar, useListKeys } from '../../ui/lin';
 import { api } from '../../data';
 import { fmtDate, useLoad } from '../../ui/hooks';
-import { Loading } from '../../ui/bits';
+import { Loading, PageHead } from '../../ui/bits';
 import type { AccessPreview, Pipeline, PipelineDeal } from '../../data/types';
 
 const money = (n: number) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', maximumFractionDigits: 0 });
@@ -17,7 +17,7 @@ export default function HubSpot() {
 
   return (
     <div className="rm">
-      <div className="lx-head"><h1>Pipeline</h1><span className="rm-count">read-only, live from HubSpot</span></div>
+      <PageHead label="Families" title="Pipeline">Read-only, live from HubSpot.</PageHead>
       {pipe.data ? <Board p={pipe.data} onRefresh={() => setN(n + 1)} onPick={setPid} /> : <Loading error={pipe.error} />}
       <details className="card">
         <summary className="lbl" style={{ cursor: 'pointer' }}>Sent from the portal to HubSpot</summary>
@@ -82,8 +82,8 @@ function Board({ p, onRefresh, onPick }: { p: Pipeline; onRefresh: () => void; o
         <span className="lx-stat"><b>{open.length}</b>&nbsp;open</span>
         {total > 0 && <span className="lx-stat"><b>{money(total)}</b>&nbsp;open value</span>}
         <span className="small muted">Live from HubSpot {new Date(p.fetchedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}</span>
-        <button className="lx-btn" onClick={onRefresh}>Refresh</button>
-        <a className="lx-btn" href={`https://app.hubspot.com/contacts/52372476/objects/0-3/views/all/board?pipeline=${p.pipelineId}`} target="_blank" rel="noreferrer">HubSpot ↗</a>
+        <button className="btn secondary sm" onClick={onRefresh}>Refresh</button>
+        <a className="btn secondary sm" href={`https://app.hubspot.com/contacts/52372476/objects/0-3/views/all/board?pipeline=${p.pipelineId}`} target="_blank" rel="noreferrer">HubSpot ↗</a>
       </Toolbar>
 
       {view === 'board' ? (
@@ -138,9 +138,9 @@ function Board({ p, onRefresh, onPick }: { p: Pipeline; onRefresh: () => void; o
       {current && (
         <Peek label={`Deal · ${p.stages.find((s) => s.id === current.stageId)?.label ?? ''}`} onClose={() => setPeek(null)} wide>
           <div className="lx-actions">
-            <Link className="lx-btn" to={`/advisor/hubspot/${current.id}`}>Open full page</Link>
-            <a className="lx-btn" href={current.url} target="_blank" rel="noreferrer">HubSpot ↗</a>
-            {current.familyId ? <Link className="lx-btn primary" to={`/advisor/families/${current.familyId}`}>Open family</Link> : <SendAccess deal={current} onDone={onRefresh} />}
+            <Link className="btn secondary sm" to={`/advisor/hubspot/${current.id}`}>Open full page</Link>
+            <a className="btn secondary sm" href={current.url} target="_blank" rel="noreferrer">HubSpot ↗</a>
+            {current.familyId ? <Link className="btn sm" to={`/advisor/families/${current.familyId}`}>Open family</Link> : <SendAccess deal={current} onDone={onRefresh} />}
           </div>
           <DealBody dealId={current.id} />
         </Peek>
@@ -183,14 +183,14 @@ function SendAccess({ deal, onDone }: { deal: PipelineDeal; onDone: () => void }
 
   if (!SEND_ACCESS_ON) return (
     <span title="Live, but switched off for now. Nobody can send access from here yet." style={{ cursor: 'not-allowed', display: 'inline-block' }}>
-      <button className="btn ghost" style={{ padding: '4px 10px', fontSize: 13, opacity: 0.35, pointerEvents: 'none' }} disabled aria-disabled="true">Send access</button>
+      <button className="btn secondary" style={{ padding: '4px 10px', fontSize: 13, opacity: 0.35, pointerEvents: 'none' }} disabled aria-disabled="true">Send access</button>
       <span className="small muted" style={{ marginLeft: 6 }}>Live · offline</span>
     </span>
   );
   if (msg) return <p className="small" role="status">{msg}</p>;
   if (!p) return (
     <>
-      <button className="btn ghost" style={{ padding: '4px 10px', fontSize: 13 }} onClick={open} disabled={busy}>{busy ? 'Checking…' : 'Send access'}</button>
+      <button className="btn secondary" style={{ padding: '4px 10px', fontSize: 13 }} onClick={open} disabled={busy}>{busy ? 'Checking…' : 'Send access'}</button>
       {err && <p className="err small" role="alert">{err}</p>}
     </>
   );

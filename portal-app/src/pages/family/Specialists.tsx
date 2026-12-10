@@ -52,7 +52,7 @@ export default function Specialists() {
               <p className="muted small" style={{ margin: 0 }}>{checkedLabel(f.checkedOn)}</p>
               {asking === f.id ? <Ask firm={f} onCancel={() => setAsking(null)} onDone={() => { setAsking(null); reload(); }} />
                 : open.has(f.id) ? <p className="small"><b>You have asked for this introduction.</b> We will be in touch.</p>
-                : <button className="btn ghost" onClick={() => setAsking(f.id)}>Ask for an introduction</button>}
+                : <button className="btn secondary" onClick={() => setAsking(f.id)}>Ask for an introduction</button>}
             </section>
           ))}
         </div>
@@ -69,7 +69,7 @@ export default function Specialists() {
             </div>
           ))}
         </div>
-        <Link className="btn ghost" to="/family/messages">Ask your advisor</Link>
+        <Link className="btn secondary" to="/family/messages">Ask your advisor</Link>
       </details>
     </>
   );
@@ -113,7 +113,7 @@ function ComingSoon() {
         <p className="lbl">Coming soon</p>
         <h2>We are welcoming our first trusted partners</h2>
         <p>Over the coming weeks we will add the specialists we have met, checked and would send our own families to. Each comes with what families most often ask them for, and any relationship we have with them, stated plainly.</p>
-        <Link className="btn ghost" to="/family/messages">Need someone now? Ask your advisor</Link>
+        <Link className="btn secondary" to="/family/messages">Need someone now? Ask your advisor</Link>
       </section>
 
       <div className="sp-steps">

@@ -81,20 +81,20 @@ function Letter({ p, onDone }: { p: P; onDone: () => void }) {
           {mode === 'read' && (
             <div className="cal-btns">
               <button className="btn" onClick={() => setMode('accept')}>Accept</button>
-              <button className="btn ghost" onClick={() => setMode('decline')}>Decline</button>
-              <Link className="btn ghost" to="/family/messages">Ask a question</Link>
+              <button className="btn secondary" onClick={() => setMode('decline')}>Decline</button>
+              <Link className="btn secondary" to="/family/messages">Ask a question</Link>
             </div>
           )}
           {mode === 'accept' && (
             <div className="stack">
               <p>By accepting, you agree to the stages, fees and terms above on behalf of your family. Your advisor is told straight away and your plan is set up.</p>
-              <div className="cal-btns"><BusyButton busy={busy} onClick={() => decide(true)}>Accept the proposal</BusyButton><button className="btn ghost" onClick={() => setMode('read')}>Back</button></div>
+              <div className="cal-btns"><BusyButton busy={busy} onClick={() => decide(true)}>Accept the proposal</BusyButton><button className="btn secondary" onClick={() => setMode('read')}>Back</button></div>
             </div>
           )}
           {mode === 'decline' && (
             <div className="stack">
               <label>Would you tell us why? (optional, read only by the team)<textarea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-              <div className="cal-btns"><BusyButton busy={busy} className="btn ghost" onClick={() => decide(false)}>Decline the proposal</BusyButton><button className="btn ghost" onClick={() => setMode('read')}>Back</button></div>
+              <div className="cal-btns"><BusyButton busy={busy} className="btn secondary" onClick={() => decide(false)}>Decline the proposal</BusyButton><button className="btn secondary" onClick={() => setMode('read')}>Back</button></div>
             </div>
           )}
           {err && <p className="err" role="alert">{err}</p>}

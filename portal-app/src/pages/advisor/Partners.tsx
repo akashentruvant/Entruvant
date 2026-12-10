@@ -16,7 +16,7 @@ export function PartnersList() {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <PageHead label="Partners" title="Partnerships">
+      <PageHead label="Network" title="Partnerships">
         Each partner's opportunity, joint plan, impact, agreement outline and co-branded documents. Sales and Operations edit; everyone on the team can read.
       </PageHead>
       <section className="card">
@@ -45,9 +45,8 @@ export function PartnerConsole() {
   const tabs: [Tab, string][] = [['overview', 'Overview'], ['plan', 'Joint plan'], ['agreement', 'Agreement outline'], ['documents', 'Documents']];
   return (
     <>
-      <Link to="/advisor/partners" className="small">← Partnerships</Link>
-      <PageHead label="Partner" title={data.w.partnerName}>{data.w.leadName ? `Lead: ${data.w.leadName}` : 'No lead named yet.'}</PageHead>
-      <div className="seg" role="tablist" style={{ marginBottom: 18 }}>
+      <PageHead crumbs={[{ to: '/advisor/partners', label: 'Partners' }, { label: data.w.partnerName }]} title={data.w.partnerName}>{data.w.leadName ? `Lead: ${data.w.leadName}` : 'No lead named yet.'}</PageHead>
+      <div className="tabs wide scrollx" role="tablist">
         {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setQ({ tab: k })}>{l}</button>)}
       </div>
       {tab === 'overview' && (
@@ -79,7 +78,7 @@ function Opportunity({ w, editor, onDone }: { w: PartnerWorkspace; editor: boole
       <label>The opportunity (the partner reads this)<textarea rows={6} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} /></label>
       <label>Entruvant lead<select value={lead} onChange={(e) => setLead(e.target.value)}><option value="">No one named</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="qrow" style={{ justifyContent: 'flex-start' }}><button className="btn">Save</button><button type="button" className="link" onClick={() => setEditing(false)}>Cancel</button></div>
+      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn secondary" onClick={() => setEditing(false)}>Cancel</button></div>
     </form>
   );
   return (
@@ -117,7 +116,7 @@ function AgreementEdit({ w, editor, onDone }: { w: PartnerWorkspace; editor: boo
       ))}
       {rows.length < 12 && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setRows([...rows, { heading: '', text: '' }])}>Add a part</button>}
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="qrow" style={{ justifyContent: 'flex-start' }}><button className="btn">Save</button><button type="button" className="link" onClick={() => { setRows(w.agreement); setEditing(false); }}>Cancel</button></div>
+      <div className="btn-row"><button className="btn">Save</button><button type="button" className="btn secondary" onClick={() => { setRows(w.agreement); setEditing(false); }}>Cancel</button></div>
     </form>
   );
 }
@@ -168,8 +167,8 @@ function DocEdit({ pid, doc, onDone }: { pid: string; doc?: PartnerDoc; onDone: 
       {err && <p className="err" role="alert">{err}</p>}
       <div className="qrow" style={{ justifyContent: 'flex-start' }}>
         <button className="btn">Publish to the partner</button>
-        <button type="button" className="btn ghost" onClick={() => save(false)}>Save as draft</button>
-        {doc && <button type="button" className="link" onClick={async () => { if (confirm('Remove this document?')) { await api.deletePartnerDoc(doc.id); onDone(); } }}>Remove</button>}
+        <button type="button" className="btn secondary" onClick={() => save(false)}>Save as draft</button>
+        {doc && <button type="button" className="link danger" onClick={async () => { if (confirm('Remove this document?')) { await api.deletePartnerDoc(doc.id); onDone(); } }}>Remove</button>}
         <button type="button" className="link" onClick={onDone}>Cancel</button>
       </div>
     </form>

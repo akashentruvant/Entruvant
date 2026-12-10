@@ -273,7 +273,7 @@ function MorePanel({ item, audience, onOpen, known }: { item: RItem; audience: A
         </section>
       )}
       {t?.ref && <p className="rm-ref"><span className="lbl">Reference</span>{t.ref}</p>}
-      {done && own.open && <Link className="btn ghost rm-open" to={own.open}>Open it in the portal</Link>}
+      {done && own.open && <Link className="btn secondary rm-open" to={own.open}>Open it in the portal</Link>}
     </div>
   );
 }

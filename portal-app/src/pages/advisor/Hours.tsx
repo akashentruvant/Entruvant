@@ -171,7 +171,7 @@ function BookTime({ familyId, lines, onDone }: { familyId: string; lines: HourLi
         <label>Hours a day<input type="number" min="0.25" max="12" step="0.25" required value={f.hoursDay} onChange={(e) => setF({ ...f, hoursDay: e.target.value })} /></label>
       </div>
       <label>Note<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
-      <div className="cal-btns"><BusyButton busy={busy}>Book</BusyButton><button type="button" className="btn ghost" onClick={() => setOpen(false)}>Cancel</button></div>
+      <div className="cal-btns"><BusyButton busy={busy}>Book</BusyButton><button type="button" className="btn secondary" onClick={() => setOpen(false)}>Cancel</button></div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
   );
@@ -209,7 +209,7 @@ function EntryRow({ t, canRemove, onDone }: { t: TimeEntry; canRemove: boolean; 
       <td>{t.item ?? <span className="muted">Other</span>}{t.note && <span className="muted small"> · {t.note}</span>}{err && <span className="err small"> {err}</span>}</td>
       <td className="num">{fmtH(t.hours)}</td>
       <td>{!t.billable ? <span className="pill p-later">Not billable</span> : t.invoicedAt ? <span className="pill p-done">{t.invoiceRef}</span> : <span className="pill p-next">To invoice</span>}</td>
-      <td>{canRemove && <button className="link" onClick={remove}>Remove</button>}</td>
+      <td>{canRemove && <button className="link danger" onClick={remove}>Remove</button>}</td>
     </tr>
   );
 }
@@ -276,7 +276,7 @@ function LineForm({ familyId, line, onDone }: { familyId: string; line?: HourLin
         <label><input type="checkbox" checked={f.perYear} onChange={(e) => setF({ ...f, perYear: e.target.checked })} /> Each year</label>
       </div>
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="cal-btns"><button className="btn">{line ? 'Save' : 'Add line'}</button><button type="button" className="btn ghost" onClick={onDone}>Cancel</button>{line && <button type="button" className="link" onClick={remove}>Remove line</button>}</div>
+      <div className="cal-btns"><button className="btn">{line ? 'Save' : 'Add line'}</button><button type="button" className="btn secondary" onClick={onDone}>Cancel</button>{line && <button type="button" className="link danger" onClick={remove}>Remove line</button>}</div>
     </form>
   );
 }
@@ -350,11 +350,11 @@ export default function HoursOverview() {
     const [weeks, off, inv] = await Promise.all([api.timesheetWeeks(plusDays(t, -120), t), api.timeOff(plusDays(t, -30), plusDays(t, 365)), api.invoices()]);
     return { waiting: weeks.filter((w) => w.status === 'submitted').length + off.filter((o) => o.status === 'requested').length, drafts: inv.filter((i) => i.status === 'draft').length };
   }, [me.id]);
-  if (me.teamRole !== 'ops') return <><PageHead label="Hours" title="Hours and invoicing" /><p className="muted">Approvals, invoicing and the time policy are with the Ops lead. Log your own time under Your time, and see a family’s budget on its Hours tab.</p></>;
+  if (me.teamRole !== 'ops') return <><PageHead label="Finance" title="Hours and invoicing" /><p className="muted">Approvals, invoicing and the time policy are with the Ops lead. Log your own time under Your time, and see a family’s budget on its Hours tab.</p></>;
   const c = counts.data ?? { waiting: 0, drafts: 0 };
   return (
     <>
-      <PageHead label="Hours" title="Hours and invoicing">
+      <PageHead label="Finance" title="Hours and invoicing">
         The firm’s time in one place: each family’s budget, timesheets and time off to approve, utilisation, the months ahead, bookings, invoice drafts, sales time and the rules. Amounts, profit and the rate card are under Finance.
       </PageHead>
       <OpsTabs tab={tab} go={go} waiting={c.waiting} drafts={c.drafts} />

@@ -155,7 +155,7 @@ export default function NewTask() {
           <span className="small muted nt-sum">{made || summary}</span>
           {canEmail && <label className="nt-more" title="Sends one email saying a task is waiting: never what it is or who it is from"><input type="checkbox" checked={f.emailAssignee} onChange={(e) => setF({ ...f, emailAssignee: e.target.checked })} /> Tell them by email</label>}
           <label className="nt-more"><input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} /> Create more</label>
-          <button className="lx-btn primary" disabled={!f.title.trim() || busy}>{busy ? 'Creating…' : 'Create task'} <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}↵</kbd></button>
+          <button className="btn sm" disabled={!f.title.trim() || busy}>{busy ? 'Creating…' : 'Create task'} <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}↵</kbd></button>
         </div>
         {toFamily && visibility === 'family' && !later && <p className="nt-note">The family will see this on their Tasks page.</p>}
       </form>

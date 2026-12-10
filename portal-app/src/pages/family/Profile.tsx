@@ -67,8 +67,8 @@ export default function Profile() {
         </div>
         <div className="pp-acts">
           {own && !editing && <button className="btn" onClick={() => setEditing(true)}>Edit profile</button>}
-          {!own && c.email && <a className="btn ghost" href={`mailto:${c.email}`}>Email</a>}
-          {!own && me.role === 'family' && c.role === 'advisor' && <Link className="btn ghost" to="/family/messages">Message</Link>}
+          {!own && c.email && <a className="btn secondary" href={`mailto:${c.email}`}>Email</a>}
+          {!own && me.role === 'family' && c.role === 'advisor' && <Link className="btn secondary" to="/family/messages">Message</Link>}
         </div>
       </header>
 
@@ -173,7 +173,7 @@ function EditCard({ c, isFamily, onDone }: { c: ProfileCard; isFamily: boolean; 
           <p className="fm-k">Photograph</p>
           <p className="small muted">A clear photograph of your face helps families and colleagues know who they are speaking to. It is cropped to a square and its hidden details, such as where it was taken, are removed before it leaves your device.</p>
           <div className="fm-bq-act">
-            <button type="button" className="btn ghost" onClick={() => file.current?.click()}>{shown ? 'Change photograph' : 'Add a photograph'}</button>
+            <button type="button" className="btn secondary" onClick={() => file.current?.click()}>{shown ? 'Change photograph' : 'Add a photograph'}</button>
             {shown && <button type="button" className="link small" onClick={() => setPhoto(null)}>Remove</button>}
           </div>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
@@ -214,7 +214,7 @@ function EditCard({ c, isFamily, onDone }: { c: ProfileCard; isFamily: boolean; 
           <span>Let other Entruvant families see my name, photograph, title, this line and my badges. Never your phone, where you live, your answers or anything else.</span></label>
       )}
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="fm-bq-act"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button><button type="button" className="btn ghost" onClick={onDone}>Cancel</button></div>
+      <div className="fm-bq-act"><button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button><button type="button" className="btn secondary" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }

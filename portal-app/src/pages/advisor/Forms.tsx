@@ -31,7 +31,7 @@ export default function Forms() {
   const go = (t: 'sent' | 'forms') => setParams(t === 'sent' ? {} : { tab: t }, { replace: true });
   return (
     <>
-      <PageHead label="Forms" title="Forms and questionnaires">
+      <PageHead label="Your day" title="Forms and questionnaires" actions={<button className="btn" onClick={() => setEditing('new')}>New form</button>}>
         Write a form once and send it to a family, or to chosen members of one. Each person answers on their own; you see who has answered, and their answers once sent.
       </PageHead>
       <div className="between" style={{ alignItems: 'center' }}>
@@ -39,7 +39,6 @@ export default function Forms() {
           <button role="tab" aria-selected={tab === 'sent'} className={tab === 'sent' ? 'on' : ''} onClick={() => go('sent')}>Sent ({sends.length})</button>
           <button role="tab" aria-selected={tab === 'forms'} className={tab === 'forms' ? 'on' : ''} onClick={() => go('forms')}>Forms ({forms.filter((f) => !f.archived).length})</button>
         </div>
-        <button className="btn" onClick={() => setEditing('new')}>New form</button>
       </div>
 
       {sending && <SendPanel form={sending} families={families} onClose={(sent) => { setSending(null); if (sent) { reload(); go('sent'); } }} />}
@@ -62,7 +61,7 @@ export default function Forms() {
                 </div>
                 <div className="fm-bq-act">
                   {!f.archived && <button className="btn" onClick={() => setSending(f)}>Send</button>}
-                  <button className="btn ghost" onClick={() => setEditing(f)}>Edit</button>
+                  <button className="btn secondary" onClick={() => setEditing(f)}>Edit</button>
                   <button className="link small" onClick={async () => { await api.archiveForm(f.id, !f.archived); reload(); }}>{f.archived ? 'Restore' : 'Archive'}</button>
                 </div>
               </div>
@@ -103,8 +102,7 @@ function Responses({ sendId, onBack }: { sendId: string; onBack: () => void }) {
   const answered = s.recipients.filter((r) => r.status === 'submitted');
   return (
     <>
-      <p className="small"><button className="link" onClick={onBack}>‹ Forms</button></p>
-      <PageHead label={`${s.familyName} · sent ${fmtDate(s.sentAt)} by ${s.sentByName}`} title={s.title}>
+      <PageHead crumbs={[{ label: 'Forms', onClick: onBack }, { label: s.title }]} label={`${s.familyName} · sent ${fmtDate(s.sentAt)} by ${s.sentByName}`} title={s.title}>
         {s.due ? `Due ${fmtDate(s.due)}. ` : ''}{answered.length} of {s.recipients.length} answered.
       </PageHead>
       <div className="fm-people">
@@ -254,7 +252,7 @@ function Builder({ form, onDone }: { form: FormDef | null; onDone: () => void })
               </div>
             </section>
           ))}
-          <button className="btn ghost" onClick={() => setQs([...qs, blank(qs.length)])} disabled={qs.length >= 60}>Add a question</button>
+          <button className="btn secondary" onClick={() => setQs([...qs, blank(qs.length)])} disabled={qs.length >= 60}>Add a question</button>
         </div>
       )}
       <div className="fm-bar">

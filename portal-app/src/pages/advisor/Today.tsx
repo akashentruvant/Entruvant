@@ -264,7 +264,7 @@ function Sales() {
   const joined = intros.data?.filter((i) => i.status === 'joined' && i.createdAt >= iso(-90)).length ?? 0;
   const next: NextItem[] = [
     ...fresh.map((i) => ({ key: `i${i.id}`, kind: 'Contact', tone: (daysSince(i.createdAt) >= 3 ? 'red' : 'amber') as 'red' | 'amber', rank: 0, at: i.createdAt, title: i.familyName, sub: `${i.contactName} · introduced ${ago(i.createdAt)}`, to: '/advisor/introductions',
-      action: <button className="btn ghost sm" onClick={() => contacted(i.id)}>Mark contacted</button> })),
+      action: <button className="btn secondary sm" onClick={() => contacted(i.id)}>Mark contacted</button> })),
     ...(p ? stale.map((d) => ({ key: `d${d.id}`, kind: 'Follow up', tone: 'amber' as const, rank: 1, at: d.updated, title: d.name, sub: `${p.stages.find((s) => s.id === d.stageId)?.label} · no update ${ago(d.updated)}`, to: `/advisor/hubspot/${d.id}` })) : []),
     ...reminderItems(r),
   ];

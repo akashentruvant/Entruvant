@@ -20,7 +20,7 @@ export default function SpecialistsConsole() {
   const waiting = data.reqs.filter((r) => r.status === 'requested').length;
   return (
     <>
-      <PageHead label="Trusted partners" title="Specialists">
+      <PageHead label="Families" title="Trusted partners">
         {ops ? 'Introduction requests come to you. Families see a firm’s commercial relationship with us before they ask; each request records the wording they saw and whether they let us share where they are in the journey.'
           : 'Introduction requests from your families. Operations makes the introduction.'}
       </PageHead>

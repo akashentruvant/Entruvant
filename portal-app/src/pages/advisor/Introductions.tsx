@@ -10,7 +10,7 @@ export default function AdvisorIntros() {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <PageHead label="Advisor console" title="Partner introductions">Families introduced by partners. The partner sees the status you set here.</PageHead>
+      <PageHead label="Families" title="Partner introductions">Families introduced by partners. The partner sees the status you set here.</PageHead>
       <section className="card">
         {data.length === 0 && <p className="muted">No introductions yet.</p>}
         {data.map((i) => (

@@ -1,12 +1,45 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { STAGES, stageIndex } from '../content';
 import type { Stage } from '../data/types';
 
-export function PageHead({ label, title, children }: { label: string; title: ReactNode; children?: ReactNode }) {
+export type Crumb = { to?: string; label: ReactNode; onClick?: () => void };
+
+/** Where a detail page sits: each step back is a link, the last step is this page. */
+export function Crumbs({ items }: { items: Crumb[] }) {
   return (
-    <div className="phead">
-      <p className="lbl">{label}</p>
-      <h1>{title}</h1>
+    <nav className="crumbs" aria-label="Breadcrumb">
+      <ol>
+        {items.map((c, i) => {
+          const last = i === items.length - 1;
+          return (
+            <li key={i}>
+              {last ? <span aria-current="page">{c.label}</span>
+                : c.to ? <Link to={c.to}>{c.label}</Link>
+                : <button type="button" className="crumb-btn" onClick={c.onClick}>{c.label}</button>}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/**
+ * The page header: eyebrow label, the one h1, a lead line, and the page's actions on the right
+ * (the primary action last, nearest the edge). Detail pages pass crumbs instead of relying on Back.
+ */
+export function PageHead({ label, title, children, actions, crumbs }: { label?: string; title: ReactNode; children?: ReactNode; actions?: ReactNode; crumbs?: Crumb[] }) {
+  return (
+    <div className={`phead${actions ? ' has-acts' : ''}`}>
+      {crumbs && crumbs.length > 0 && <Crumbs items={crumbs} />}
+      <div className="phead-row">
+        <div className="phead-txt">
+          {label && <p className="lbl">{label}</p>}
+          <h1>{title}</h1>
+        </div>
+        {actions && <div className="phead-acts">{actions}</div>}
+      </div>
       {children && <p className="muted lead">{children}</p>}
     </div>
   );

@@ -110,7 +110,7 @@ function Mine({ list, onChange }: { list: Expense[]; onChange: () => void }) {
         <div className="ex-bar">
           <button className="btn" onClick={() => { setEditing('new'); setMsg(''); }}>New claim</button>
           {open.length > 0 && (
-            <BusyButton busy={busy} className="btn ghost" disabled={!(chosen.length || ready.length)} onClick={() => submit((chosen.length ? chosen : ready).map((e) => e.id))}>
+            <BusyButton busy={busy} className="btn secondary" disabled={!(chosen.length || ready.length)} onClick={() => submit((chosen.length ? chosen : ready).map((e) => e.id))}>
               {chosen.length ? `Submit ${chosen.length} chosen · ${totals(chosen)}` : `Submit all ready · ${totals(ready)}`}
             </BusyButton>
           )}
@@ -180,8 +180,8 @@ function Row({ e, pick, onEdit, onChange, who, children }: {
           <>
             <span className={`pill ${STATUS[e.status][1]}`}>{STATUS[e.status][0]}</span>
             {editable && !who && onEdit && <button className="link" onClick={() => onEdit(e)}>Edit</button>}
-            {editable && !who && <button className="link" disabled={busy} onClick={() => confirm('Delete this claim?') && act(() => api.deleteExpense(e.id))}>Delete</button>}
-            {e.status === 'submitted' && !who && <button className="link" disabled={busy} onClick={() => act(() => api.withdrawExpense(e.id))}>Withdraw</button>}
+            {editable && !who && <button className="link danger" disabled={busy} onClick={() => confirm('Delete this claim?') && act(() => api.deleteExpense(e.id))}>Delete</button>}
+            {e.status === 'submitted' && !who && <button className="link danger" disabled={busy} onClick={() => act(() => api.withdrawExpense(e.id))}>Withdraw</button>}
           </>
         )}
       </span>
@@ -277,7 +277,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
           <span className="ex-file"><b>{d.receipt.name}</b> <span className="muted small">{fmtSize(d.receipt.size)}</span>
             <button className="link" onClick={() => set({ receipt: null, receiptPath: undefined })}>Remove</button></span>
         ) : !noReceipt && (
-          <button className="btn ghost" onClick={() => fileRef.current?.click()}>Add a photo or PDF</button>
+          <button className="btn secondary" onClick={() => fileRef.current?.click()}>Add a photo or PDF</button>
         )}
         <input ref={fileRef} type="file" hidden accept="image/*,application/pdf" onChange={async (e) => {
           const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
@@ -292,7 +292,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
       {err && <p className="err" role="alert">{err}</p>}
       <div className="ex-acts">
         <BusyButton busy={busy === 'send'} disabled={!!busy} onClick={() => save(true)}>Submit to Operations</BusyButton>
-        <BusyButton busy={busy === 'save'} disabled={!!busy} className="btn ghost" onClick={() => save(false)}>Save, submit later</BusyButton>
+        <BusyButton busy={busy === 'save'} disabled={!!busy} className="btn secondary" onClick={() => save(false)}>Save, submit later</BusyButton>
         {onCancel && <button className="link" onClick={onCancel}>Cancel</button>}
       </div>
     </section>
@@ -336,7 +336,7 @@ function Decide({ e, onChange }: { e: Expense; onChange: () => void }) {
       {back ? (
         <>
           <input aria-label="Why it is being sent back" placeholder="Why it is going back" value={note} onChange={(x) => setNote(x.target.value)} maxLength={1000} autoFocus />
-          <BusyButton busy={busy === 'return'} disabled={!note.trim()} className="btn ghost" onClick={() => go('return')}>Send back</BusyButton>
+          <BusyButton busy={busy === 'return'} disabled={!note.trim()} className="btn secondary" onClick={() => go('return')}>Send back</BusyButton>
           <button className="link" onClick={() => setBack(false)}>Cancel</button>
         </>
       ) : (
@@ -406,7 +406,7 @@ function All({ list }: { list: Expense[] }) {
           {people.map((p) => <option key={p}>{p}</option>)}
         </select>
         <span className="ex-sum">{xs.length} · {totals(xs)}</span>
-        <button className="btn ghost" onClick={csv} disabled={!xs.length}>Download CSV</button>
+        <button className="btn secondary" onClick={csv} disabled={!xs.length}>Download CSV</button>
       </div>
       {xs.length ? <ul className="ex-list">{xs.map((e) => <Row key={e.id} e={e} who />)}</ul> : <p className="muted">Nothing matches.</p>}
       <p className="muted small">Drafts stay private to the person until they submit them.</p>

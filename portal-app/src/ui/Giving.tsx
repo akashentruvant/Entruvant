@@ -165,7 +165,7 @@ export function Comments({ s, comments, onAdded }: { s: GivingStrategy; comments
       <form onSubmit={post} className="stack" style={{ gap: 8 }}>
         <label>Add a comment<textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} /></label>
         <p className="err" role="alert">{err}</p>
-        <button className="btn ghost" style={{ alignSelf: 'flex-start' }} disabled={!body.trim()}>Post comment</button>
+        <button className="btn secondary" style={{ alignSelf: 'flex-start' }} disabled={!body.trim()}>Post comment</button>
       </form>
     </div>
   );

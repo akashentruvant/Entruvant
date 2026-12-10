@@ -39,9 +39,9 @@ export function MonthGrid({ month, events, selected, onSelect, onMonth }: {
       <div className="mg-head">
         <h2 className="mg-title" aria-live="polite">{label}</h2>
         <div className="mg-nav">
-          <button type="button" className="btn ghost" onClick={() => go(-1)} aria-label="Previous month">‹</button>
-          <button type="button" className="btn ghost" onClick={() => { onMonth(today.slice(0, 7)); onSelect(today); }}>Today</button>
-          <button type="button" className="btn ghost" onClick={() => go(1)} aria-label="Next month">›</button>
+          <button type="button" className="btn secondary" onClick={() => go(-1)} aria-label="Previous month">‹</button>
+          <button type="button" className="btn secondary" onClick={() => { onMonth(today.slice(0, 7)); onSelect(today); }}>Today</button>
+          <button type="button" className="btn secondary" onClick={() => go(1)} aria-label="Next month">›</button>
         </div>
       </div>
       <div className="mg-grid" role="grid" aria-label={label}>

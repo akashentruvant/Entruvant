@@ -38,7 +38,7 @@ export function JointPlan({ pid, partnerName, editor, partner }: { pid?: string;
                 <span className="muted small">{side(i.owner)}{i.due ? ` · by ${fmtDate(i.due)}` : ''}{!i.doneAt && i.due && i.due < today ? ' · overdue' : ''} · added by {i.createdByName}</span>
               </span>
               <span className={`pp-who pp-${i.owner}`}>{side(i.owner)}</span>
-              {(editor || (partner && i.mine)) && <button className="link small" onClick={() => run(() => api.deletePartnerPlanItem(i.id))}>Remove</button>}
+              {(editor || (partner && i.mine)) && <button className="link small danger" onClick={() => run(() => api.deletePartnerPlanItem(i.id))}>Remove</button>}
             </li>
           ))}
         </ul>
@@ -113,5 +113,5 @@ export function CoBranded({ doc, partnerName }: { doc: PartnerDoc; partnerName: 
 }
 
 export function PrintButton() {
-  return <button className="btn ghost no-print" onClick={() => window.print()}>Print or save as PDF</button>;
+  return <button className="btn secondary no-print" onClick={() => window.print()}>Print or save as PDF</button>;
 }

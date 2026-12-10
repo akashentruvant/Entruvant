@@ -38,7 +38,7 @@ export function CharityHome() {
             <div key={x.to} className={`row ${x.done ? 'done' : ''}`}>
               <span className="ch-tick" aria-hidden>{x.done ? '✓' : ''}</span>
               <span style={{ flex: 1 }}><b>{x.label}</b><br /><span className="muted small">{x.why}</span></span>
-              {!x.done && <Link className="btn ghost" to={x.to}>Start</Link>}
+              {!x.done && <Link className="btn secondary" to={x.to}>Start</Link>}
             </div>
           ))}
         </section>
@@ -58,8 +58,8 @@ export function CharityHome() {
               <b>{g.familyName ?? ANON}</b> <span className="muted small">{GIFT_KIND[g.kind]}{g.purpose ? ` · ${g.purpose}` : ''}{g.giftDate ? ` · ${fmtDate(g.giftDate)}` : ''}</span>
             </span>
             <span className={`tv-pill ch-${g.status}`}>{GIFT_STATUS[g.status]}</span>
-            {(g.status === 'pledged' || g.status === 'sent') && <button className="btn ghost" onClick={() => act(g.id, 'received')}>Mark received</button>}
-            {g.status === 'received' && <button className="btn ghost" onClick={() => act(g.id, 'thanked')}>Say thank you</button>}
+            {(g.status === 'pledged' || g.status === 'sent') && <button className="btn secondary" onClick={() => act(g.id, 'received')}>Mark received</button>}
+            {g.status === 'received' && <button className="btn secondary" onClick={() => act(g.id, 'thanked')}>Say thank you</button>}
           </div>
         ))}
         <p className="muted small" style={{ margin: 0 }}>“Say thank you” tells the family that you have thanked them, without passing on anything else.</p>
@@ -94,7 +94,7 @@ export function CharityUpdates() {
         {data.map((u) => (
           <section key={u.id} className="card">
             <div className="between"><div><p className="lbl">{fmtDate(u.createdAt)}</p><h3 style={{ margin: '4px 0 0' }}>{u.title}</h3></div>
-              <button className="link small" onClick={async () => { if (confirm('Remove this update?')) { await api.deleteCharityUpdate(u.id); reload(); } }}>Remove</button></div>
+              <button className="link small danger" onClick={async () => { if (confirm('Remove this update?')) { await api.deleteCharityUpdate(u.id); reload(); } }}>Remove</button></div>
             <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{u.body}</p>
           </section>
         ))}
@@ -139,7 +139,7 @@ export function CharityRota() {
           <div key={s.id} className="row">
             <span style={{ flex: 1 }}><b>{s.title}</b> <span className="muted small">{slotWhen(s)}{s.place ? ` · ${s.place}` : ''}</span>
               <br /><span className="small">{s.taken} of {s.spots} places taken{s.volunteers?.length ? `: ${s.volunteers.join(', ')}` : ''}</span></span>
-            <button className="link small" onClick={async () => { if (confirm('Remove this time? Anyone signed up loses their place.')) { await api.deleteVolunteerSlot(s.id); reload(); } }}>Remove</button>
+            <button className="link small danger" onClick={async () => { if (confirm('Remove this time? Anyone signed up loses their place.')) { await api.deleteVolunteerSlot(s.id); reload(); } }}>Remove</button>
           </div>
         ))}
       </section>
@@ -222,7 +222,7 @@ export function FamilyCharities() {
           <CharityAbout key={c} charityId={c}>
             {asking === c
               ? <GiveInPersonForm charityId={c} charityName={data.gifts.find((g) => g.charityId === c)!.charityName} onDone={() => { setAsking(null); reload(); }} />
-              : <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => setAsking(c)}>Give in person</button>}
+              : <button className="btn secondary" style={{ marginTop: 12 }} onClick={() => setAsking(c)}>Give in person</button>}
           </CharityAbout>
         ))}</div>
       )}
@@ -233,7 +233,7 @@ export function FamilyCharities() {
             <div key={v.id} style={{ borderTop: '1px solid var(--line)', padding: '14px 0' }}>
               <VisitSummary v={v} side="family" />
               {['requested', 'proposed', 'confirmed'].includes(v.status) && (
-                <button className="link small" style={{ marginTop: 8 }} onClick={() => confirm('Cancel this visit? Everyone involved is told.') && run(() => api.cancelVisit(v.id))}>Cancel</button>
+                <button className="link small danger" style={{ marginTop: 8 }} onClick={() => confirm('Cancel this visit? Everyone involved is told.') && run(() => api.cancelVisit(v.id))}>Cancel</button>
               )}
             </div>
           ))}
@@ -267,8 +267,8 @@ export function FamilyCharities() {
               {s.details && <><br /><span className="small">{s.details}</span></>}
               <br /><span className="muted small">{s.spots - s.taken} of {s.spots} places left</span></span>
             {s.mine
-              ? <button className="btn ghost" onClick={() => run(() => api.volunteer(s.id, false))}>Withdraw</button>
-              : <button className="btn ghost" disabled={s.taken >= s.spots} onClick={() => run(() => api.volunteer(s.id, true))}>Sign up</button>}
+              ? <button className="btn secondary" onClick={() => run(() => api.volunteer(s.id, false))}>Withdraw</button>
+              : <button className="btn secondary" disabled={s.taken >= s.spots} onClick={() => run(() => api.volunteer(s.id, true))}>Sign up</button>}
           </div>
         ))}
         <p className="muted small" style={{ margin: 0 }}>If you sign up, the charity sees your name so they can expect you. Nobody else in the portal outside your family and advisors does.</p>

@@ -125,7 +125,7 @@ function Submission({ p, lesson, course, who, feedback, onDone }: {
         <>
           <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={`Feedback for ${who.name.split(' ')[0]} only`} />
           <p className="err" role="alert">{err}</p>
-          <div className="qrow"><button className="btn" disabled={!body.trim()} onClick={send}>Send feedback</button><button className="link" onClick={() => setOpen(false)}>Cancel</button></div>
+          <div className="btn-row"><button className="btn" disabled={!body.trim()} onClick={send}>Send feedback</button><button className="btn secondary" onClick={() => setOpen(false)}>Cancel</button></div>
         </>
       ) : (
         <button className="link" onClick={() => { setBody(feedback?.body ?? ''); setOpen(true); }}>{feedback ? 'Change feedback' : 'Give feedback'}</button>
@@ -156,7 +156,7 @@ function LessonTalk({ familyId, lesson, course, comments, onDone }: {
       {comments.map((c) => <p key={c.id} className="small"><b>{c.by}</b> <span className="muted">{fmtDate(c.at)}</span><br />{c.body}</p>)}
       <div className="qrow">
         <input aria-label="Reply to the family" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Reply to the family" />
-        <button className="btn ghost" disabled={!body.trim()} onClick={send}>Reply</button>
+        <button className="btn secondary" disabled={!body.trim()} onClick={send}>Reply</button>
       </div>
       <p className="err" role="alert">{err}</p>
     </div>

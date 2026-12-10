@@ -61,11 +61,14 @@ function View({ d, onRefresh, panel }: { d: DealDetail; onRefresh: () => void; p
   const shown = d.activity.filter((a) => kind === 'All' || a.kind === kind);
   return (
     <>
-      {!panel && <p><Link to="/advisor/hubspot">← Pipeline</Link></p>}
-      <PageHead label={`${d.pipeline} · ${d.stage}`} title={d.name.replace(/: journey$/, '')}>
-        {d.amount ? <>{money(d.amount)} · </> : null}Live from HubSpot at {new Date(d.fetchedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}.{' '}
-        <button className="link" onClick={onRefresh}>Refresh</button> · <a href={d.url} target="_blank" rel="noreferrer">Open in HubSpot ↗</a>
-        {d.familyId && <> · <Link to={`/advisor/families/${d.familyId}`}>Open the family in the portal</Link></>}
+      <PageHead crumbs={panel ? undefined : [{ to: '/advisor/hubspot', label: 'Pipeline' }, { label: d.name.replace(/: journey$/, '') }]}
+        label={`${d.pipeline} · ${d.stage}`} title={d.name.replace(/: journey$/, '')}
+        actions={<>
+          <button className="btn secondary sm" onClick={onRefresh}>Refresh</button>
+          <a className="btn secondary sm" href={d.url} target="_blank" rel="noreferrer">Open in HubSpot ↗</a>
+          {d.familyId && <Link className="btn sm" to={`/advisor/families/${d.familyId}`}>Open family</Link>}
+        </>}>
+        {d.amount ? <>{money(d.amount)} · </> : null}Live from HubSpot at {new Date(d.fetchedAt).toLocaleTimeString('en-GB', { timeStyle: 'short' })}.
       </PageHead>
 
       <div style={{ display: 'grid', gridTemplateColumns: panel ? '1fr' : 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
@@ -102,7 +105,7 @@ function View({ d, onRefresh, panel }: { d: DealDetail; onRefresh: () => void; p
       <section className="card">
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
           <p className="lbl" style={{ margin: 0, flex: 1 }}>Activity ({d.activity.length})</p>
-          {kinds.length > 2 && kinds.map((k) => <button key={k} className={k === kind ? 'btn' : 'btn ghost'} style={{ padding: '4px 10px', fontSize: 13 }} onClick={() => setKind(k)}>{k}</button>)}
+          {kinds.length > 2 && <div className="seg" role="group" aria-label="Show">{kinds.map((k) => <button key={k} className={k === kind ? 'on' : ''} aria-pressed={k === kind} onClick={() => setKind(k)}>{k}</button>)}</div>}
         </div>
         <p className="small muted">Notes, emails, calls, meetings and tasks logged in HubSpot on this deal or its people. Add new ones in HubSpot for now.</p>
         {shown.length === 0 && <p className="muted">Nothing logged yet.</p>}

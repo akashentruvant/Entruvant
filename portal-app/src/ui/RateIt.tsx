@@ -84,7 +84,7 @@ export default function RateIt({ kind, target = '', title, question, compact = f
           <div className="ri-foot">
             <span className="muted small">Read by {who}. {kind === 'portal' ? 'Never shared outside the team.' : 'Never shared with anyone else in your family.'}</span>
             <div className="ri-btns">
-              {editing && <button className="btn ghost" onClick={() => setEditing(false)}>Cancel</button>}
+              {editing && <button className="btn secondary" onClick={() => setEditing(false)}>Cancel</button>}
               <BusyButton busy={busy} onClick={send}>Send feedback</BusyButton>
             </div>
           </div>

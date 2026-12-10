@@ -29,7 +29,7 @@ export default function AdvisorAcademy() {
 
   return (
     <>
-      <PageHead label="Advisor console" title="Academy">
+      <PageHead label="Families" title="Academy">
         Each participant’s monthly connection, and the courses that support it. Build courses in sections, with video, reading, assignments and knowledge checks; a course opens to a family when it reaches the course’s stage.
       </PageHead>
       <UpcomingConnections />
@@ -92,7 +92,7 @@ function CourseForm({ initial, onSaved, onCancel }: { initial: CourseDraft; onSa
         </label>
       </div>
       <p className="err" role="alert">{err}</p>
-      <div className="qrow"><button className="btn">{c.id ? 'Save course' : 'Create course'}</button><button type="button" className="link" onClick={onCancel}>Cancel</button></div>
+      <div className="btn-row"><button className="btn">{c.id ? 'Save course' : 'Create course'}</button><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
@@ -144,7 +144,7 @@ function CourseEditor({ course, lessons, reload }: { course: Course; lessons: Le
                   <button className="link small" disabled={k === 0} aria-label={`Move ${l.title} up`} onClick={() => act(() => api.moveLesson(l.id, -1))}>↑</button>
                   <button className="link small" disabled={k === sorted.length - 1} aria-label={`Move ${l.title} down`} onClick={() => act(() => api.moveLesson(l.id, 1))}>↓</button>
                   <button className="link small" onClick={() => edit(l)}>Edit</button>
-                  <button className="link small" onClick={() => { if (confirm(`Delete “${l.title}”? Everyone’s progress on it is removed too.`)) act(() => api.deleteLesson(l.id)); }}>Delete</button>
+                  <button className="link small danger" onClick={() => { if (confirm(`Delete “${l.title}”? Everyone’s progress on it is removed too.`)) act(() => api.deleteLesson(l.id)); }}>Delete</button>
                 </div>
               );
             })}
@@ -237,7 +237,7 @@ function LessonForm({ courseId, initial, sectionNames, onDone, onCancel }: { cou
             </fieldset>
           ))}
           <div className="qrow">
-            <button type="button" className="btn ghost" onClick={() => setL({ ...l, quiz: [...l.quiz, { q: '', options: ['', ''] }], key: [...l.key, -1] })}>Add a question</button>
+            <button type="button" className="btn secondary" onClick={() => setL({ ...l, quiz: [...l.quiz, { q: '', options: ['', ''] }], key: [...l.key, -1] })}>Add a question</button>
             <label className="ab-pass">Pass mark (%)<input type="number" min={0} max={100} value={l.passMark} onChange={(e) => setL({ ...l, passMark: Math.min(100, Math.max(0, Number(e.target.value))) })} /></label>
           </div>
         </div>
@@ -255,7 +255,7 @@ function LessonForm({ courseId, initial, sectionNames, onDone, onCancel }: { cou
         <button type="button" className="link small" onClick={() => setL({ ...l, resources: [...l.resources, { name: '', url: '' }] })}>Add a resource</button>
       </div>
       <p className="err" role="alert">{err}</p>
-      <div className="qrow"><button className="btn" disabled={busy}>{l.id ? 'Save lesson' : 'Add lesson'}</button><button type="button" className="link" onClick={onCancel}>Cancel</button></div>
+      <div className="btn-row"><button className="btn" disabled={busy}>{l.id ? 'Save lesson' : 'Add lesson'}</button><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button></div>
     </form>
   );
 }
@@ -298,7 +298,7 @@ function Sessions({ course }: { course: Course }) {
       {data?.map((x) => (
         <div key={x.id} className="row">
           <span style={{ flex: 1 }}><b>{new Date(x.starts).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</b> <span className="muted small">{x.minutes} min · {x.place || 'place to be confirmed'} · {fam(x.familyId)}</span>{x.note && <><br /><span className="small">{x.note}</span></>}</span>
-          <button className="link small" onClick={() => remove(x)}>Remove</button>
+          <button className="link small danger" onClick={() => remove(x)}>Remove</button>
         </div>
       ))}
       {adding && (
@@ -319,7 +319,7 @@ function Sessions({ course }: { course: Course }) {
           </label>
           <label>Note for families (optional)<input value={s.note} onChange={(e) => setS({ ...s, note: e.target.value })} placeholder="e.g. Read the first lesson before you come." /></label>
           <p className="err" role="alert">{err}</p>
-          <div className="qrow"><button className="btn">Schedule</button><button type="button" className="link" onClick={() => setAdding(false)}>Cancel</button></div>
+          <div className="btn-row"><button className="btn">Schedule</button><button type="button" className="btn secondary" onClick={() => setAdding(false)}>Cancel</button></div>
         </form>
       )}
       {data && data.length > 0 && <p className="small muted">Families see these on the course page{data.some((x) => x.joinUrl) ? ', with a Join link until the session ends' : ''}.</p>}

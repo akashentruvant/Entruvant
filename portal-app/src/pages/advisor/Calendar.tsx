@@ -39,7 +39,7 @@ export default function AdvisorCalendar() {
 
   return (
     <>
-      <PageHead label="Calendar" title="Gatherings and events">
+      <PageHead label="Your day" title="Gatherings and events">
         Every gathering in the plan, with the team’s notes. Families see an event only once it is published, and never the notes: only the title, dates, place, the short description and how many Entruvant families are going.
       </PageHead>
 
@@ -129,9 +129,9 @@ function TeamRow({ e, families, open, toggle, reload }: { e: TeamEvent; families
 
         {open && !editing && (
           <div className="cal-btns">
-            {e.kind !== 'family' && <button className={e.published ? 'btn ghost' : 'btn'} onClick={publish}>{e.published ? 'Take off families’ calendars' : 'Publish to families'}</button>}
-            <button className="btn ghost" onClick={() => setEditing(true)}>Edit</button>
-            <button className="link" onClick={remove}>Delete</button>
+            {e.kind !== 'family' && <button className={e.published ? 'btn secondary' : 'btn'} onClick={publish}>{e.published ? 'Take off families’ calendars' : 'Publish to families'}</button>}
+            <button className="btn secondary" onClick={() => setEditing(true)}>Edit</button>
+            <button className="link danger" onClick={remove}>Delete</button>
           </div>
         )}
         {err && <p className="err" role="alert">{err}</p>}
@@ -201,7 +201,7 @@ function EventForm({ e, families, onDone }: { e?: TeamEvent; families: Family[];
         </fieldset>
       )}
       {err && <p className="err" role="alert">{err}</p>}
-      <div className="cal-btns"><button className="btn">{e ? 'Save' : 'Add event'}</button><button type="button" className="btn ghost" onClick={onDone}>Cancel</button></div>
+      <div className="cal-btns"><button className="btn">{e ? 'Save' : 'Add event'}</button><button type="button" className="btn secondary" onClick={onDone}>Cancel</button></div>
     </form>
   );
 }

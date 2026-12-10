@@ -28,7 +28,7 @@ export function GivingConsole() {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <PageHead label="Giving" title="Giving Strategies and due diligence">
+      <PageHead label="Families" title="Giving Strategies and due diligence">
         Every family whose giving you work on: as their advisor, or as their Giving advisor.
       </PageHead>
       <GivingOverview {...data} />
@@ -90,8 +90,7 @@ export function GivingFamily() {
   if (!data) return <Loading error={error} />;
   return (
     <>
-      <p className="small"><Link to="/advisor/giving">← All Giving</Link></p>
-      <PageHead label="Giving" title={data.name} />
+      <PageHead crumbs={[{ to: '/advisor/giving', label: 'Giving' }, { label: data.name }]} title={data.name} />
       <GivingWorkspace familyId={id} />
     </>
   );
@@ -193,7 +192,7 @@ export default function GivingWorkspace({ familyId }: { familyId: string }) {
                   </button>
                 )}
                 {!hasDraft && (
-                  <button className="btn ghost" onClick={() => run(async () => setPick(await api.newGivingDraft(s.id)))}>Start draft {Math.max(...strategies.map((x) => x.version)) + 1}</button>
+                  <button className="btn secondary" onClick={() => run(async () => setPick(await api.newGivingDraft(s.id)))}>Start draft {Math.max(...strategies.map((x) => x.version)) + 1}</button>
                 )}
               </div>
             </div>
@@ -283,7 +282,7 @@ function DraftEditor({ s, onChanged, onError }: { s: GivingStrategy; onChanged: 
             <p className="small muted" style={{ margin: 0 }}>Only Entruvant can see a draft. Comments are not used on drafts, so nothing you write here is shown to the family by accident.</p>
           </div>
           <div className="inl" style={{ flexWrap: 'wrap' }}>
-            <button className="btn ghost" onClick={() => setPreview(!preview)}>{preview ? 'Back to editing' : 'Preview as the family'}</button>
+            <button className="btn secondary" onClick={() => setPreview(!preview)}>{preview ? 'Back to editing' : 'Preview as the family'}</button>
             <button className="btn" onClick={share} disabled={sum !== 100 || !s.areas.length}
               title={sum !== 100 ? `The split adds up to ${sum}%. It must add up to 100% before sharing.` : undefined}>
               Share with the family
@@ -315,7 +314,7 @@ function DraftEditor({ s, onChanged, onError }: { s: GivingStrategy; onChanged: 
             {s.areas.map((a) => <AreaEditor key={a.id} a={a} onSaved={(f) => run(f, 'Saved.')} />)}
             <form className="inl" onSubmit={addArea}>
               <input value={newArea} onChange={(e) => setNewArea(e.target.value)} placeholder="New focus area, for example Education access" maxLength={120} aria-label="New focus area" />
-              <button className="btn ghost nowrap" disabled={!newArea.trim()}>Add focus area</button>
+              <button className="btn secondary nowrap" disabled={!newArea.trim()}>Add focus area</button>
             </form>
           </section>
         </>
@@ -351,7 +350,7 @@ function AreaEditor({ a, onSaved }: { a: GivingArea; onSaved: (f: () => Promise<
       <label>Next step<input value={f.nextStep} onChange={(e) => set({ nextStep: e.target.value })} maxLength={1000} /></label>
       <div className="inl">
         <button className="btn" disabled={!dirty}>Save {a.name}</button>
-        <button type="button" className="link small" onClick={() => confirm(`Remove ${a.name} from this draft?`) && onSaved(() => api.deleteGivingArea(a.id))}>Remove</button>
+        <button type="button" className="link small danger" onClick={() => confirm(`Remove ${a.name} from this draft?`) && onSaved(() => api.deleteGivingArea(a.id))}>Remove</button>
       </div>
     </form>
   );
@@ -387,7 +386,7 @@ function DDManage({ r, who, advisor, onSaved }: { r: DDRequest; who: string; adv
 
   return (
     <DDCard r={r} who={`${who}${r.shareWith === 'me' ? ' (only they see it)' : ''}`} advisor={advisor} actions={
-      !open ? <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>Update</button> : (
+      !open ? <button className="btn secondary" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen(true)}>Update</button> : (
         <form className="gedit" onSubmit={save}>
           <div className="gcols">
             <label>Stage

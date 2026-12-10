@@ -236,7 +236,7 @@ function BudgetRow({ b, onDone }: { b: FamilyBudget; onDone: () => void }) {
     <tr><td>{stageName(b.stage)}</td><td className="num">{b.hours.toLocaleString('en-GB')}</td><td className={`num${share > 1 ? ' warn' : ''}`}>{b.used.toLocaleString('en-GB')}</td>
       <td><span className="fi-meter" role="img" aria-label={`${Math.round(share * 100)}% used`}><span className={share >= b.warnPct / 100 ? 'warn' : ''} style={{ width: `${Math.min(100, share * 100)}%` }} /></span></td>
       <td className="num">{money(b.amount, b.currency, true)}</td><td className="num">{b.warnPct}%</td><td>{b.cap ? 'Yes' : 'No'}</td>
-      <td className="ho-act"><button className="link" onClick={() => setEdit(true)}>Edit</button> <button className="link" onClick={async () => { if (confirm(`Remove the ${stageName(b.stage)} budget?`)) { await api.deleteBudget(b.familyId, b.stage); onDone(); } }}>Remove</button></td></tr>
+      <td className="ho-act"><button className="link" onClick={() => setEdit(true)}>Edit</button> <button className="link danger" onClick={async () => { if (confirm(`Remove the ${stageName(b.stage)} budget?`)) { await api.deleteBudget(b.familyId, b.stage); onDone(); } }}>Remove</button></td></tr>
   );
 }
 
@@ -253,7 +253,7 @@ function NewBudget({ families, onDone, onCancel }: { families: FinanceData['fami
         <label>Amount<input type="number" min={0} step={100} value={f.amount} onChange={(e) => setF({ ...f, amount: +e.target.value })} /></label>
         <label className="hr-check"><input type="checkbox" checked={f.cap} onChange={(e) => setF({ ...f, cap: e.target.checked })} /> Cap</label>
       </div>
-      <div className="cal-btns"><BusyButton busy={busy}>Save</BusyButton><button type="button" className="btn ghost" onClick={onCancel}>Cancel</button></div>
+      <div className="cal-btns"><BusyButton busy={busy}>Save</BusyButton><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button></div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
   );
@@ -309,7 +309,7 @@ function Costs({ d, onChange }: { d: FinanceData; onChange: () => void }) {
             return (
               <tr key={p.id}><td>{p.name}</td><td>{roleName(p.teamRole)}</td><td className="num">{now ? money(now.costHour, cur) : <span className="pill p-warn">Not set</span>}</td>
                 <td className="num">{now?.overtimeHour !== undefined ? money(now.overtimeHour, cur) : now ? 'Same' : ''}</td><td>{now ? fmtDate(now.from) : ''}</td>
-                <td className="small">{rs.filter((c) => c !== now).map((c) => <span key={c.from} className="fi-old">{money(c.costHour, cur)} from {fmtDate(c.from)} <button className="link" onClick={() => run(() => api.deleteStaffCost(p.id, c.from))}>Remove</button></span>)}</td></tr>
+                <td className="small">{rs.filter((c) => c !== now).map((c) => <span key={c.from} className="fi-old">{money(c.costHour, cur)} from {fmtDate(c.from)} <button className="link danger" onClick={() => run(() => api.deleteStaffCost(p.id, c.from))}>Remove</button></span>)}</td></tr>
             );
           })}</tbody>
         </table></div>
@@ -384,8 +384,8 @@ function RateForm({ r, onDone, onCancel }: { r: Rate | null; onDone: () => void;
       </div>
       <label>Note (shown on a quote line)<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
       <div className="cal-btns">
-        <BusyButton busy={busy}>Save</BusyButton><button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
-        {r && <button type="button" className="link" onClick={async () => { if (confirm(`Remove ${r.name} from the rate card?`)) { await api.deleteRate(r.id); onDone(); } }}>Remove</button>}
+        <BusyButton busy={busy}>Save</BusyButton><button type="button" className="btn secondary" onClick={onCancel}>Cancel</button>
+        {r && <button type="button" className="link danger" onClick={async () => { if (confirm(`Remove ${r.name} from the rate card?`)) { await api.deleteRate(r.id); onDone(); } }}>Remove</button>}
       </div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
