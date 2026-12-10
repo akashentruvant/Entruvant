@@ -31,19 +31,34 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: '2026-12-10',
-    title: 'Guides to the portal',
+    date: 'next',
+    title: 'Docs with screenshots, and plainer titles',
+    titles: { family: 'Docs with screenshots' },
     changes: [
-      { audience: 'family', text: 'Guides, from the menu: how every part of your portal works, from signing in to your giving strategy, with search.', docs: ['family/welcome'] },
-      { audience: 'partner', text: 'Guides, from the menu: how your partner portal works, with search.', docs: ['partner/welcome'] },
-      { audience: 'charity', text: 'Guides, from the menu: how your charity portal works, with search.', docs: ['charity/welcome'] },
-      { audience: 'team', text: 'Guides (/docs): a team handbook plus every client guide, so you can see what families, partners and charities are told. Edit src/docs/content.ts when a feature changes.' },
+      { audience: 'family', text: 'Docs now go into each page in depth, with pictures of the screen as you will see it.', docs: ['family/welcome'] },
+      { audience: 'partner', text: 'Docs now go into each page in depth, with pictures of the screen.', docs: ['partner/welcome'] },
+      { audience: 'charity', text: 'Docs now go into each page in depth, with pictures of the screen.', docs: ['charity/welcome'] },
+      { audience: 'family', text: 'Your fifteen questions now sit inside Discovery, with how many you have answered, rather than in the menu on their own.', docs: ['family/discovery'] },
+      { audience: 'family', text: 'What\u2019s new titles now say plainly what changed.', docs: ['family/whats-new'] },
+      { audience: 'team', text: 'Docs: every page rewritten from the wording on screen, with 36 screenshots from demo data (retake them with scripts/docs-shots.cjs). A release stops if a page a doc describes has changed and nobody has re-read the doc.', docs: ['team/this-week'] },
+      { audience: 'team', text: 'Release titles rewritten as plain names of what changed. Families, partners and charities still see their own title where the team one names team work.' },
+      { audience: 'team', text: 'The menu footer keeps its links on one line. What\u2019s new emails now go to the whole team, and anyone added as staff joins the list.' },
     ],
   },
   {
     date: '2026-12-10',
-    title: 'Your ten areas over time, sales time, expenses and a sharper desk',
-    titles: { family: 'Your ten areas over time' },
+    title: 'Docs',
+    changes: [
+      { audience: 'family', text: 'Docs, from the menu: how every part of your portal works, from signing in to your giving strategy, with search.', docs: ['family/welcome'] },
+      { audience: 'partner', text: 'Docs, from the menu: how your partner portal works, with search.', docs: ['partner/welcome'] },
+      { audience: 'charity', text: 'Docs, from the menu: how your charity portal works, with search.', docs: ['charity/welcome'] },
+      { audience: 'team', text: 'Docs (/docs): a team handbook plus every client guide, so you can see what families, partners and charities are told. Edit src/docs/content.ts when a feature changes.' },
+    ],
+  },
+  {
+    date: '2026-12-10',
+    title: 'Ten areas history, expenses, sales time and role desks',
+    titles: { family: 'Ten areas history' },
     changes: [
       { audience: 'family', text: 'Your ten areas now keep a history. Each time you check in, the page shows where you started, where you are now, whether you reached what you hoped for a year ago, and a chart for each area. Each slider saves as you move it. Only you and your advisor see it, never the rest of your family.', docs: ['family/ten-areas'] },
       { audience: 'team', text: 'Ten areas over time on each family page: every member\u2019s check-ins, the change since their first, and the hopes they reached.' },
@@ -61,7 +76,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-10',
-    title: 'Tell us how we are doing',
+    title: 'Ratings and feedback',
     changes: [
       { audience: 'family', text: 'You can now rate what we deliver, from one to five stars with a comment if you wish: each course in the Academy, each document we prepare for you, and each stage of your journey once you have finished it. Only your advisor and our Operations lead read it, never the rest of your family. You can change a rating at any time.' },
       { audience: 'family', text: 'Tell us how you are finding the portal itself, on the Suggest a feature page.' },
@@ -72,7 +87,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-10',
-    title: 'Reading, messages and staying secure',
+    title: 'Insights, Messages and idle sign-out',
     changes: [
       { audience: 'family', text: 'Insights has a new layout: the featured article, three picked for where your family is, then the whole library to search, filter by part of the journey, or show only what you have not read or have saved. Bookmark any article to keep it. Articles now show a contents list and how far through you are.' },
       { audience: 'family', text: 'Messages is now a conversation centre: your family conversation and your private one with your advisor side by side, with who is in each, what is new since you last looked, and suggestions to start you off.' },
@@ -86,8 +101,8 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-10',
-    title: 'Your whole journey, and one home for the team',
-    titles: { family: 'Your whole journey, forms and a new Giving page' },
+    title: 'Time tracking, time off, profiles and forms',
+    titles: { family: 'Forms, profiles and Trusted partners' },
     changes: [
       { audience: 'team', text: 'Your time (in the menu under The firm): log time with a timer that survives a refresh, by the day (hours, or from and to), on a weekly timesheet, or from a calendar week. Time is for a family (and a line in its plan) or for the firm: admin, sales, partners, training, travel. Your day shows the connections you held and the time you booked, ready to log in one click. Submit each week for the Ops lead to approve.' },
       { audience: 'team', text: 'Time off: ask for holiday, training or family time and see your allowance left; sick days are recorded at once. Everyone can see who is away. Your numbers shows your hours each week and day against your contracted hours.' },
@@ -113,7 +128,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-10',
-    title: 'The menu opens over the page',
+    title: 'Menu as a panel',
     changes: [
       { audience: 'family', text: 'Discovery now opens on the area you are part-way through, with a photograph and the next question waiting for you. The ten areas sit beneath as tabs, each underlined by how much of it you have answered; the arrows move between them.' },
       { audience: 'family', text: 'The menu now opens as a panel over the page rather than covering it: your journey, your family’s work, keeping in touch, and your advisor, each on its own tile with a line on what it holds.' },
@@ -122,7 +137,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-10',
-    title: 'A simpler menu',
+    title: 'Menu in groups',
     changes: [
       { audience: 'family', text: 'The menu is now one page in three groups: your journey, your family’s work, and keeping in touch, with your advisor beside them. What’s new, the roadmap, security and signing out sit in one line at the foot.' },
       { audience: 'team', text: 'The menu is now four groups instead of two long lists: your day (Today, This week, Inbox, Tasks, Calendar), families, network, and the firm. Housekeeping is one line at the foot. On a phone it fits on one screen.' },
@@ -131,7 +146,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-10',
-    title: 'Your monthly connection in the Academy',
+    title: 'Monthly connections',
     changes: [
       { audience: 'family', text: 'Trusted partners lists a firm only once we have checked it in the last eighteen months and set out any commercial relationship we have with it.' },
       { audience: 'team', text: 'Trusted partners: when adding a firm, Ops now chooses “we have no commercial relationship” or describes the one we have; until then the firm is not shown to families. A firm also needs a check date (not in the future). Checks fall due after twelve months, and a firm is hidden from families after eighteen until it is checked again. Each Monday Ops is told how many firms need checking. The directory shows why any firm is hidden.' },
@@ -145,7 +160,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'A tidier menu on phones',
+    title: 'Phone bottom bar',
     changes: [
       { audience: 'team', text: 'What’s new by email: on any day the portal changes, the team gets one email at the end of the day with every line released, marked with who sees it. No change that day, no email.' },
       { audience: 'charity', text: 'On a phone, the bar at the bottom now holds Overview, In person, Due diligence and Messages. Everything else is under More.' },
@@ -155,7 +170,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'Charities: profiles, impact reports and giving in person',
+    title: 'Charity profiles and impact reports',
     changes: [
       { audience: 'family', text: 'The charities you give to now show what they do, where they work and whether Entruvant has approved them.' },
       { audience: 'team', text: 'Charities: each has a profile (mission, registration, causes, regions, and a contact only the team sees), a checklist of the five documents the Giving team needs with the date each stops counting, and a message thread with the Giving team. The Giving team approves a charity and can pause the approval. Reminders go to the charity and the Giving team thirty days before a document lapses and on the day.' },
@@ -173,7 +188,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'A document centre, with folders and PDFs you can read in the page',
+    title: 'Document folders and PDF viewer',
     changes: [
       { audience: 'family', text: 'Documents now has folders down the side, a search across everything, and a list of what is coming next on your journey.' },
       { audience: 'family', text: 'PDFs open inside the page, every page, on any device, with zoom and download.' },
@@ -196,7 +211,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'Share a document written for you',
+    title: 'Sharing personal documents',
     changes: [
       { audience: 'family', text: 'A document your advisor wrote for you alone can now be shared with your family, with one button, and taken back at any time. Your family is told you shared it.' },
       { audience: 'team', text: 'Documents: a personal document shows when its owner has shared it with the family; sharing and taking back appear in the access log. Only the person it is for can share it.' },
@@ -205,15 +220,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'Build log brought up to date',
+    title: 'Build log update',
     changes: [
       { audience: 'team', text: 'Build log: the community and the admin console now show as live, with the release that put them there.' },
     ],
   },
   {
     date: '2026-12-09',
-    title: 'The community and the admin console',
-    titles: { family: 'The Entruvant community' },
+    title: 'Community and admin console',
+    titles: { family: 'Community' },
     changes: [
       { audience: 'family', text: 'The Entruvant community: a private place to share what you are learning with other Entruvant families, or with your own family only. Posts for all families are read by the team first, and you can post without your name. It appears in your menu once it opens.' },
       { audience: 'team', text: 'Community (menu): the families’ conversations and a queue of posts and replies waiting for the team, with Publish or Do not publish and an optional note to the writer. Anything a family reports is hidden again until one of you looks.' },
@@ -222,7 +237,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'A month calendar, badges and your profile',
+    title: 'Month calendar and badges',
     changes: [
       { audience: 'family', text: 'The calendar now opens on the whole month. Move between months, choose a day to see what is on it, or switch back to the list.' },
       { audience: 'family', text: 'Badges: complete every lesson of an Academy course and its badge is yours to keep. They appear on your new profile, with a line about yourself in your own words.' },
@@ -234,8 +249,8 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'A new Academy, and the build log',
-    titles: { family: 'A new Academy' },
+    title: 'Academy rebuilt, and the build log',
+    titles: { family: 'Academy rebuilt' },
     changes: [
       { audience: 'family', text: 'The Academy, rebuilt: each course opens with what you will take away, then its lessons in sections, with a tick as you finish each one. Pick up where you left off from the Academy page.' },
       { audience: 'family', text: 'Videos play inside the portal. Knowledge checks show how you did straight away, and you can try again. Each lesson has its own resources, private notes only you can read, and a discussion for your family and your advisor.' },
@@ -247,8 +262,8 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'Your plan, and hours for the team',
-    titles: { family: 'Your plan, and documents for one person' },
+    title: 'Hours, and personal documents',
+    titles: { family: 'Your plan, and personal documents' },
     changes: [
       { audience: 'family', text: 'Your plan: the time Entruvant sets aside for your family at each stage, from the first conversation to the Mantle. Open it from Home, under “You are here”.' },
       { audience: 'family', text: 'A document written for one of you, such as your own Discovery Report, is now seen only by you and your advisor, not the rest of your family.' },
@@ -261,7 +276,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'Discovery, your calendar and the Leadership Pathway',
+    title: 'Discovery, Calendar and Leadership Pathway',
     changes: [
       { audience: 'family', text: 'Discovery: a hundred questions in ten areas, answered in your own words and at your own pace, before or instead of some of your conversations. Rate each area as it is today and where you would like it to be in a year. You choose who reads each answer.' },
       { audience: 'family', text: 'If your family is walking Business or Giving Discovery as well, each has its own ten areas, on its own tab.' },
@@ -275,7 +290,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'A new Home',
+    title: 'Home page',
     changes: [
       { audience: 'family', text: 'A new Home: what is waiting for you, where you are on the journey, your advisers with their photographs and how to reach them, and the whole journey in pictures.' },
       { audience: 'team', text: 'Family Home rebuilt on the entruvant.com demonstration layout: to-dos with Done buttons, a “You are here” card, advisers with photos (Akash for platform and logistics), the photo journey, Academy, Giving and questions at a glance.' },
@@ -283,7 +298,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'Your say on the roadmap',
+    title: 'Roadmap votes and feature requests',
     shot: { src: 'img/changes/2026-12-09-votes.webp', alt: 'The roadmap with one item open: under “Would this help your family?”, a family member has asked for it and written why it matters to them.', caption: 'Asking for something on the roadmap, with a line on why.' },
     changes: [
       { audience: 'family', text: 'Open anything on the roadmap that is not built yet and tell us you would use it, with a line on why if you like. Only your family and the Entruvant team see your vote.' },
@@ -311,7 +326,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-09',
-    title: 'A livelier portal',
+    title: 'Journey cards and charts',
     changes: [
       { audience: 'family', text: 'Your journey as cards: tap a stage to open it. A fresh greeting each visit, charts for your ten areas and your giving split, and a quick way to reach your advisor, our LinkedIn and our website.' },
       { audience: 'family', text: 'So your advisor can help, we now record when you open the portal and which sections you use, never what you type or read. See it, and what we have recorded, under Security.' },
@@ -324,7 +339,8 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'Give anyone a task',
+    title: 'New task button and stage names',
+    titles: { family: 'Journey stage names' },
     changes: [
       { audience: 'team', text: 'New task, from the + button top right, from ⌘K, or press c on Tasks: one form to give a task to a colleague, to someone in a family, or to the whole family, with details, a due date and a priority.' },
       { audience: 'team', text: 'Team-only tasks (🔒): about a family, but never shown to them, with comments kept inside the team. A task with no family is always team-only. A colleague you give a task to sees that task and the family’s name, nothing else of the family.' },
@@ -336,7 +352,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'A faster console',
+    title: 'Lists, search and shortcuts',
     changes: [
       { audience: 'team', text: 'Families, Tasks, Inbox and Pipeline are now compact lists. Click a row to open it in a side panel without leaving the page; double-click (or Open family) for the full page.' },
       { audience: 'team', text: 'Press ⌘K (Ctrl+K on Windows), or the magnifying glass top right, to jump to any family, a family’s messages, tasks or giving, or any page. “g” then a letter jumps too: g h Today, g f Families, g t Tasks, g i Inbox, g g Giving, g p Pipeline.' },
@@ -345,7 +361,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'The roadmap',
+    title: 'Roadmap',
     changes: [
       { audience: 'family', text: 'A Roadmap page: what we are building for families now, next and later. Open any item to read more.' },
       { audience: 'partner', text: 'A Roadmap page: what is coming for partners, now, next and later.' },
@@ -355,7 +371,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'Giving, and the portal on your phone',
+    title: 'Giving page and phone layout',
     changes: [
       { audience: 'family', text: 'A new Giving page. When your Giving advisor shares a draft of your family’s Giving Strategy, you can read it, comment, suggest a different split, and tell us whether you are happy with it.' },
       { audience: 'family', text: 'Ask Entruvant to look into an organisation before you give (due diligence), and follow its progress from request to report. You choose whether your family sees the request or only you do.' },
@@ -370,8 +386,8 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'Tasks you can work together, and a home page per role',
-    titles: { family: 'Tasks you can work together' },
+    title: 'Task board and role home pages',
+    titles: { family: 'Task board' },
     changes: [
       { audience: 'family', text: 'Tasks now have a board and a list. Move tasks between To do, In progress and Done, tick off checklists, and comment on a task with your family and advisor.' },
       { audience: 'team', text: 'Today page for each role: Delivery, Sales & Relationships, Giving, and Ops & Tech. Anyone can open any role’s view.' },
@@ -381,7 +397,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'The HubSpot pipeline inside the portal',
+    title: 'HubSpot pipeline',
     changes: [
       { audience: 'team', text: 'Pipeline page showing every HubSpot pipeline live. Click a deal to see everything HubSpot holds about it, its people and activity, without leaving the portal.' },
       { audience: 'team', text: '“Send access” on a deal is built but switched off, so nobody can send an invitation by mistake.' },
@@ -390,7 +406,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'Security and your information',
+    title: 'Password reset, two-step and your data',
     changes: [
       { audience: 'family', text: 'Reset your password from the sign-in page, and turn on two-step verification under Security for extra protection.' },
       { audience: 'family', text: 'Download everything the portal holds about you, or ask for it to be deleted, from Security.' },
@@ -401,7 +417,7 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: '2026-12-08',
-    title: 'The portal opens',
+    title: 'First release',
     changes: [
       { audience: 'family', text: 'Your family’s portal: your journey, tasks, the Academy, your fifteen questions, your ten areas, documents and messages with your advisor.' },
       { audience: 'partner', text: 'Your partner portal: the families you introduced and the stage each is at, cohort totals, and a way to introduce new families. You never see what a family says.' },

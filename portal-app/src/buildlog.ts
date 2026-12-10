@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 166,
+  commits: 170,
   migrations: 57,
   serverFunctions: 13,
   databaseChecks: 977,
   liveChecks: 22,
-  appChecks: 121,
+  appChecks: 127,
   linesOfCode: 17000,
   screens: 65,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B34', area: 'Families', status: 'built',
+    title: 'Docs in depth, with screenshots, that stay current',
+    detail: [
+      'Renamed from Guides. Every page rewritten from the wording on screen, with 36 screenshots from demo data placed in the text and a script to retake them. Each page says where it sits in the menu and lists the recent changes that touched it.',
+      'A release stops when a screen a page describes has changed and nobody has re-read the page. Release titles now name plainly what changed, and families never see a title that names team work.',
+    ],
+    proof: '6 new app checks (127 in all); every screenshot checked to exist and be placed; checked in the browser as a family member',
+    commits: ['3972907', '99a8eb5', 'cc8e58c'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B34', area: 'Families', status: 'built',
     title: 'Guides inside the portal, for each kind of account',
