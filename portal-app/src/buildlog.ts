@@ -23,10 +23,10 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 133,
-  migrations: 48,
+  commits: 134,
+  migrations: 49,
   serverFunctions: 12,
-  databaseChecks: 796,
+  databaseChecks: 798,
   liveChecks: 22,
   appChecks: 99,
   linesOfCode: 17000,
@@ -35,6 +35,16 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'D5', area: 'Families', status: 'built',
+    title: 'Trusted partners: everything a family might need',
+    detail: [
+      'Thirty areas in seven groups, thought through for families of significant wealth and their businesses: wealth and structure, family and the next generation, giving and faith, health and wellbeing, security and privacy, homes and assets. Each has a line on what families ask for.',
+      'Families filter by group and can see the whole list, with a route to their advisor where no firm is listed yet.',
+    ],
+    proof: '2 new database checks (798 in all); applied on TEST',
+    commits: ['63155a5'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B13', area: 'Team console', status: 'built',
     title: 'A task is emailed only when you ask',
