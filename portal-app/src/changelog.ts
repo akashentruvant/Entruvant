@@ -25,6 +25,20 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Reading, messages and staying secure',
+    changes: [
+      { audience: 'family', text: 'Insights has a new layout: the featured article, three picked for where your family is, then the whole library to search, filter by part of the journey, or show only what you have not read or have saved. Bookmark any article to keep it. Articles now show a contents list and how far through you are.' },
+      { audience: 'family', text: 'Messages is now a conversation centre: your family conversation and your private one with your advisor side by side, with who is in each, what is new since you last looked, and suggestions to start you off.' },
+      { audience: 'family', text: 'Home now opens on your journey, with what is waiting for you and your advisers set out evenly below it.' },
+      { audience: 'family', text: 'For your security you are signed out after 30 minutes without activity, with a two-minute warning first, and after 12 hours at most. Anything you were typing is kept in that browser tab and put back when you sign in again.' },
+      { audience: 'partner', text: 'For your security you are signed out after 30 minutes without activity, with a two-minute warning first, and after 12 hours at most.' },
+      { audience: 'charity', text: 'For your security you are signed out after 30 minutes without activity, with a two-minute warning first, and after 12 hours at most.' },
+      { audience: 'team', text: 'Idle sign-out for everyone: 30 minutes without activity in any tab, a two-minute warning, 12 hours at most. Typed form text is kept in the tab and restored after signing back in.' },
+      { audience: 'team', text: 'A family’s Hours tab is now a project budget: plan used, left and booked ahead, a burn chart against plan, time by stage and by person, booked time, and the full log with filters. Starting a plan lets you pick Family, Business and Giving Discovery and the number of children, with a preview before saving.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Your whole journey, and one home for the team',
     changes: [
