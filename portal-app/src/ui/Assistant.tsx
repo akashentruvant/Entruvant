@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../data';
 import { useUser } from '../auth/AuthContext';
+import { Link } from 'react-router-dom';
 import type { AssistantTurn } from '../data/types';
+import { matchIntent, quickAnswer, QUICK_TOPICS, type QuickLink } from './quickAnswers';
 
-// C1: the assistant on every page, a round button bottom right. It answers only from what the person may see
-// in the portal (the server reads as them). The conversation lives in this component only: closing the tab
-// forgets it. Answers are plain text, never links or images.
+// C1: the assistant on every page, a round button bottom right. It answers only from what the person may see.
+// First from the portal itself (quickAnswers.ts: in the browser, through the same calls and rules as the pages, no AI,
+// nothing sent anywhere). Only a question it does not recognise goes to the AI, and only where the AI is switched on
+// (VITE_ASSISTANT; off on live until the no-retention agreement, C2). The conversation lives in this component only.
 
 const STARTERS: Record<'family' | 'advisor', string[]> = {
   family: ['What is coming up for me this month?', 'What should I prepare for my next monthly connection?', 'Which tasks are waiting for me?'],
@@ -15,7 +18,7 @@ const STARTERS: Record<'family' | 'advisor', string[]> = {
 export default function Assistant() {
   const user = useUser();
   const [open, setOpen] = useState(false);
-  const [turns, setTurns] = useState<(AssistantTurn & { used?: string[] })[]>([]);
+  const [turns, setTurns] = useState<(AssistantTurn & { used?: string[]; links?: QuickLink[]; source?: 'portal' | 'ai' })[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -31,7 +34,9 @@ export default function Assistant() {
     return () => window.removeEventListener('keydown', esc);
   }, [open]);
 
-  if (!user || (user.role !== 'family' && user.role !== 'advisor') || !api.assistantOn()) return null;
+  if (!user || (user.role !== 'family' && user.role !== 'advisor')) return null;
+  const role = user.role;
+  const aiOn = api.assistantOn();
 
   async function send(q: string) {
     q = q.trim();
@@ -42,8 +47,18 @@ export default function Assistant() {
     setText('');
     setBusy(true);
     try {
-      const r = await api.ask(next.map(({ role, text }) => ({ role, text })));
-      setTurns([...next, { role: 'assistant', text: r.text, used: r.used }]);
+      const intent = matchIntent(q, role);
+      if (intent) {
+        const r = await quickAnswer(intent, user!);
+        setTurns([...next, { role: 'assistant', text: r.text, used: r.used, links: r.links, source: 'portal' }]);
+      } else if (aiOn) {
+        const r = await api.ask(next.map(({ role, text }) => ({ role, text })));
+        setTurns([...next, { role: 'assistant', text: r.text, used: r.used, source: 'ai' }]);
+      } else {
+        setTurns([...next, { role: 'assistant', source: 'portal',
+          text: `I can only answer from the portal for now, about ${QUICK_TOPICS[role]}. Try asking one of those another way${role === 'family' ? ', or write to your advisor' : ''}.`,
+          links: role === 'family' ? [{ to: '/family/messages', label: 'Message your advisor' }] : [] }]);
+      }
     } catch (x) {
       setErr((x as Error).message);
       setTurns(turns);
@@ -64,20 +79,21 @@ export default function Assistant() {
       {open && (
         <section className="as-panel" role="dialog" aria-label="Assistant">
           <header className="as-head">
-            <div><p className="lbl">Assistant</p><p className="small as-note">Answers only from what you can see in the portal. It can read, never change anything.</p></div>
+            <div><p className="lbl">Assistant</p><p className="small as-note">Answers from what you can see in the portal. It reads, never changes anything.</p></div>
             <button className="as-x" onClick={() => setOpen(false)} aria-label="Close the assistant">×</button>
           </header>
           <div className="as-list" ref={list} aria-live="polite">
             {turns.length === 0 && (
               <div className="as-start">
                 <p className="small muted">Ask about your tasks, dates, documents, messages, giving or the Academy.</p>
-                {STARTERS[user.role].map((s) => <button key={s} className="as-chip" onClick={() => send(s)}>{s}</button>)}
+                {STARTERS[role].map((s) => <button key={s} className="as-chip" onClick={() => send(s)}>{s}</button>)}
               </div>
             )}
             {turns.map((t, i) => (
               <div key={i} className={`as-msg ${t.role === 'user' ? 'me' : 'it'}`}>
-                <p>{t.text}</p>
-                {t.used && t.used.length > 0 && <p className="as-used">Looked at {t.used.join(', ')}</p>}
+                <p className="as-text">{t.text}</p>
+                {t.links && t.links.length > 0 && <p className="as-links">{t.links.map((l) => <Link key={l.to} to={l.to} onClick={() => setOpen(false)}>{l.label}</Link>)}</p>}
+                {t.role === 'assistant' && <p className="as-used">{t.source === 'ai' ? 'Answered by the AI' : 'Answered from your portal'}{t.used && t.used.length > 0 ? ` · looked at ${t.used.join(', ')}` : ''}</p>}
               </div>
             ))}
             {busy && <div className="as-msg it"><p className="muted">Looking…</p></div>}
@@ -89,7 +105,7 @@ export default function Assistant() {
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); } }} />
             <button className="btn" disabled={busy || !text.trim()}>Ask</button>
           </form>
-          <p className="as-foot">Questions and answers are kept for 90 days, closed to the team in the portal, and opened only to look into a problem.</p>
+          <p className="as-foot">{aiOn ? 'Questions only the AI can answer are kept for 90 days, closed to the team, and opened only to look into a problem.' : 'Answered in your browser from your portal. Nothing you ask is sent or kept.'}</p>
         </section>
       )}
     </>

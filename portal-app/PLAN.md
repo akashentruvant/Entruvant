@@ -136,7 +136,7 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 
 | # | Work | Status |
 |---|---|---|
-| C1 | Assistant on every page (a round button bottom right, as in the website demonstration), answering only from what the signed-in person may see, using their own permissions | **Prototype built 10 Dec** (server function assistant, on TEST, switched off until a key is set): Claude Opus 5.5, eight read-only tools reading as the person; families and the team |
+| C1 | Assistant on every page (a round button bottom right, as in the website demonstration), answering only from what the signed-in person may see, using their own permissions 10 Dec: answers from the portal first (src/ui/quickAnswers.ts: in the browser, same calls and rules as the pages, no AI, nothing sent); the AI only for questions it does not recognise and only where switched on. The portal-only answers can go live now. | **Prototype built 10 Dec** (server function assistant, on TEST, switched off until a key is set): Claude Opus 5.5, eight read-only tools reading as the person; families and the team |
 | C2 | Provider with no training and no retention on our data; terms named in the subprocessor register | **Open**: Anthropic's API does not train on our data, but no-retention (zero data retention) needs an agreement with Anthropic. Needed before any real family uses it |
 | C3 | Every answer logged; defences against instructions hidden in documents and messages | **Built 10 Dec** (migration 0043): log closed to everyone signed in, 90 days; read-only tools, results labelled as data, plain-text answers, round and daily limits. TechVision's adversarial test (E2) still to do |
 

@@ -29,6 +29,8 @@ export const CHANGELOG: Release[] = [
     title: 'Your whole journey, and one home for the team',
     changes: [
       { audience: 'family', text: 'A new page, My journey, in the menu: all seven stages in full, what each involves for you, what you have already done, and what to expect when you reach the next. Each links to its page on entruvant.com. Home keeps the short version.' },
+      { audience: 'family', text: 'The assistant (the round button, bottom right) now answers everyday questions straight from your portal: what is waiting for you, what is coming up, your next monthly connection and how to prepare, where you are in the journey, your Discovery progress, documents, messages and who your advisers are. Nothing you ask leaves the portal.' },
+      { audience: 'team', text: 'The assistant answers from the portal first, in the browser, with no AI and nothing sent anywhere: connections still to record, who has prepared, what is due or overdue, families longer than usual in a stage. Only questions it does not recognise go to the AI, and only where the AI is switched on (not on live until the no-retention agreement).' },
       { audience: 'team', text: 'Today and This week are now one page, and it is where you land: the headline numbers first, then today’s desk for your role (the other roles a tab away), then the week’s charts. Old links to Today and the dashboard bring you here.' },
       { audience: 'team', text: 'Families have a new My journey page: the seven stages in full, with their own progress at each (tasks done, Snapshot and Discovery questions answered, lessons completed). Nothing new is stored; it reads what they can already see.' },
     ],
