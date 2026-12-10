@@ -1,5 +1,5 @@
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
-import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch } from './types';
+import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply } from './types';
 import { seed } from './seed';
 import { PLAN_EVENTS } from './events';
 import { standardPlan } from '../hours';
@@ -2942,6 +2942,28 @@ export class MockBackend implements PortalApi {
       .map((b) => ({ userId: b.userId, name: this.nameOf(b.userId), courseId: b.courseId, title: this.db.courses.find((c) => c.id === b.courseId)!.title, earnedAt: b.earnedAt }));
     this.persist();
     return clone(out);
+  }
+
+  // ---- The assistant. The demo never calls the AI: it shows the panel with a reply built from demo data.
+  assistantOn(): boolean { return true; }
+
+  async ask(turns: AssistantTurn[]): Promise<AssistantReply> {
+    const me = this.requireRole('family', 'advisor');
+    const q = turns[turns.length - 1]?.text ?? '';
+    if (!q.trim()) throw new Error('Ask a question.');
+    await new Promise((r) => setTimeout(r, 600));
+    const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const lines: string[] = [];
+    if (me.role === 'family') {
+      const next = (await this.myConnections()).find((c) => c.status === 'scheduled');
+      const tasks = this.db.tasks.filter((t) => t.familyId === me.familyId && !t.done && (!t.assigneeId || t.assigneeId === me.id) && (t.visibility ?? 'family') === 'family');
+      if (next) lines.push(`Your next monthly connection is ${day(next.startsAt)} with ${next.runnerName}.${next.prepAt ? '' : ' You haven’t prepared for it yet.'}`);
+      if (tasks.length) lines.push(`You have ${tasks.length} open ${tasks.length === 1 ? 'task' : 'tasks'}, starting with “${tasks[0].title}”.`);
+    } else {
+      const due = (await this.staffConnections()).filter((c) => c.status === 'scheduled' && new Date(c.startsAt).getTime() < Date.now() + 14 * 864e5);
+      lines.push(due.length ? `${due.length} monthly ${due.length === 1 ? 'connection' : 'connections'} in the next two weeks, the first with ${due[0].memberName} on ${day(due[0].startsAt)}.` : 'No monthly connections in the next two weeks.');
+    }
+    return { text: `This is the demo, so I haven’t read your question with the AI. On the portal I would answer it from what you can see. From the demo data:\n\n${lines.join('\n') || 'Nothing is waiting for you.'}`, used: me.role === 'family' ? ['the Academy', 'tasks'] : ['the Academy'] };
   }
 
   // ---- Academy monthly connections (0042). Same rules as the database.

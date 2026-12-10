@@ -11,6 +11,7 @@ import NewTask from './NewTask';
 import Bell from './Bell';
 import DeskNav from './DeskNav';
 import { openNewTask } from './team';
+import Assistant from './Assistant';
 import type { Role } from '../data/types';
 
 export const NAV: Record<Role, [string, string][]> = {
@@ -152,6 +153,7 @@ export default function Layout() {
           messageTo={user.role === 'family' ? '/family/messages' : undefined} />
       </footer>
       {user.role === 'advisor' && <><CommandMenu /><NewTask /></>}
+      <Assistant />
 
       <nav className="tabbar" aria-label="Main (phone)">
         {primary.map(([to, label]) => (

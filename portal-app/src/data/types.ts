@@ -667,6 +667,10 @@ export interface TeamAcademy {
   comments: LessonComment[];
 }
 
+// ---------- The assistant (Phase C). Plain text both ways; the conversation is never stored in the browser.
+export interface AssistantTurn { role: 'user' | 'assistant'; text: string }
+export interface AssistantReply { text: string; used: string[] }
+
 // ---------- Academy monthly connections (0042). A standing monthly appointment for each participant.
 export type ConnectionStatus = 'scheduled' | 'held' | 'missed' | 'cancelled';
 export type ConnectionProgress = 'on_track' | 'some_progress' | 'stalled';

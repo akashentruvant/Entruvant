@@ -5,7 +5,7 @@ import { cleanQuiz, cleanResources } from '../academy';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
-import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch } from './types';
+import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply } from './types';
 import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer, AuditEvent, CohortSummary, Course, Doc, DocFolder, DocVersion, TravelDetails, TravelRequest, TravelStatus, Family, FileRef, Introduction, Invitation, Lesson, MyCourse, TeamAcademy, QuizResult, CourseSession,
   LessonProgress, Message, OutboxEvent, PartnerFamilyView, Rating, Session, Stage, Task, User,
@@ -1498,6 +1498,15 @@ export class SupabaseBackend implements PortalApi {
   async deleteCourseSession(id: string): Promise<void> {
     this.role('advisor');
     check(await this.sb.rpc('delete_course_session', { sid: id }));
+  }
+
+  assistantOn(): boolean {
+    return import.meta.env.VITE_ASSISTANT === 'on';
+  }
+
+  async ask(turns: AssistantTurn[]): Promise<AssistantReply> {
+    this.role('family', 'advisor');
+    return this.callFunction<AssistantReply>('assistant', { messages: turns });
   }
 
   async myConnections(): Promise<Connection[]> {

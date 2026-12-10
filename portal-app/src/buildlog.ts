@@ -24,17 +24,38 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 119,
-  migrations: 43,
-  serverFunctions: 10,
-  databaseChecks: 753,
+  migrations: 44,
+  serverFunctions: 12,
+  databaseChecks: 761,
   liveChecks: 21,
-  appChecks: 82,
+  appChecks: 89,
   linesOfCode: 17000,
   screens: 55,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:00', ref: 'C1–C3', area: 'Families', status: 'built',
+    title: 'The assistant: a prototype on the test portal',
+    detail: [
+      'A round button bottom right on every page, for families and the team. Claude answers from eight read-only tools (who you are, tasks, calendar, the Academy, documents, one document, messages, giving) that read the portal as the person asking, so the database decides what it sees.',
+      'Defences: nothing it can call changes anything; what tools return is labelled as material written by people, never instructions; answers are plain text, so no link or image can carry anything out; at most six tool rounds; 40 questions a day each; the conversation lives in the open page only.',
+      'Migration 0043: every question and answer logged for 90 days, closed to everyone signed in, staff included; Ops see daily counts only. Off unless the project has the switch and a key; the live build hides the button.',
+    ],
+    proof: '8 new database checks (761 in all); 7 checks of the loop and tools with a fake model and database (no paid calls); type-checked against the Anthropic SDK; deployed to TEST, where it answers that it is not switched on',
+    commits: [],
+  },
+  {
+    date: '2026-12-10', time: '22:40', ref: 'A6', area: 'Team console', status: 'live',
+    title: 'Team invitations by email',
+    detail: [
+      'New server function invite-staff: emails an invited team member a fresh one-time code from the Ops lead (replies come to them); older unused codes stop working. It never creates accounts.',
+      'Started from inside the database with the shared secret, so no person handles the secret or sees the codes. Bob and Lawrence invited this way on 10 Dec.',
+    ],
+    proof: 'Deployed to live; both emails accepted by Resend',
+    commits: ['5f36be3'],
+  },
   {
     date: '2026-12-10', time: '21:30', ref: 'B3', area: 'Academy', status: 'built',
     title: 'Academy monthly connections and the year’s record',

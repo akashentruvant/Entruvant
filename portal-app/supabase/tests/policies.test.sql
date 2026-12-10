@@ -1518,6 +1518,32 @@ select t.eq('visitors cannot call any of it', (case when has_function_privilege(
   or has_function_privilege('authenticated', 'run_connection_reminders(date)', 'execute') then 1 else 0 end)::bigint, 0);
 delete from academy_connections; drop table t_conn;
 
+-- The assistant's log (0043): closed to everyone signed in; the team sees counts only, Ops only
+reset role;
+insert into assistant_log (user_id, role, family_id, question, answer, tools) values
+ ('00000000-0000-0000-0000-0000000000a1', 'family', '00000000-0000-0000-0000-00000000f001', 'What is next?', 'Private worry', '{my_tasks}');
+set role authenticated;
+select t.as_user('margaret');
+select t.raises('a family member cannot read the log, even their own', 'select * from assistant_log');
+select t.raises('or write to it', $$insert into assistant_log (role) values ('family')$$);
+select t.as_user('bob');
+select t.raises('staff cannot read the log', 'select * from assistant_log');
+select t.eq('only Ops see usage counts', jsonb_array_length(assistant_usage())::bigint, 0);
+reset role;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+select t.as_user('heath');
+select t.eq('Ops see one day of counts', jsonb_array_length(assistant_usage())::bigint, 1);
+select t.eq('and never what was asked or answered', (case when assistant_usage()::text like '%Private worry%' or assistant_usage()::text like '%What is next%' then 1 else 0 end)::bigint, 0);
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+select t.eq('visitors and signed-in users hold no rights on the log', (select count(*)::int from information_schema.role_table_grants
+  where table_schema = 'public' and table_name = 'assistant_log' and grantee in ('anon', 'authenticated')), 0);
+select t.eq('the server function may read and add rows, never change or delete them',
+  case when (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
+   where table_schema = 'public' and table_name = 'assistant_log' and grantee = 'service_role' and privilege_type in ('SELECT', 'INSERT', 'UPDATE', 'DELETE')) = 'INSERT,SELECT' then 1 else 0 end, 1);
+delete from assistant_log;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

@@ -46,7 +46,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   DealDetail,
   UsageArea,
   UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
-  Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch,
+  Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
   CallDay, MemberProfile, FamilyBadge } from './types';
 
@@ -288,6 +288,12 @@ export interface PortalApi {
   adminSaveOrg(kind: 'partner' | 'charity', id: string | null, name: string): Promise<void>;
   adminDeleteTestFamily(familyId: string): Promise<void>;
   setCommunityOpen(on: boolean): Promise<void>;
+
+  // Assistant (Phase C): families and the team. Answers only from what the person asking may see.
+  /** Whether the assistant is switched on for this portal. */
+  assistantOn(): boolean;
+  /** The conversation so far, ending with the new question. */
+  ask(turns: AssistantTurn[]): Promise<AssistantReply>;
 
   // Academy
   courses(familyId?: string): Promise<Course[]>;

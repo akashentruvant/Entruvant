@@ -132,13 +132,13 @@ Each module is broken into sub-tasks. B1 was started early (8 Dec).
 | B29 | Academy badges and member profiles, 9 Dec | Migration 0028 (18 database checks): a badge per course when every lesson is complete, kept once earned; a profile per family member (name, relation, a line in their own words, badges, courses still to earn). Seen by the member, their family and their advisor; other families only if the member opts in, and then name, line and badges only. Advisor's family Academy tab lists badges. The opt-in matters once Community (D3) opens. Released 9 Dec (0028 live) | Live |
 | B30 | Travel preferences, 9 Dec | Migration 0033 (15 database checks): a form per person per trip with set choices (cabin, seat, airport transfer, room, food, allergy severity, access needs) and short free-text notes. The database refuses any other field, so passport and membership numbers cannot be stored. Seen by the sender and Operations only. Every request notifies Akash; marking in hand or booked tells the person, with a note. Editable until booked. Cornerstone travel task links to it. Not yet live (0033 on TEST) | Built |
 
-## Phase C: AI assistant (we build a prototype 12–23 Jan, TechVision tests it)
+## Phase C: AI assistant (prototype built 10 Dec on TEST; TechVision tests it)
 
-| # | Work |
-|---|---|
-| C1 | Assistant on every page (a round button bottom right, as in the website demonstration), answering only from what the signed-in person may see, using their own permissions |
-| C2 | Provider with no training and no retention on our data; terms named in the subprocessor register |
-| C3 | Every answer logged; defences against instructions hidden in documents and messages |
+| # | Work | Status |
+|---|---|---|
+| C1 | Assistant on every page (a round button bottom right, as in the website demonstration), answering only from what the signed-in person may see, using their own permissions | **Prototype built 10 Dec** (server function assistant, on TEST, switched off until a key is set): Claude Opus 5.5, eight read-only tools reading as the person; families and the team |
+| C2 | Provider with no training and no retention on our data; terms named in the subprocessor register | **Open**: Anthropic's API does not train on our data, but no-retention (zero data retention) needs an agreement with Anthropic. Needed before any real family uses it |
+| C3 | Every answer logged; defences against instructions hidden in documents and messages | **Built 10 Dec** (migration 0043): log closed to everyone signed in, 90 days; read-only tools, results labelled as data, plain-text answers, round and daily limits. TechVision's adversarial test (E2) still to do |
 
 ## Phase D: Release 2 (we build; was March onward, now from 19 Jan)
 

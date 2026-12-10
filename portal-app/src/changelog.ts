@@ -28,6 +28,8 @@ export const CHANGELOG: Release[] = [
     date: 'next',
     title: 'Your monthly connection in the Academy',
     changes: [
+      { audience: 'team', text: 'Team invitations now arrive by email, from the Ops lead, with a one-time code. Sending again replaces any unused code.' },
+      { audience: 'team', text: 'The assistant (prototype, test portal only): a round button bottom right on every page for families and the team. It answers from what the person asking can see in the portal, reads only, and every question is kept for 90 days, closed to the team. Not on the live portal until the AI provider’s terms are agreed and TechVision has tested it.' },
       { audience: 'family', text: 'The Academy now begins with your monthly connection: a standing appointment in your name, scheduled for the year, with its agenda. Before each one, note what has moved, what has stalled and where you would like help. Afterwards, the notes written for you build into a record of your year, which your Mantle review rests on. Only you and your advisor see it, not the rest of your family.' },
       { audience: 'family', text: 'Your monthly connections appear in your calendar, and you are reminded the day before.' },
       { audience: 'team', text: 'Monthly connections: in a family’s Academy tab, the family’s advisor schedules each participant’s year (up to twelve, the same day and time each month) and can hand any of them to a colleague to run. Move one, set its agenda, read the participant’s preparation, and record it as held or missed, with progress (on track, some progress, stalled), notes the participant reads, next steps, development chosen and team-only notes. The Academy page lists the next five weeks across your families, and which are still to record.' },
