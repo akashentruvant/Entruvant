@@ -5,6 +5,7 @@ import { useTeam } from './team';
 import { STAGES, stageIndex } from '../content';
 import { localDay, fmtDate, useLoad } from './hooks';
 import type { Stage, Task, TaskComment, TaskPriority, TaskStatus, User } from '../data/types';
+import { DateInput } from './DateField';
 
 // The shared task board (scoping document, Release 1): board and list, owners, due dates, priority,
 // checklists, comments and drag and drop. Used by families and advisors alike; the database decides
@@ -243,7 +244,7 @@ export function Drawer({ t, me, owner, members, family, canWork, canEdit, adviso
             <label>Task<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
             <label>Notes<textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Anything that helps" /></label>
             <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-              <label style={{ flex: 1 }}>Due<input type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></label>
+              <label style={{ flex: 1 }}>Due<DateInput value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></label>
               <label style={{ flex: 1 }}>Priority
                 <select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value as TaskPriority })}>
                   {(['high', 'normal', 'low'] as const).map((p) => <option key={p} value={p}>{PRIORITY[p]}</option>)}

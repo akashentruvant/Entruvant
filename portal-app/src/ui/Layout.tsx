@@ -194,7 +194,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean, sales = 
           { title: 'Families', tagline: 'Every family, at every stage.', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
           { title: 'Network', tagline: 'Partners, charities and the community.', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
           { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ['/advisor/time', 'Your time'], ...(ops ? [['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/feedback', 'Feedback']] },
-          { title: 'Money', tagline: 'Proposals, fees and what we spend.', items: [...(ops || sales ? [['/advisor/quotes', 'Quotes'] as Entry] : []), ...(ops ? [['/advisor/finance', 'Finance'] as Entry, ['/advisor/hours', 'Hours'] as Entry] : []), ['/advisor/expenses', 'Expenses']] },
+          { title: 'Finance', tagline: 'Quotes, fees, hours and what we spend.', items: [...(ops || sales ? [['/advisor/quotes', 'Quotes'] as Entry] : []), ...(ops ? [['/advisor/finance', 'Finance overview'] as Entry, ['/advisor/hours', 'Hours'] as Entry] : []), ['/advisor/expenses', 'Expenses']] },
         ],
         utility: util,
       };

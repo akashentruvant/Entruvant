@@ -4,6 +4,7 @@ import { api } from '../../data';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import TaskBoard from '../../ui/TaskBoard';
+import { DateInput } from '../../ui/DateField';
 
 export default function Tasks() {
   const me = useUser();
@@ -38,7 +39,7 @@ export default function Tasks() {
         <p className="lbl">Add a task for yourself</p>
         <div className="qrow">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Call the accountant" aria-label="Task" />
-          <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due (optional)" style={{ maxWidth: 170 }} />
+          <DateInput value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due (optional)" style={{ maxWidth: 170 }} />
           <button className="btn">Add task</button>
         </div>
         <p className="err" role="alert">{err}</p>

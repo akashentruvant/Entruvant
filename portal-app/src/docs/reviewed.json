@@ -302,7 +302,7 @@
   ]
  },
  "family/calendar": {
-  "hash": "af5fab1ae3d38f11",
+  "hash": "b69e3155490dd2a0",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/family/Calendar.tsx"
@@ -324,7 +324,6 @@
    "The end date is before the start.",
    "To (optional)",
    "Where (optional)",
-   "With …. Prepare in the Academy.",
    "You are going",
    "You are not going",
    "Your family",
@@ -400,7 +399,7 @@
   ]
  },
  "family/giving": {
-  "hash": "65d27ef7061cf296",
+  "hash": "35e84bba5bf71d28",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/family/Giving.tsx"
@@ -455,6 +454,7 @@
    "Your Giving advisor",
    "Your Giving path",
    "Your answers come together into one purpose, agreed as a family.",
+   "Your family’s giving",
    "Your review"
   ]
  },
@@ -1149,12 +1149,14 @@
   ]
  },
  "team/documents": {
-  "hash": "d21ebda925561521",
+  "hash": "520aff04e334ac64",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/advisor/FamilyDetail.tsx"
   ],
   "copy": [
+   "A family’s page opens only for its advisor, and for Giving when the family gives. If you need something from it, ask the family’s advisor.",
+   "Back to Families",
    "Create invitation",
    "Each stage’s standard tasks are created automatically when you move the family on. Team-only tasks (🔒) are never shown to the family, and tasks for a later stage stay hidden until the family reaches it.",
    "Every sign-in, view and change for this family. Families see the entries made by Entruvant staff.",
@@ -1235,13 +1237,15 @@
   ]
  },
  "team/families": {
-  "hash": "2dcf41f84a0f1e34",
+  "hash": "f2d78236161becac",
   "reviewed": "2026-12-10",
   "files": [
    "src/pages/advisor/Families.tsx",
    "src/pages/advisor/FamilyDetail.tsx"
   ],
   "copy": [
+   "A family’s page opens only for its advisor, and for Giving when the family gives. If you need something from it, ask the family’s advisor.",
+   "Back to Families",
    "Confirm with the person first, carry out the deletion (README, “Deleting a member”), then mark it done.",
    "Create invitation",
    "Deletion requests",

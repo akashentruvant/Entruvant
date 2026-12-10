@@ -7,6 +7,7 @@ import { useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { MonthGrid, inMonth, onDay, type GridEvent } from '../../ui/MonthGrid';
 import { localDay } from '../../ui/hooks';
+import { DateInput } from '../../ui/DateField';
 
 type Filter = 'all' | 'live' | 'draft' | 'family';
 const FILTERS: [Filter, string][] = [['all', 'Everything'], ['live', 'On families’ calendars'], ['draft', 'Not published'], ['family', 'Family dates']];
@@ -172,15 +173,15 @@ function EventForm({ e, families, onDone }: { e?: TeamEvent; families: Family[];
       </div>
       <label>Title<input required minLength={2} maxLength={120} value={f.title} onChange={set('title')} /></label>
       <div className="cal-three">
-        <label>From<input type="date" required value={f.starts} onChange={set('starts')} /></label>
-        <label>To<input type="date" value={f.ends ?? ''} min={f.starts} onChange={set('ends')} /></label>
+        <label>From<DateInput required value={f.starts} onChange={set('starts')} /></label>
+        <label>To<DateInput value={f.ends ?? ''} min={f.starts} onChange={set('ends')} /></label>
         <label>Dates
           <select value={f.dateStatus ?? 'confirmed'} onChange={set('dateStatus')}><option value="confirmed">Confirmed</option><option value="estimate">Estimate (families see the month only)</option></select>
         </label>
       </div>
       <div className="cal-two">
         <label>Place<input maxLength={160} value={f.place ?? ''} onChange={set('place')} /></label>
-        <label>Families reply by<input type="date" value={f.replyBy ?? ''} onChange={set('replyBy')} /></label>
+        <label>Families reply by<DateInput value={f.replyBy ?? ''} onChange={set('replyBy')} /></label>
       </div>
       <label>What families read<textarea rows={3} maxLength={1000} value={f.summary ?? ''} onChange={set('summary')} /></label>
       {f.kind !== 'family' && (

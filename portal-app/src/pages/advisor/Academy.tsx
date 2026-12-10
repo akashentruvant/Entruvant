@@ -6,6 +6,7 @@ import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { embedUrl, isVideoFile, KIND_LABEL, sections } from '../../academy';
 import { UpcomingConnections } from '../../ui/connections';
+import { DateTimeInput } from '../../ui/DateField';
 
 type Draft = { id?: string; title: string; section: string; kind: Lesson['kind']; body: string; videoUrl: string; minutes: number; resources: LessonResource[]; quiz: QuizQuestion[]; key: number[]; passMark: number };
 const blank = (section = ''): Draft => ({ title: '', section, kind: 'reading', body: '', videoUrl: '', minutes: 0, resources: [], quiz: [], key: [], passMark: 70 });
@@ -303,7 +304,7 @@ function Sessions({ course }: { course: Course }) {
       {adding && (
         <form onSubmit={add}>
           <div className="grid2">
-            <label>Date and time<input type="datetime-local" value={s.starts} onChange={(e) => setS({ ...s, starts: e.target.value })} required /></label>
+            <label>Date and time<DateTimeInput value={s.starts} onChange={(e) => setS({ ...s, starts: e.target.value })} required /></label>
             <label>Minutes<input type="number" min={5} max={600} value={s.minutes} onChange={(e) => setS({ ...s, minutes: Number(e.target.value) })} /></label>
           </div>
           <div className="grid2">

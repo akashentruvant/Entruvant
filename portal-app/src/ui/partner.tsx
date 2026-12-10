@@ -4,6 +4,7 @@ import type { PartnerDoc, PartnerDocKind, PartnerImpact, PartnerPlanItem, Partne
 import { STAGES } from '../content';
 import { fmtDate, localDay, useLoad } from './hooks';
 import { Loading } from './bits';
+import { DateInput } from './DateField';
 
 export const DOC_KIND: Record<PartnerDocKind, string> = { overview: 'Overview', invitation: 'Invitation', report: 'Report', agreement: 'Agreement', other: 'Document' };
 
@@ -48,7 +49,7 @@ export function JointPlan({ pid, partnerName, editor, partner }: { pid?: string;
           <select value={owner} onChange={(e) => setOwner(e.target.value as PartnerPlanItem['owner'])} aria-label="Whose">
             <option value="partner">{partnerName}</option><option value="entruvant">Entruvant</option>
           </select>
-          <input type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="By" />
+          <DateInput value={due} onChange={(e) => setDue(e.target.value)} aria-label="By" />
           <button className="btn">Add</button>
         </form>
       )}

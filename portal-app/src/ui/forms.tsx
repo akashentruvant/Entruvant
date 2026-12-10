@@ -1,5 +1,6 @@
 import type { FormAnswerValue, FormQuestion, FormQuestionKind } from '../data/types';
 import { fmtDate } from './hooks';
+import { DateInput } from './DateField';
 
 // Forms (0049): one way to show a question, for answering, previewing and reading answers.
 
@@ -22,7 +23,7 @@ export function FormField({ q, n, value, onChange, disabled }: { q: FormQuestion
       {q.help && <p className="fq-help">{q.help}</p>}
       {q.kind === 'short' && <input aria-labelledby={lid} value={(value as string) ?? ''} maxLength={400} onChange={(e) => onChange(e.target.value)} />}
       {q.kind === 'long' && <textarea aria-labelledby={lid} rows={5} value={(value as string) ?? ''} maxLength={8000} onChange={(e) => onChange(e.target.value)} />}
-      {q.kind === 'date' && <input aria-labelledby={lid} type="date" value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value || undefined)} style={{ maxWidth: 220 }} />}
+      {q.kind === 'date' && <DateInput aria-labelledby={lid} value={(value as string) ?? ''} onChange={(e) => onChange(e.target.value || undefined)} style={{ maxWidth: 220 }} />}
       {q.kind === 'choice' && (
         <div className="fq-opts">
           {q.options.map((o) => (

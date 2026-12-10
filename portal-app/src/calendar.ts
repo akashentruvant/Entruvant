@@ -3,7 +3,8 @@ import type { CalendarEvent, EventKind } from './data/types';
 
 export const KIND_LABEL: Record<EventKind, string> = { gathering: 'Gathering', entruvant: 'Hosted by Entruvant', family: 'Your family' };
 
-const d = (iso: string) => new Date(`${iso}T12:00:00Z`);
+/** Takes a whole day; anything after the date (a time) is ignored rather than making an invalid date. */
+const d = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
 export const monthKey = (iso: string) => iso.slice(0, 7);
 export const monthLabel = (iso: string) => d(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const dayNum = (iso: string) => d(iso).getUTCDate();

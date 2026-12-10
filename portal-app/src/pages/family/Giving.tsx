@@ -89,6 +89,7 @@ export default function Giving() {
       <section className="gv-hero">
         <div className="gv-hero-text">
           <p className="lbl">{family.name} · Giving{s ? ` · ${strategyLine(s)}` : ''}</p>
+          {(s?.purpose || ownWords) && <h1 className="sr-only">Your family’s giving</h1>}
           {s?.purpose ? (
             <>
               <p className="gv-k">Our purpose</p>

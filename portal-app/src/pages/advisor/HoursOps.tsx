@@ -10,6 +10,7 @@ import { BusyButton } from '../../ui/stars';
 import { FamilyHours } from './Hours';
 import { firmName, mondayOf, offKind, plus, TargetPicker, useTargets } from './Time';
 import { invoicesCsv, money, round2 } from '../../finance';
+import { DateInput } from '../../ui/DateField';
 
 const errText = (x: unknown) => (x as Error).message;
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -401,8 +402,8 @@ function BookingForm({ booking, people, families, defaultWho, onDone, onCancel }
         <TargetPicker value={target} onChange={setTarget} families={families} prospect={false} />
       </div>
       <div className="hr-row">
-        <label>From<input type="date" required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value, ends: e.target.value > f.ends ? e.target.value : f.ends })} /></label>
-        <label>To<input type="date" required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>
+        <label>From<DateInput required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value, ends: e.target.value > f.ends ? e.target.value : f.ends })} /></label>
+        <label>To<DateInput required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>
         <label>Hours a day<input type="number" min="0.25" max="12" step="0.25" required value={f.hoursDay} onChange={(e) => setF({ ...f, hoursDay: e.target.value })} /></label>
         <label className="hr-w">Note<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="Discovery report and presentation" /></label>
       </div>
@@ -472,8 +473,8 @@ function NewDraft({ budgets, forFamily, onDone, onCancel }: { budgets: { familyI
       <p className="lbl">New draft</p>
       <div className="hr-row">
         <label className="hr-w">Family<select required value={f.familyId} onChange={(e) => setF({ ...f, familyId: e.target.value })}>{ready.map((b) => <option key={b.familyId} value={b.familyId}>{b.familyName} · {fmtH(b.unbilled)} h to invoice</option>)}</select></label>
-        <label>Work from<input type="date" required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-        <label>to<input type="date" required min={f.from} max={today} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+        <label>Work from<DateInput required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+        <label>to<DateInput required min={f.from} max={today} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       </div>
       <p className="muted small">Every billable entry in the period not already invoiced or in another draft goes in; you can take entries out next.</p>
       <div className="cal-btns"><BusyButton busy={busy}>Create draft</BusyButton><button type="button" className="btn ghost" onClick={onCancel}>Cancel</button></div>
@@ -665,7 +666,7 @@ function PolicyForm({ p, onDone }: { p: TimePolicy; onDone: () => void }) {
         <div className="hr-row">
           <label>Lock time<select value={f.lockMode} onChange={(e) => setF({ ...f, lockMode: e.target.value as TimePolicy['lockMode'] })}><option value="none">Never</option><option value="weekly">Each week</option><option value="monthly">Each month</option></select></label>
           {f.lockMode !== 'none' && <label>Days of grace<input type="number" min="0" max="31" required value={f.lockGraceDays} onChange={n('lockGraceDays')} /></label>}
-          <label>Lock all before<input type="date" value={f.lockedBefore} onChange={(e) => setF({ ...f, lockedBefore: e.target.value })} /></label>
+          <label>Lock all before<DateInput value={f.lockedBefore} onChange={(e) => setF({ ...f, lockedBefore: e.target.value })} /></label>
         </div>
         <p className="muted small">{p.lockDate ? `Today, time before ${fmtDate(p.lockDate)} is locked.` : 'Nothing is locked today.'} Locked time can only be changed by you. Invoiced time is always locked.</p>
       </fieldset>

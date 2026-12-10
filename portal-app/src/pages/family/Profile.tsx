@@ -7,6 +7,7 @@ import { STAGES } from '../../content';
 import { useLoad, fmtDate } from '../../ui/hooks';
 import { Loading } from '../../ui/bits';
 import { Face, localTime, profilePath, refreshPhotos, roleLine, shrinkPhoto, useMinute, allZones, STATUS_PRESETS } from '../../ui/people';
+import { DateInput } from '../../ui/DateField';
 
 const stageName = (s: string) => STAGES.find((x) => x.id === s)?.name ?? '';
 const initials = (t: string) => t.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !['and', 'the', 'of', 'for', 'a', 'to'].includes(w.toLowerCase())).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
@@ -203,7 +204,7 @@ function EditCard({ c, isFamily, onDone }: { c: ProfileCard; isFamily: boolean; 
         </div>
         <div className="pp-form">
           <label>Or in your own words<input value={f.status} maxLength={60} onChange={(e) => set({ status: e.target.value })} placeholder="Back on the 6th" /></label>
-          <label>Until (optional)<input type="date" value={f.statusUntil ?? ''} disabled={!f.status.trim()} onChange={(e) => set({ statusUntil: e.target.value })} />
+          <label>Until (optional)<DateInput value={f.statusUntil ?? ''} disabled={!f.status.trim()} onChange={(e) => set({ statusUntil: e.target.value })} />
             <small className="muted">It clears itself after this day.</small></label>
         </div>
       </fieldset>

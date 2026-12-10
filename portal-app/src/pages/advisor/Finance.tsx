@@ -8,6 +8,7 @@ import { fmtDate, localDay, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { addMonths, analyse, forecast, margin, money, monthOf, profit, type PL } from '../../finance';
+import { DateInput } from '../../ui/DateField';
 
 // Finance (G2–G4, G6, G8). Operations only: the database refuses everyone else.
 
@@ -30,12 +31,12 @@ export default function Finance() {
   const me = useUser();
   const [sp, setSp] = useSearchParams();
   const tab = (TABS.find(([t]) => t === sp.get('tab'))?.[0] ?? 'overview') as Tab;
-  const { data, error, reload } = useLoad(() => api.financeData(), []);
+  const { data, error, reload } = useLoad(async () => (me.teamRole === 'ops' ? api.financeData() : null), []);
   if (me.teamRole !== 'ops') return <Navigate to="/advisor" replace />;
   const go = (t: Tab) => setSp(t === 'overview' ? {} : { tab: t }, { replace: true });
   return (
     <div className="fi">
-      <PageHead label="Money" title="Finance">
+      <PageHead label="Finance" title="Finance">
         What the firm earns, what it costs, and what is still to come. Only Operations sees this page.
       </PageHead>
       <div className="tabs wide ho-tabs" role="tablist" aria-label="Finance">
@@ -314,7 +315,7 @@ function Costs({ d, onChange }: { d: FinanceData; onChange: () => void }) {
         </table></div>
         <form className="hr-row fi-form" onSubmit={(e) => { e.preventDefault(); run(() => api.saveStaffCost(f.userId, { from: f.from, costHour: f.costHour, overtimeHour: f.overtimeHour === '' ? undefined : f.overtimeHour })); }}>
           <label className="hr-w">Person<select value={f.userId} onChange={(e) => setF({ ...f, userId: e.target.value })}>{d.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-          <label>From<input type="date" required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+          <label>From<DateInput required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
           <label>Cost an hour<input type="number" required min={0} step={1} value={f.costHour} onChange={(e) => setF({ ...f, costHour: +e.target.value })} /></label>
           <label>Overtime an hour<input type="number" min={0} step={1} value={f.overtimeHour} placeholder="Same" onChange={(e) => setF({ ...f, overtimeHour: e.target.value === '' ? '' : +e.target.value })} /></label>
           <button className="btn sm">Save rate</button>
@@ -326,7 +327,7 @@ function Costs({ d, onChange }: { d: FinanceData; onChange: () => void }) {
           <li key={x.month} className="ho-item"><div className="ho-main"><b>{monthName(x.month)}</b>{x.note && <span className="muted small">{x.note}</span>}</div><b className="ho-h">{money(x.amount, cur, true)}</b>
             <div className="ho-btns"><button className="link" onClick={() => run(() => api.saveOverheadMonth(x.month, null, ''))}>Use the usual</button></div></li>))}</ul>}
         <form className="hr-row fi-form" onSubmit={(e) => { e.preventDefault(); run(() => api.saveOverheadMonth(o.month, o.amount, o.note)); }}>
-          <label>Month<input type="month" required value={o.month.slice(0, 7)} onChange={(e) => setO({ ...o, month: `${e.target.value}-01` })} /></label>
+          <label>Month<DateInput mode="month" required value={o.month.slice(0, 7)} onChange={(e) => setO({ ...o, month: `${e.target.value}-01` })} /></label>
           <label>Amount<input type="number" required min={0} step={100} value={o.amount} onChange={(e) => setO({ ...o, amount: +e.target.value })} /></label>
           <label className="hr-w">Note<input maxLength={300} value={o.note} onChange={(e) => setO({ ...o, note: e.target.value })} placeholder="Annual insurance renewed" /></label>
           <button className="btn sm">Set for the month</button>

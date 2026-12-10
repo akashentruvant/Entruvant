@@ -9,6 +9,7 @@ import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { LineChart, Ring } from '../../ui/charts';
+import { DateInput, TimeInput } from '../../ui/DateField';
 
 const errText = (x: unknown) => (x as Error).message;
 export const firmName = (k?: string) => FIRM_WORK.find((f) => f.id === k)?.name ?? 'Firm work';
@@ -246,7 +247,7 @@ function EntryForm({ day, entry, families, overtime, start, end, onDone, onCance
         </div>
         {mode === 'hours'
           ? <label>Hours<input type="number" min="0.25" max="24" step="0.25" inputMode="decimal" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} /></label>
-          : <><label>From<input type="time" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label><label>To<input type="time" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></label></>}
+          : <><label>From<TimeInput value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></label><label>To<TimeInput value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></label></>}
         <label className="tt-w">Note (team only)<input maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
       </div>
       <div className="hr-row">
@@ -501,8 +502,8 @@ function TimeOffView() {
           <p className="lbl">Ask for time off</p>
           <div className="hr-row">
             <label>Kind<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as TimeOffKind })}>{OFF_KINDS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
-            <label>First day<input type="date" required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value, ends: e.target.value > f.ends ? e.target.value : f.ends })} /></label>
-            {!f.halfDay && <label>Last day<input type="date" required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>}
+            <label>First day<DateInput required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value, ends: e.target.value > f.ends ? e.target.value : f.ends })} /></label>
+            {!f.halfDay && <label>Last day<DateInput required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>}
             <label className="tt-chk"><input type="checkbox" checked={f.halfDay} onChange={(e) => setF({ ...f, halfDay: e.target.checked })} /> Half day</label>
           </div>
           <label>Note (you and the Ops lead only)<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>

@@ -4,7 +4,7 @@ import { FamilyHours } from './Hours';
 import FamilyAcademy from './FamilyAcademy';
 import { FamilyUsage } from '../../ui/usage';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { AREAS, QUESTIONS, STAGES } from '../../content';
 import type { Family, Invitation, Stage, User } from '../../data/types';
@@ -42,6 +42,14 @@ export default function FamilyDetail() {
     const [family, members, counts, invites] = await Promise.all([api.family(id), api.familyMembers(id), api.answerCounts(id), api.invitations(id)]);
     return { family, members, counts, invites };
   }, [id]);
+  if (!data && error) return (
+    <>
+      <PageHead label="Family" title="Not one of your families">
+        A family’s page opens only for its advisor, and for Giving when the family gives. If you need something from it, ask the family’s advisor.
+      </PageHead>
+      <p><Link className="btn ghost" to="/advisor/families">Back to Families</Link></p>
+    </>
+  );
   if (!data) return <Loading error={error} />;
   const { family, members } = data;
 

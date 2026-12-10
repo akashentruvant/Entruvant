@@ -8,6 +8,7 @@ import { Loading, PageHead } from '../../ui/bits';
 import { FileView, readFile } from '../../ui/files';
 import { GiveInPersonForm } from './Phase2';
 import { ANON, ApprovedMark, ReportCard, VisitSummary, CharityThread, DD_HINT, DD_KIND, DD_STATUS, DdChecklist, GIFT_KIND, GIFT_STATUS, ddChecklist, slotWhen } from '../../ui/charity';
+import { DateInput, TimeInput } from '../../ui/DateField';
 
 /** The charity's overview: gifts and pledges from families giving through Entruvant. No amounts are kept in the portal. */
 export function CharityHome() {
@@ -123,9 +124,9 @@ export function CharityRota() {
         <div className="tv-two">
           <label>What<input required maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="e.g. Serve the evening meal" /></label>
           <label>Where<input maxLength={200} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></label>
-          <label>Day<input type="date" required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-          <label>From<input type="time" required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-          <label>To<input type="time" required value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+          <label>Day<DateInput required value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          <label>From<TimeInput required value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+          <label>To<TimeInput required value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
           <label>Places<input type="number" min={1} max={200} required value={f.spots} onChange={(e) => setF({ ...f, spots: Number(e.target.value) })} /></label>
         </div>
         <label>Anything volunteers should know (optional)<input maxLength={2000} value={f.details} onChange={(e) => setF({ ...f, details: e.target.value })} /></label>
@@ -179,7 +180,7 @@ export function CharityDueDiligence() {
           <label>Title<input required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Accounts for 2025" /></label>
           <label>File (PDF, up to 2 MB)<input type="file" accept="application/pdf,.pdf,.doc,.docx" onChange={async (e) => setFile(e.target.files?.[0] ? await readFile(e.target.files[0]) : null)} /></label>
           <label>Or a link (https)<input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" /></label>
-          <label>Counts until (optional)<input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
+          <label>Counts until (optional)<DateInput value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
         </div>
         {DD_HINT[item] && <p className="muted small" style={{ margin: 0 }}>{DD_HINT[item]}</p>}
         <label>Note (optional)<input maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} /></label>

@@ -5,6 +5,7 @@ import type { Family, FormDef, FormQuestion, FormQuestionKind, FormSend, User } 
 import { fmtDate, localDay, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { AnswerText, FormField, KIND_LABEL } from '../../ui/forms';
+import { DateInput } from '../../ui/DateField';
 
 // Forms (0049) for the team: write a form once, send it to a family or chosen members, follow who has answered,
 // and read the answers (opening them is recorded in the family's access log).
@@ -172,7 +173,7 @@ function SendPanel({ form, families, onClose }: { form: FormDef; families: Famil
       <div className="between"><h3 style={{ margin: 0 }}>Send “{form.title}”</h3><button className="link small" onClick={() => onClose(false)}>Cancel</button></div>
       <div className="fm-send-grid">
         <label>Family<select value={fid} onChange={(e) => setFid(e.target.value)}>{families.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-        <label>Due by (optional)<input type="date" min={localDay()} value={due} onChange={(e) => setDue(e.target.value)} /></label>
+        <label>Due by (optional)<DateInput min={localDay()} value={due} onChange={(e) => setDue(e.target.value)} /></label>
       </div>
       <div>
         <p className="fm-k">Who should answer</p>

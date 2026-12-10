@@ -31,13 +31,26 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Easier dates, a Finance menu and fixes',
+    titles: { family: 'Easier dates and calendar fixes', partner: 'Easier dates', charity: 'Easier dates' },
+    changes: [
+      { audience: 'family', text: 'Choosing a date is easier: tap a date and a full month opens, with large days, the month and year to jump between, and Today. On a phone it opens from the bottom of the screen.', docs: ['family/calendar'] },
+      { audience: 'family', text: 'Your monthly connections and confirmed charity visits now show on the right day in your calendar, with their time, instead of an unreadable date.', docs: ['family/calendar'] },
+      { audience: 'partner', text: 'Choosing a date is easier: tap a date and a full month opens, with large days and the month and year to jump between.', docs: ['partner/welcome'] },
+      { audience: 'charity', text: 'Choosing a date or a time is easier: a full month opens for dates, and times are chosen from a list.', docs: ['charity/welcome'] },
+      { audience: 'team', text: 'Every date, month and time field now uses the same large picker, keyboard included. The Money menu is now Finance, with Quotes, Finance overview, Hours and Expenses.' },
+      { audience: 'team', text: 'Fixes from a full test of every page as each role, on desktop and phone: Quotes and Finance no longer open for roles that cannot use them; a family you do not advise opens to a note instead of an error; the expenses tabs, the roadmap headings and feedback quotes no longer run off a phone screen; missing headings and field labels added for screen readers.', docs: ['team/families'] },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Quotes, finance and proposals',
     titles: { family: 'Proposals in the portal' },
     changes: [
       { audience: 'family', text: 'When your advisor shares a proposal, you can read it in the portal, stage by stage, and accept or decline it there. Only the people it was sent to can read it.', docs: ['family/proposal', 'family/welcome'] },
-      { audience: 'team', text: 'Quotes (Money menu; Sales and Operations): build a quote from the rate card, with discounts, versions and a send list. Discounts above the Sales limit need Operations to agree. Accepting sets up the family’s plan, line rates and a budget for each stage.', docs: ['team/quotes'] },
-      { audience: 'team', text: 'Finance (Money menu; Operations only): profit and margin by month, family and stage; forecast revenue; budgets with warnings and caps; cost rates and overheads; the rate card; and policies for discounts, invoicing approved time only, and receipts and notes on larger expense claims.', docs: ['team/finance'] },
+      { audience: 'team', text: 'Quotes (Finance menu; Sales and Operations): build a quote from the rate card, with discounts, versions and a send list. Discounts above the Sales limit need Operations to agree. Accepting sets up the family’s plan, line rates and a budget for each stage.', docs: ['team/quotes'] },
+      { audience: 'team', text: 'Finance overview (Finance menu; Operations only): profit and margin by month, family and stage; forecast revenue; budgets with warnings and caps; cost rates and overheads; the rate card; and policies for discounts, invoicing approved time only, and receipts and notes on larger expense claims.', docs: ['team/finance'] },
       { audience: 'team', text: 'Invoices now carry amounts: time at each line’s rate, fixed-fee instalments, other charges and VAT, a due date, marking paid, and a download for the accounts system.', docs: ['team/finance'] },
     ],
   },

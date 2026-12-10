@@ -155,7 +155,7 @@ function LessonTalk({ familyId, lesson, course, comments, onDone }: {
       <p className="small"><b>{lesson?.title ?? 'A lesson'}</b> <span className="muted">· {course?.title}</span></p>
       {comments.map((c) => <p key={c.id} className="small"><b>{c.by}</b> <span className="muted">{fmtDate(c.at)}</span><br />{c.body}</p>)}
       <div className="qrow">
-        <input value={body} onChange={(e) => setBody(e.target.value)} placeholder="Reply to the family" />
+        <input aria-label="Reply to the family" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Reply to the family" />
         <button className="btn ghost" disabled={!body.trim()} onClick={send}>Reply</button>
       </div>
       <p className="err" role="alert">{err}</p>

@@ -11,6 +11,7 @@ import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { ApprovalsTab, BookingsTab, FamiliesTab, ForecastTab, InvoicesTab, OPS_TABS, OpsTabs, PolicyTab, UtilisationTab, type OpsTab } from './HoursOps';
 import { SalesTimeReport } from './SalesTime';
+import { DateInput } from '../../ui/DateField';
 
 const today = () => localDay();
 const errText = (x: unknown) => (x as Error).message;
@@ -165,8 +166,8 @@ function BookTime({ familyId, lines, onDone }: { familyId: string; lines: HourLi
     <form className="hr-linef" onSubmit={save}>
       <div className="hr-row">
         <label className="hr-w">Work<select value={f.lineId} onChange={(e) => setF({ ...f, lineId: e.target.value })}><option value="">Any</option>{lines.map((l) => <option key={l.id} value={l.id}>{l.item}</option>)}</select></label>
-        <label>From<input type="date" required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value })} /></label>
-        <label>To<input type="date" required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>
+        <label>From<DateInput required value={f.starts} onChange={(e) => setF({ ...f, starts: e.target.value })} /></label>
+        <label>To<DateInput required min={f.starts} value={f.ends} onChange={(e) => setF({ ...f, ends: e.target.value })} /></label>
         <label>Hours a day<input type="number" min="0.25" max="12" step="0.25" required value={f.hoursDay} onChange={(e) => setF({ ...f, hoursDay: e.target.value })} /></label>
       </div>
       <label>Note<input maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
@@ -237,7 +238,7 @@ function LogTime({ familyId, lines, onDone }: { familyId: string; lines: HourLin
             ))}
           </select>
         </label>
-        <label>Date<input type="date" required max={today()} value={f.workedOn} onChange={(e) => setF({ ...f, workedOn: e.target.value })} /></label>
+        <label>Date<DateInput required max={today()} value={f.workedOn} onChange={(e) => setF({ ...f, workedOn: e.target.value })} /></label>
         <label>Hours<input type="number" required min="0.25" max="24" step="0.25" inputMode="decimal" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} /></label>
       </div>
       <div className="hr-row">

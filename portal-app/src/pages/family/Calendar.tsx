@@ -6,6 +6,7 @@ import { KIND_LABEL, dateRange, dayNum, downloadIcs, monShort, monthKey, monthLa
 import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { MonthGrid, inMonth, onDay, type GridEvent } from '../../ui/MonthGrid';
+import { DateInput } from '../../ui/DateField';
 
 type Filter = 'all' | EventKind;
 const FILTERS: [Filter, string][] = [['all', 'Everything'], ['gathering', 'Gatherings'], ['entruvant', 'Entruvant'], ['family', 'Your family']];
@@ -17,14 +18,17 @@ export default function Calendar() {
   const { data, error, reload } = useLoad(async () => {
     const f = await api.myFamily();
     const [events, members, visits, conns] = await Promise.all([api.myCalendar(), api.familyMembers(f.id), api.visits().catch(() => []), api.myConnections().catch(() => [])]);
+    // Calendar events are whole days (YYYY-MM-DD); connections and visits carry a time, shown in the summary instead.
+    const day = (ts: string) => { const x = new Date(ts); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const time = (ts: string) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     // Your own monthly connections (the Academy), seen only by you.
     const connEvents: CalendarEvent[] = conns.filter((c) => c.status === 'scheduled').map((c) => ({
-      id: `conn-${c.id}`, kind: 'family', title: 'Your monthly connection', starts: c.startsAt, ends: new Date(new Date(c.startsAt).getTime() + c.minutes * 6e4).toISOString(),
-      place: c.place, dateStatus: 'confirmed', summary: `With ${c.runnerName}. Prepare in the Academy.`, mine: false, familiesGoing: 0, replies: [] }));
+      id: `conn-${c.id}`, kind: 'family', title: 'Your monthly connection', starts: day(c.startsAt),
+      place: c.place, dateStatus: 'confirmed', summary: `${time(c.startsAt)} for ${c.minutes} minutes, with ${c.runnerName}. Prepare in the Academy.`, mine: false, familiesGoing: 0, replies: [] }));
     // Confirmed visits to a charity appear as family dates (they are not stored in the calendar itself).
     const visitEvents: CalendarEvent[] = visits.filter((v) => v.status === 'confirmed' && v.startsAt).map((v) => ({
-      id: `visit-${v.id}`, kind: 'family', title: `Giving in person: ${v.charityName}`, starts: v.startsAt!, place: v.place, dateStatus: 'confirmed',
-      summary: [v.attendees.join(', '), v.arrival && `On arrival: ${v.arrival}`].filter(Boolean).join(' · '), mine: false, familiesGoing: 0, replies: [] }));
+      id: `visit-${v.id}`, kind: 'family', title: `Giving in person: ${v.charityName}`, starts: day(v.startsAt!), place: v.place, dateStatus: 'confirmed',
+      summary: [time(v.startsAt!), v.attendees.join(', '), v.arrival && `On arrival: ${v.arrival}`].filter(Boolean).join(' · '), mine: false, familiesGoing: 0, replies: [] }));
     return { events: [...events, ...visitEvents, ...connEvents].sort((a, b) => a.starts.localeCompare(b.starts)), members: members.filter((m) => m.status === 'active') };
   }, [me.id]);
   const [filter, setFilter] = useState<Filter>('all');
@@ -175,8 +179,8 @@ function AddDate({ onDone }: { onDone: () => void }) {
       <p className="small muted">Your family and your advisers see it, so we can plan around it. Nobody else does.</p>
       <label>What<input required minLength={2} maxLength={120} value={f.title} onChange={set('title')} placeholder="A graduation, a board meeting, a family holiday" /></label>
       <div className="cal-two">
-        <label>From<input type="date" required value={f.starts} onChange={set('starts')} /></label>
-        <label>To (optional)<input type="date" value={f.ends} min={f.starts} onChange={set('ends')} /></label>
+        <label>From<DateInput required value={f.starts} onChange={set('starts')} /></label>
+        <label>To (optional)<DateInput value={f.ends} min={f.starts} onChange={set('ends')} /></label>
       </div>
       <label>Where (optional)<input maxLength={160} value={f.place} onChange={set('place')} /></label>
       <label>A note (optional)<textarea rows={2} maxLength={1000} value={f.note} onChange={set('note')} /></label>

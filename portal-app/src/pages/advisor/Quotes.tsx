@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../data';
 import { useUser } from '../../auth/AuthContext';
 import { BILLING, type Billing, type Family, type Quote, type QuoteDraft, type QuoteLine, type Rate, type Stage, type User } from '../../data/types';
@@ -8,6 +8,7 @@ import { fmtDate, localDay, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { lineTotal, maxDiscount, money, quoteTotal } from '../../finance';
+import { DateInput } from '../../ui/DateField';
 
 // Quotes and proposals (G1). Sales and Operations build a scenario from the rate card, compare versions,
 // and send it to chosen members of the family, who read and accept it in their portal. Accepting sets up the plan and budgets.
@@ -23,11 +24,14 @@ export default function Quotes() {
   const me = useUser();
   const ops = me.teamRole === 'ops';
   const [sp, setSp] = useSearchParams();
+  const allowed = me.teamRole === 'ops' || me.teamRole === 'sales';
   const { data, error, reload } = useLoad(async () => {
+    if (!allowed) return null;
     const [quotes, rates, settings, families] = await Promise.all([api.quotes(), api.rateCard(), api.financeSettings(), api.myFamilies()]);
     return { quotes, rates, settings, families };
   }, []);
   const [filter, setFilter] = useState<'open' | 'all'>('open');
+  if (!allowed) return <Navigate to="/advisor" replace />;
   if (!data) return <Loading error={error} />;
   const openId = sp.get('q');
   const open = openId === 'new' ? 'new' : data.quotes.find((q) => q.id === openId) ?? null;
@@ -48,7 +52,7 @@ export default function Quotes() {
   const toAgree = data.quotes.filter((q) => q.status === 'draft' && q.maxDiscount > limit && !q.discountOkByName);
   return (
     <div className="qt">
-      <PageHead label="Money" title="Quotes">
+      <PageHead label="Finance" title="Quotes">
         Build a proposal from the rate card, compare versions, and send it to the family to read and accept in their portal. Accepting sets up their plan and budgets.
       </PageHead>
       <section className="ho-kpis" aria-label="Headlines">
@@ -128,7 +132,7 @@ function QuoteView({ quote, rates, families, limit, ops, onSaved, onClosed, onCh
             </select>
           </label>
           {!d.familyId && <label className="hr-w">Prospect<input disabled={!editable} required maxLength={120} value={d.prospect} onChange={(e) => set({ prospect: e.target.value })} placeholder="The family’s name" /></label>}
-          <label>Valid until<input type="date" disabled={!editable} value={d.validUntil ?? ''} onChange={(e) => set({ validUntil: e.target.value || undefined })} /></label>
+          <label>Valid until<DateInput disabled={!editable} value={d.validUntil ?? ''} onChange={(e) => set({ validUntil: e.target.value || undefined })} /></label>
         </div>
         <div className="hr-row">
           <label className="hr-w">Title<input disabled={!editable} required maxLength={160} value={d.title} onChange={(e) => set({ title: e.target.value })} /></label>

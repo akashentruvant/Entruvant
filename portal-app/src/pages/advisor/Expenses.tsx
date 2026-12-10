@@ -7,6 +7,7 @@ import { fmtDate, localDay, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { readFile, fmtSize } from '../../ui/files';
+import { DateInput } from '../../ui/DateField';
 
 // Expenses: staff claim back what they spent for the firm. Operations approves and marks paid.
 // Amounts are seen by the person who spent it and by Operations only. Nobody decides their own claim.
@@ -49,7 +50,7 @@ export default function Expenses() {
 
   return (
     <div className="ex">
-      <PageHead label="The firm" title="Expenses">
+      <PageHead label="Finance" title="Expenses">
         Claim back anything you have paid for the firm. Only you and Operations see the amounts; a claim charged to a family is never shown to that family.
       </PageHead>
       {decides && (
@@ -214,7 +215,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
   const [busy, setBusy] = useState<'save' | 'send' | null>(null);
   const [err, setErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
-  const first = useRef<HTMLInputElement>(null);
+  const first = useRef<HTMLButtonElement>(null);
   const set = (p: Partial<ExpenseDraft>) => setD((x) => ({ ...x, ...p }));
 
   useEffect(() => { first.current?.focus(); }, []);
@@ -245,7 +246,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
       <h2>{claim ? 'Change this claim' : 'New claim'}</h2>
       {claim?.status === 'returned' && claim.reviewNote && <p className="ex-note">Sent back: “{claim.reviewNote}”</p>}
       <div className="ex-grid">
-        <label><span>Date spent</span><input ref={first} type="date" max={localDay(0)} value={d.spentOn} onChange={(e) => set({ spentOn: e.target.value })} /></label>
+        <label><span>Date spent</span><DateInput ref={first} max={localDay(0)} value={d.spentOn} onChange={(e) => set({ spentOn: e.target.value })} /></label>
         <label><span>Category</span>
           <select value={d.category} onChange={(e) => set({ category: e.target.value as ExpenseCategory })}>
             {EXPENSE_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}

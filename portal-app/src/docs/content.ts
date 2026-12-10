@@ -442,7 +442,9 @@ Switch between a **month** and a **list**. In the month, choose a day to see its
 Each of you answers for yourself: **I will go** or **I can't go**. Changed your mind? Choose **I can no longer go** or **I can go after all**. **Add to my calendar** puts the event in your own calendar.
 
 ## Your family's own dates
-**Add a date** records something for your family: a date, an optional end, where, and a note. Your family and your advisers see it, so we can plan around it. Nobody else does.
+**Add a date** records something for your family: a date, an optional end, where, and a note. Your family and your advisers see it, so we can plan around it. Nobody else does. Choose dates from the calendar that opens when you tap a date; it shows a whole month, with the month and year to jump between.
+
+Your own monthly connections and any confirmed visit to a charity appear too, with their time, on the day they fall.
 
 > Where an event has a course to prepare, the calendar links to it in the Academy.
 `,
@@ -910,7 +912,7 @@ You are told when each person sends their answers. **Read the answers** by perso
 Each family's page has tabs for its journey and stage, tasks, messages, documents, Discovery (Snapshot answers and the ten areas, today, in a year and over time), giving, hours, usage and the access log.
 
 ## What you can see
-You see the families you advise. Answers a member has kept to themselves are not shown, and documents written for one person open only for that person and their advisers. **Opening the answers tab is recorded and shown to the family.**
+You see the families you advise; a family you do not advise opens to a short note saying so. Answers a member has kept to themselves are not shown, and documents written for one person open only for that person and their advisers. **Opening the answers tab is recorded and shown to the family.**
 
 ## Moving a family on
 Move the stage after you have spoken with the family. Moving creates the stage's standard tasks, opens its Academy course, and updates the firm's records.

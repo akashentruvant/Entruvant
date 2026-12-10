@@ -8,6 +8,7 @@ import { Loading, PageHead } from '../../ui/bits';
 import { FileView } from '../../ui/files';
 import { ANON, ApprovedMark, CharityThread, ReportCard, VisitSummary, DD_KIND, DD_STATUS, DdChecklist, GIFT_KIND, GIFT_STATUS } from '../../ui/charity';
 import { CharityProfileForm } from '../charity/Portal';
+import { DateInput } from '../../ui/DateField';
 
 const givingTeam = (r?: string) => r === 'ops' || r === 'giving';
 
@@ -88,7 +89,7 @@ export function CharityConsole() {
           <label>Family<select required value={f.family} onChange={(e) => setF({ ...f, family: e.target.value })}><option value="">Choose…</option>{data.families.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
           <label>Kind<select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as CharityGift['kind'] })}>{Object.entries(GIFT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label>Purpose (optional)<input maxLength={200} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} placeholder="e.g. Winter shelter" /></label>
-          <label>Date (optional)<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          <label>Date (optional)<DateInput value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
         </div>
         <button className="btn">Record</button>
       </form>
@@ -116,7 +117,7 @@ export function CharityConsole() {
               {d.link && <a href={d.link} target="_blank" rel="noopener noreferrer">{d.link}</a>}
               {d.file && <FileView file={d.file} />}
               <div className="row" style={{ borderTop: 0 }}>
-                <input style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={notes[d.id] ?? d.reviewNote} onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })} />
+                <input aria-label="Note to the charity" style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={notes[d.id] ?? d.reviewNote} onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })} />
                 <button className="btn ghost" onClick={() => run(() => api.reviewDdItem(d.id, 'reviewed', notes[d.id] ?? d.reviewNote))}>Reviewed</button>
                 <button className="btn ghost" onClick={() => run(() => api.reviewDdItem(d.id, 'questions', notes[d.id] ?? d.reviewNote))}>Ask questions</button>
               </div>
@@ -132,7 +133,7 @@ export function CharityConsole() {
             <VisitSummary v={v} side="team" />
             {givingTeam(me.teamRole) && v.status === 'requested' && (
               <div className="row" style={{ borderTop: 0 }}>
-                <input style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={vnote[v.id] ?? ''} onChange={(e) => setVnote({ ...vnote, [v.id]: e.target.value })} />
+                <input aria-label="Note to the charity" style={{ flex: 1 }} maxLength={2000} placeholder="Note to the charity (optional)" value={vnote[v.id] ?? ''} onChange={(e) => setVnote({ ...vnote, [v.id]: e.target.value })} />
                 <button className="btn ghost" onClick={() => run(() => api.sendVisitToCharity(v.id, vnote[v.id] ?? ''))}>Send to the charity</button>
               </div>
             )}
@@ -156,7 +157,7 @@ export function CharityConsole() {
             <form className="tv-form" style={{ margin: '12px 0 16px' }} onSubmit={(e) => { e.preventDefault(); run(async () => { await api.requestCharityReport(id, rq.title, rq.due, rq.note); setRq({ title: '', due: '', note: '' }); }); }}>
               <div className="tv-two">
                 <label>Ask for a report<input required maxLength={160} value={rq.title} onChange={(e) => setRq({ ...rq, title: e.target.value })} placeholder="e.g. Winter 2026 report" /></label>
-                <label>Due by<input type="date" required value={rq.due} onChange={(e) => setRq({ ...rq, due: e.target.value })} /></label>
+                <label>Due by<DateInput required value={rq.due} onChange={(e) => setRq({ ...rq, due: e.target.value })} /></label>
                 <label>What you would like covered (optional)<input maxLength={2000} value={rq.note} onChange={(e) => setRq({ ...rq, note: e.target.value })} /></label>
               </div>
               <button className="btn ghost" style={{ alignSelf: 'flex-start' }}>Ask the charity</button>

@@ -303,7 +303,7 @@ function Notes({ lessonId, initial }: { lessonId: string; initial: string }) {
   return (
     <section className="cp-notes">
       <p className="cp-sec-h">My notes <span className="muted">· only you can read these</span></p>
-      <textarea rows={4} value={text} onChange={(e) => { setText(e.target.value); setState(''); }} onBlur={save} placeholder="Thoughts, questions, things to bring to your advisor…" />
+      <textarea aria-label="Your notes on this lesson" rows={4} value={text} onChange={(e) => { setText(e.target.value); setState(''); }} onBlur={save} placeholder="Thoughts, questions, things to bring to your advisor…" />
       <p className="small muted" aria-live="polite">{state}</p>
     </section>
   );
@@ -341,7 +341,7 @@ function Discussion({ lessonId, comments, onDone }: { lessonId: string; comments
           <p>{c.body}</p>
         </div>
       ))}
-      <textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Say something to your family about this lesson" />
+      <textarea aria-label="Say something to your family about this lesson" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Say something to your family about this lesson" />
       <p className="err" role="alert">{err}</p>
       <button className="btn ghost" disabled={!body.trim()} onClick={send}>Post</button>
     </section>
@@ -375,6 +375,7 @@ export function Certificate() {
       <p className="small no-print"><Link to={`/family/academy/${id}`}>← {data.course.title}</Link> · <button className="link" onClick={() => window.print()}>Print or save as PDF</button></p>
       <div className="cert">
         <img src={`${import.meta.env.BASE_URL}logo-dark.webp`} alt="Entruvant" className="cert-logo" />
+        <h1 className="sr-only">Certificate: {data.course.title}</h1>
         <p className="cert-k">Entruvant Academy</p>
         <p className="cert-s">This records that</p>
         <p className="cert-name">{me.name}</p>

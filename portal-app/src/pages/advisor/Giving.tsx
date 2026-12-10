@@ -10,6 +10,7 @@ import {
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead, StagePill } from '../../ui/bits';
 import { Comments, DDCard, Reviews, STATUS_LABEL, StrategyView, strategyLine, total } from '../../ui/Giving';
+import { DateInput } from '../../ui/DateField';
 
 // B2 Giving, staff side. Lawrence (or whoever is the family's Giving advisor) and the
 // family's own advisor work here. The database enforces who may do what.
@@ -395,7 +396,7 @@ function DDManage({ r, who, advisor, onSaved }: { r: DDRequest; who: string; adv
                 <option value="withdrawn">Withdrawn</option>
               </select>
             </label>
-            <label>{stage === 'report_ready' ? 'Delivered on' : 'Due'}<input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></label>
+            <label>{stage === 'report_ready' ? 'Delivered on' : 'Due'}<DateInput value={due} onChange={(e) => setDue(e.target.value)} /></label>
           </div>
           <p className="lbl">Findings</p>
           {r.areas.map((a) => (

@@ -7,6 +7,7 @@ import { STAGES, stageIndex } from '../content';
 import { Seg } from './lin';
 import { loadTeam, tasksChanged, type NewTaskPreset } from './team';
 import type { TeamMember } from '../data/types';
+import { DateInput } from './DateField';
 
 // One form for every task the team gives: to a colleague, to a family member, or to the whole
 // family; about a family or about nothing in particular. Opened from the + button in the header,
@@ -121,7 +122,7 @@ export default function NewTask() {
             </select>
           </label>
           <label>Due
-            <input type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
+            <DateInput value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
           </label>
           <div className="nt-field"><span>Priority</span>
             <Seg label="Priority" value={f.priority} onChange={(p) => setF({ ...f, priority: p })} options={[['high', 'High'], ['normal', 'Normal'], ['low', 'Low']]} />

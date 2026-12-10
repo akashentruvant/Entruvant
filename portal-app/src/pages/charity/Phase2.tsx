@@ -5,6 +5,7 @@ import type { GivingVisit, ReportOutcome, VisitKind } from '../../data/types';
 import { fmtDate, useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { ReportCard, VISIT_KIND, VisitSummary } from '../../ui/charity';
+import { DateInput, TimeInput } from '../../ui/DateField';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -87,8 +88,8 @@ function RespondForm({ v, onDone }: { v: GivingVisit; onDone: () => void }) {
   return (
     <div className="tv-form" style={{ marginTop: 14 }}>
       <div className="tv-two">
-        <label>Day<input type="date" value={day} onChange={(e) => setDay(e.target.value)} /></label>
-        <label>Time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
+        <label>Day<DateInput value={day} onChange={(e) => setDay(e.target.value)} /></label>
+        <label>Time<TimeInput value={time} onChange={(e) => setTime(e.target.value)} /></label>
         <label>Where<input maxLength={200} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
       </div>
       <label>What they should do on arrival<input maxLength={2000} value={arrival} onChange={(e) => setArrival(e.target.value)} placeholder="e.g. Ask for Ruth at reception" /></label>
@@ -154,7 +155,7 @@ export function GiveInPersonForm({ charityId, charityName, onDone }: { charityId
       <label>What you would like to do<select value={kind} onChange={(e) => setKind(e.target.value as VisitKind)}>{Object.entries(VISIT_KIND).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <fieldset>
         <legend>Dates that suit you (up to three)</legend>
-        <div className="tv-two">{dates.map((d, i) => <label key={i}>{i === 0 ? 'First choice' : i === 1 ? 'Second' : 'Third'}<input type="date" min={today()} required={i === 0} value={d} onChange={(e) => setDates(dates.map((x, j) => (j === i ? e.target.value : x)))} /></label>)}</div>
+        <div className="tv-two">{dates.map((d, i) => <label key={i}>{i === 0 ? 'First choice' : i === 1 ? 'Second' : 'Third'}<DateInput min={today()} required={i === 0} value={d} onChange={(e) => setDates(dates.map((x, j) => (j === i ? e.target.value : x)))} /></label>)}</div>
       </fieldset>
       <fieldset>
         <legend>Who is coming</legend>

@@ -4,6 +4,7 @@ import { api } from '../data';
 import type { Connection, ConnectionProgress, StaffConnection, TeamMember, User } from '../data/types';
 import { fmtDate, useLoad } from './hooks';
 import { Loading } from './bits';
+import { DateTimeInput } from './DateField';
 
 // The Academy's monthly connection: a standing appointment for each participant, scheduled for the year.
 // Before it, the participant notes what has moved, what has stalled and where they want help. Afterwards,
@@ -268,7 +269,7 @@ function ScheduleYear({ member, team, onDone, onCancel }: { member: User; team: 
     <form className="cn-form" onSubmit={save}>
       <p className="small muted" style={{ margin: 0 }}>The same day and time each month, in {member.name.split(' ')[0]}’s name. Each one can be moved later.</p>
       <div className="cn-fields">
-        <label>First connection<input type="datetime-local" required value={first} onChange={(e) => setFirst(e.target.value)} /></label>
+        <label>First connection<DateTimeInput required value={first} onChange={(e) => setFirst(e.target.value)} /></label>
         <label>Months<select value={count} onChange={(e) => setCount(Number(e.target.value))}>{[12, 6, 3, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
         <label>Minutes<select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>{[30, 45, 60, 90].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
         <label>Run by<select value={runner} onChange={(e) => setRunner(e.target.value)}><option value="">The family’s advisor</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
@@ -348,7 +349,7 @@ function EditConnection({ c, team, onDone, onCancel }: { c: StaffConnection; tea
   return (
     <form className="cn-form" onSubmit={save}>
       <div className="cn-fields">
-        <label>When<input type="datetime-local" required value={at} onChange={(e) => setAt(e.target.value)} /></label>
+        <label>When<DateTimeInput required value={at} onChange={(e) => setAt(e.target.value)} /></label>
         <label>Run by<select value={runner} onChange={(e) => setRunner(e.target.value)}><option value="">The family’s advisor</option>{team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         <label>Where<input value={place} maxLength={200} onChange={(e) => setPlace(e.target.value)} /></label>
         <label>Joining link<input value={link} placeholder="https://" onChange={(e) => setLink(e.target.value)} /></label>

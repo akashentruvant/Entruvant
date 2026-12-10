@@ -9,6 +9,7 @@ import { STAGES } from '../../content';
 import { TEAM_ROLE, type AdminAuditRow, type AdminFamily, type AdminOverview, type AdminPerson, type Stage, type TeamRole } from '../../data/types';
 import { seen } from './Today';
 import { BuildLogBody } from './BuildLog';
+import { DateInput } from '../../ui/DateField';
 
 type Tab = 'overview' | 'families' | 'people' | 'orgs' | 'log' | 'community' | 'build';
 const TABS: [Tab, string][] = [['overview', 'Needs attention'], ['families', 'Families'], ['people', 'People'], ['orgs', 'Partners and charities'], ['log', 'Access log'], ['community', 'Community'], ['build', 'Build log']];
@@ -273,8 +274,8 @@ function Log() {
   return (
     <section className="card">
       <div className="ad-tools">
-        <label className="ad-date"><span>From</span><input type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
-        <label className="ad-date"><span>To</span><input type="date" value={to} min={from} max={localDay(0)} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+        <label className="ad-date"><span>From</span><DateInput value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+        <label className="ad-date"><span>To</span><DateInput value={to} min={from} max={localDay(0)} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
         <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)} aria-label="Show">
           <option value="all">Everything</option><option value="reads">Who read family information</option><option value="signins">Sign-ins</option><option value="admin">Admin changes</option>
         </select>
