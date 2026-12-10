@@ -336,7 +336,7 @@ function WeekSheet({ day, setDay }: { day: string; setDay: (d: string) => void }
           {!locked && <BusyButton busy={busy} className="btn ghost" onClick={submit} disabled={total === 0}>Submit week</BusyButton>}
         </div>
       </div>
-      <div className="tt-scroll">
+      <div className="tt-scroll keep-table">
         <table className="grid tt-sheet">
           <thead><tr><th>For</th>{days.map((d) => <th key={d} className={`num${d === localDay() ? ' now' : ''}`}>{wd(d)}<small>{DAY(d).getDate()}</small></th>)}<th className="num">Total</th></tr></thead>
           <tbody>
@@ -357,7 +357,7 @@ function WeekSheet({ day, setDay }: { day: string; setDay: (d: string) => void }
             })}
             {rows.length === 0 && <tr><td colSpan={9} className="muted">No time this week yet. Add a row below.</td></tr>}
           </tbody>
-          <tfoot><tr><th>Total</th>{days.map((d) => <th key={d} className="num">{fmtH(data.week.filter((t) => t.workedOn === d).reduce((n, t) => n + t.hours, 0)) || ''}</th>)}<th className="num">{fmtH(total)}</th></tr></tfoot>
+          <tfoot><tr><th>Total</th>{days.map((d) => <th key={d} className="num">{((h) => (h ? fmtH(h) : '–'))(data.week.filter((t) => t.workedOn === d).reduce((n, t) => n + t.hours, 0))}</th>)}<th className="num">{fmtH(total)}</th></tr></tfoot>
         </table>
       </div>
       {!locked && (
@@ -395,7 +395,7 @@ function CalendarWeek({ day, setDay, onSlot }: { day: string; setDay: (d: string
           <div className="tt-calh" />
           {days.map((d) => (
             <div key={d} className={`tt-calh${d === localDay() ? ' now' : ''}`}>
-              <b>{wd(d)} {DAY(d).getDate()}</b><span>{fmtH(data.filter((t) => t.workedOn === d).reduce((n, t) => n + t.hours, 0)) || '–'}</span>
+              <b>{wd(d)} {DAY(d).getDate()}</b><span>{((h) => (h ? `${fmtH(h)} h` : '–'))(data.filter((t) => t.workedOn === d).reduce((n, t) => n + t.hours, 0))}</span>
               <div className="tt-allday">{data.filter((t) => t.workedOn === d && !t.startedAt).map((t) => <span key={t.id} className={`tt-chip ${t.familyId ? 'fam' : 'firm'}`} title={targetName(t)}>{fmtH(t.hours)}h {t.familyName ?? firmName(t.internal)}</span>)}</div>
             </div>
           ))}

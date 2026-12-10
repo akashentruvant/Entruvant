@@ -1,13 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import type { HourLine, PlanLine, Stage, TimeEntry } from '../../data/types';
-import { STAGES, stageName } from '../../content';
+import { STAGES } from '../../content';
 import { fmtH, hoursText, standardPlan, TRACKS, type Track } from '../../hours';
 import { LineChart, Ring } from '../../ui/charts';
 import { BusyButton } from '../../ui/stars';
 import { localDay, useLoad, fmtDate } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
+import { ApprovalsTab, BookingsTab, FamiliesTab, ForecastTab, InvoicesTab, OPS_TABS, OpsTabs, PolicyTab, UtilisationTab, type OpsTab } from './HoursOps';
 
 const today = () => localDay();
 const errText = (x: unknown) => (x as Error).message;
@@ -334,63 +336,35 @@ function StartPlan({ familyId, onDone }: { familyId: string; onDone: () => void 
   );
 }
 
-/** Ops lead: every family's plan against time logged, and what is ready to invoice. */
+/** Ops lead: Hours in tabs, from family budgets to approvals, utilisation, forecast, bookings, invoices and the policy. */
 export default function HoursOverview() {
   const me = useUser();
-  const { data, error, reload } = useLoad(() => api.hoursSummary(), [me.id]);
-  const [inv, setInv] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  if (me.teamRole !== 'ops') return <><PageHead label="Hours" title="Hours and invoicing" /><p className="muted">Invoicing is with the Ops lead. Log your time on each family’s Hours tab.</p></>;
-  if (!data) return <Loading error={error} />;
-  const total = data.reduce((n, r) => n + r.unbilled, 0);
+  const [sp, setSp] = useSearchParams();
+  const tab = (OPS_TABS.some(([t]) => t === sp.get('tab')) ? sp.get('tab') : 'families') as OpsTab;
+  const go = (t: OpsTab, fam?: string) => setSp(() => { const p = new URLSearchParams({ tab: t }); if (fam) p.set('family', fam); return p; }, { replace: true });
+  const counts = useLoad(async () => {
+    if (me.teamRole !== 'ops') return { waiting: 0, drafts: 0 };
+    const t = today();
+    const [weeks, off, inv] = await Promise.all([api.timesheetWeeks(plusDays(t, -120), t), api.timeOff(plusDays(t, -30), plusDays(t, 365)), api.invoices()]);
+    return { waiting: weeks.filter((w) => w.status === 'submitted').length + off.filter((o) => o.status === 'requested').length, drafts: inv.filter((i) => i.status === 'draft').length };
+  }, [me.id]);
+  if (me.teamRole !== 'ops') return <><PageHead label="Hours" title="Hours and invoicing" /><p className="muted">Approvals, invoicing and the time policy are with the Ops lead. Log your own time under Your time, and see a family’s budget on its Hours tab.</p></>;
+  const c = counts.data ?? { waiting: 0, drafts: 0 };
   return (
     <>
       <PageHead label="Hours" title="Hours and invoicing">
-        Each family’s plan against the time the team has logged. Raise the invoice in the accounts system, then mark the hours here with its number. Hours only: no rates are kept in the portal.
+        The firm’s time in one place: each family’s budget, timesheets and time off to approve, utilisation, the months ahead, bookings, invoice drafts and the rules. Hours only: no rates are kept in the portal.
       </PageHead>
-      <div className="hr-kpis"><div><span>Ready to invoice</span><b>{fmtH(total)}</b><small>billable hours, all families</small></div></div>
-      <section className="card">
-        <table className="grid hr-sum">
-          <thead><tr><th>Family</th><th>Stage</th><th className="num">Allocated</th><th className="num">Logged</th><th className="num">To invoice</th><th>Last work</th><th /></tr></thead>
-          <tbody>
-            {data.map((r) => [
-              <tr key={r.familyId}>
-                <td><button className="link" aria-expanded={open === r.familyId} onClick={() => setOpen(open === r.familyId ? null : r.familyId)}>{r.familyName}</button></td>
-                <td>{stageName(r.stage)}</td>
-                <td className="num">{r.allocated ? `${fmtH(r.allocated)}${r.allocatedMax !== r.allocated ? `–${fmtH(r.allocatedMax)}` : ''}` : <span className="muted">No plan</span>}</td>
-                <td className="num">{fmtH(r.logged)}</td>
-                <td className="num"><b>{fmtH(r.unbilled)}</b></td>
-                <td>{r.lastWorked ? fmtDate(r.lastWorked) : ''}</td>
-                <td>{r.unbilled > 0 && <button className="link" onClick={() => setInv(inv === r.familyId ? null : r.familyId)}>Mark invoiced</button>}</td>
-              </tr>,
-              inv === r.familyId && <tr key={r.familyId + '-i'}><td colSpan={7}><Invoice familyId={r.familyId} name={r.familyName} onDone={() => { setInv(null); reload(); }} /></td></tr>,
-              open === r.familyId && <tr key={r.familyId + '-h'} className="hr-open"><td colSpan={7}><FamilyHours familyId={r.familyId} /></td></tr>,
-            ])}
-          </tbody>
-        </table>
-      </section>
+      <OpsTabs tab={tab} go={go} waiting={c.waiting} drafts={c.drafts} />
+      <div className="ho-body">
+        {tab === 'families' && <FamiliesTab onInvoice={(f) => go('invoices', f)} />}
+        {tab === 'approvals' && <ApprovalsTab onChange={counts.reload} />}
+        {tab === 'utilisation' && <UtilisationTab />}
+        {tab === 'forecast' && <ForecastTab />}
+        {tab === 'bookings' && <BookingsTab />}
+        {tab === 'invoices' && <InvoicesTab key={sp.get('family') ?? ''} forFamily={sp.get('family') ?? undefined} onChange={counts.reload} />}
+        {tab === 'policy' && <PolicyTab />}
+      </div>
     </>
-  );
-}
-
-function Invoice({ familyId, name, onDone }: { familyId: string; name: string; onDone: () => void }) {
-  const [upto, setUpto] = useState(today());
-  const [ref, setRef] = useState('');
-  const [err, setErr] = useState('');
-  const go = async (e: FormEvent) => {
-    e.preventDefault(); setErr('');
-    try {
-      const n = await api.markInvoiced(familyId, upto, ref);
-      if (n === 0) return setErr('No billable hours to that date.');
-      onDone();
-    } catch (x) { setErr(errText(x)); }
-  };
-  return (
-    <form className="hr-row hr-inv" onSubmit={go}>
-      <label>Billable hours for {name} up to<input type="date" required value={upto} onChange={(e) => setUpto(e.target.value)} /></label>
-      <label>Invoice number<input required maxLength={60} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="INV-2027-001" /></label>
-      <button className="btn">Mark invoiced</button>
-      {err && <p className="err" role="alert">{err}</p>}
-    </form>
   );
 }

@@ -42,7 +42,7 @@ export default function FirmView() {
         <Tile n={`${pct(worked, cap)}%`} label="of capacity used" sub="this month" />
         <Tile n={`${pct(bill, cap)}%`} label="billable" sub={`target ${target}%`} warn={pct(bill, cap) < target * 0.8} />
         <Tile n={fmtH(unbilled)} label="hours to invoice" sub={inDraft ? `${fmtH(inDraft)} in drafts` : 'none in drafts'} to="/advisor/hours" />
-        <Tile n={waiting} label="waiting for you" sub="timesheets and time off" to="/advisor/hours" warn={waiting > 0} />
+        <Tile n={waiting} label="waiting for you" sub="timesheets and time off" to="/advisor/hours?tab=approvals" warn={waiting > 0} />
         <Tile n={dash.needsAttention.length} label="families past their stage time" sub={`${dash.tasksOverdue} family tasks overdue`} warn={dash.needsAttention.length > 0} />
       </section>
 
