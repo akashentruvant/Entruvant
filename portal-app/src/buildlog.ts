@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 122,
+  commits: 123,
   migrations: 45,
   serverFunctions: 12,
   databaseChecks: 772,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Migration 0044: the relationship is now a choice (none, or described); a firm needs a check date that is not in the future; a check falls due at twelve months and the firm is hidden from families after eighteen. Introductions can be asked for only from firms the family can see. A Monday reminder tells Ops how many firms need checking, not which.',
     ],
     proof: '11 new database checks (772 in all); 1 new app check',
-    commits: [],
+    commits: ['bb1a9c9'],
   },
   {
     date: '2026-12-10', time: '23:00', ref: 'C1–C3', area: 'Families', status: 'built',
