@@ -146,7 +146,12 @@ export const MORE: Record<string, More> = {
     family: { what: ['Rate courses, documents and each stage of your journey once it is finished.', 'Only your advisor and our Operations lead read what you write.'], why: 'We would rather hear it from you than guess.' },
     partner: { what: ['Rate the portal from the Suggest a feature page.'], open: '/suggest' },
   },
-  B32: { team: { what: ['Log sales time against a prospect and a step: research, outreach, meeting, proposal, follow-up, admin.', 'Time to convert: hours and weeks from first contact to joining.', 'HubSpot tasks, meetings and key dates on the Sales desk, read live and never stored.', 'Ops can give a task to any family.'], why: 'We need to know what it costs to win a family, not only to serve one.', left: ['Apply migrations 0054–0055 to TEST, then live.', 'Deploy the hubspot-reminders function.', 'HubSpot key needs the tasks read scope.', 'Choose which HubSpot fields hold birthdays and anniversaries.'], needs: ['F2'], ref: 'Migrations 0054, 0055; function hubspot-reminders', open: '/advisor/time' } },
+  B32: { team: { what: ['Log sales time against a prospect and a step: research, outreach, meeting, proposal, follow-up, admin.', 'Time to convert: hours and weeks from first contact to joining.', 'HubSpot tasks, meetings and key dates on the Sales desk, read live and never stored.', 'Ops can give a task to any family.'], why: 'We need to know what it costs to win a family, not only to serve one.', left: ['Deploy the hubspot-reminders function.', 'HubSpot key needs the tasks read scope.', 'Choose which HubSpot fields hold birthdays and anniversaries.'], needs: ['F2'], ref: 'Migrations 0054, 0055; function hubspot-reminders', open: '/advisor/time' } },
+  B34: {
+    team: { what: ['A guide for families, partners, charities and the team, inside the portal.', 'Search across every page, contents for each page, previous and next.', 'Each person sees only their own guide; the team reads them all, to help the people they serve.'], why: 'Fewer "where do I find" questions, and one place to send new staff.', left: ['Read each guide through and correct anything that has changed.', 'Add a page whenever a feature ships.'], ref: 'src/docs/content.ts', open: '/docs' },
+    family: { what: ['A guide to every part of your portal: signing in, your journey, tasks, documents, messages, giving and more.', 'Search for any word, or browse by topic.'], why: 'Answers to how things work, whenever you need them.', open: '/docs' },
+    partner: { what: ['A guide to your partner portal, with search.'], why: 'Answers to how things work, whenever you need them.', open: '/docs' },
+  },
 
   // ---------------- C
   C1: {

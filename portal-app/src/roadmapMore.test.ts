@@ -22,9 +22,9 @@ describe('roadmap detail', () => {
         const text = [...o.what, o.why ?? ''].join(' ');
         expect(text, `${id} ${aud}`).not.toMatch(DATEISH);
         expect(text, `${id} ${aud}`).not.toMatch(PEOPLE);
-        if (o.open) expect(o.open.startsWith(aud === 'family' ? '/family' : '/partner') || ['/updates', '/security', '/suggest'].includes(o.open), `${id} ${aud} link`).toBe(true);
+        if (o.open) expect(o.open.startsWith(aud === 'family' ? '/family' : '/partner') || ['/updates', '/security', '/suggest', '/docs'].includes(o.open), `${id} ${aud} link`).toBe(true);
       }
-      if (m.team.open) expect(m.team.open.startsWith('/advisor') || ['/security', '/profile', '/updates'].includes(m.team.open), `${id} team link`).toBe(true);
+      if (m.team.open) expect(m.team.open.startsWith('/advisor') || ['/security', '/profile', '/updates', '/docs'].includes(m.team.open), `${id} team link`).toBe(true);
     }
   });
   it('has a fuller description for every item', () => {

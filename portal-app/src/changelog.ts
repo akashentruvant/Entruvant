@@ -25,6 +25,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Guides to the portal',
+    changes: [
+      { audience: 'family', text: 'Guides, from the menu: how every part of your portal works, from signing in to your giving strategy, with search.' },
+      { audience: 'partner', text: 'Guides, from the menu: how your partner portal works, with search.' },
+      { audience: 'charity', text: 'Guides, from the menu: how your charity portal works, with search.' },
+      { audience: 'team', text: 'Guides (/docs): a team handbook plus every client guide, so you can see what families, partners and charities are told. Edit src/docs/content.ts when a feature changes.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'Your ten areas over time, sales time, expenses and a sharper desk',
     changes: [

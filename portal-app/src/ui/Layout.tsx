@@ -185,7 +185,7 @@ type Entry = [string, string];
 
 /** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
 export function menuFor(role: Role, ops: boolean, communityOn: boolean): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
-  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
+  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/docs', 'Guides'], ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
   switch (role) {
     case 'advisor':
       return {

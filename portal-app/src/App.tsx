@@ -44,6 +44,7 @@ import Updates from './pages/Updates';
 import BuildLog from './pages/advisor/BuildLog';
 import Suggest from './pages/Suggest';
 import Roadmap from './pages/Roadmap';
+import Docs from './pages/Docs';
 import { GivingConsole, GivingFamily } from './pages/advisor/Giving';
 import PartnerOverview from './pages/partner/Overview';
 import PartnerIntros from './pages/partner/Introductions';
@@ -102,6 +103,11 @@ export default function App() {
       </Route>
       <Route path="/updates" element={<SignedIn />}>
         <Route index element={<Updates />} />
+      </Route>
+      <Route path="/docs" element={<SignedIn />}>
+        <Route index element={<Docs />} />
+        <Route path=":space" element={<Docs />} />
+        <Route path=":space/:slug" element={<Docs />} />
       </Route>
       <Route path="/roadmap" element={<SignedIn />}>
         <Route index element={<Roadmap />} />

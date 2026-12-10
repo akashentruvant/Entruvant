@@ -102,6 +102,9 @@ export const ROADMAP: RItem[] = [
     family: { title: 'Tell us how we are doing', detail: 'Rate courses, documents and each stage once finished. Only your advisor and our Operations lead read it.' },
     partner: { title: 'Tell us how we are doing', detail: 'Rate the portal from the Suggest a feature page.' } },
   { id: 'B32', project: 'B', title: 'Sales time and HubSpot reminders', status: 'in_progress', horizon: 'now', target: 'live 10 Dec; HubSpot reminders not switched on yet', owner: 'Heath', for: ['team'], detail: 'Sales time by prospect and step, and time to convert; HubSpot tasks, meetings and key dates on the Sales desk (read live, never notes); Ops can give a task to any family. Migrations 0054–0055; needs the HubSpot key to read tasks.' },
+  { id: 'B34', project: 'B', title: 'Guides', status: 'in_progress', horizon: 'now', target: 'built 10 Dec; release waiting', owner: 'Akash', for: ['team', 'family', 'partner'], detail: 'Built 10 Dec: a guide inside the portal for each kind of account (families, partners, charities, the team), in sections with search, contents and previous and next. Each person sees only their own guide; the team reads them all.',
+    family: { title: 'Guides', detail: 'A guide to every part of your portal, with search, from the menu.' },
+    partner: { title: 'Guides', detail: 'A guide to your partner portal, with search, from the menu.' } },
   // ---------------- C
   { id: 'C1', project: 'C', title: 'Assistant on every page', status: 'in_progress', horizon: 'next', target: 'prototype on TEST; off until C2 and E2', for: ['team', 'family'], detail: 'Prototype built 10 Dec: answers from portal data first, reading only what the person may see; switched off for real families until zero retention (C2) and TechVision’s review (E2).',
     family: { title: 'An assistant that knows your journey', detail: 'Ask questions about your journey and documents. It only ever sees what you can see.' } },
