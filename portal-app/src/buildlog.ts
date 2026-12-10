@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 134,
+  commits: 135,
   migrations: 49,
   serverFunctions: 12,
   databaseChecks: 798,
@@ -35,6 +35,16 @@ export const BUILD_TOTALS = {
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B2', area: 'Giving', status: 'built',
+    title: 'Family Giving, reimagined',
+    detail: [
+      'The page now opens on what the family’s giving is for, in their words, on a photograph with the split and their Giving advisor beside it. Before a purpose is agreed it shows the member’s own answer to the first giving question, or asks it.',
+      'Then the six-step Giving path from Lawrence’s critical path, placed by the family’s stage and the strategy’s status; a call to review when a draft is waiting; the charities they give to with each gift followed from pledge to thanks, the charities’ news and chances to serve; and due diligence as one button instead of a long form. No amounts anywhere.',
+    ],
+    proof: 'Checked on desktop and phone with demo data, for a family with a shared draft and one at the start',
+    commits: ['b88cb34'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'D5', area: 'Families', status: 'built',
     title: 'Trusted partners: everything a family might need',
