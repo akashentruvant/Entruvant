@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Demo names changed',
     changes: [
       { audience: 'team', text: 'The demo family is now the Avery family (margaret@avery.family) and the demo partner is Harbour Forum (harbour@partners.entruvant.com), so no real name appears in the demo or its screenshots. Docs screenshots retaken. The demo resets once in each browser.' },
