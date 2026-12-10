@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Charts that draw themselves',
     titles: { family: 'Charts that draw themselves' },
     changes: [
