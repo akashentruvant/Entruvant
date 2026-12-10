@@ -92,6 +92,41 @@ export function invitationEmail(o: { name: string; advisorName: string; advisorE
   });
 }
 
+// ---------- team invitation (someone joining the Entruvant team on the portal)
+
+export function teamInvitationEmail(o: { name: string; fromName: string; fromEmail: string; code: string; portalUrl: string }): Email {
+  const portal = esc(o.portalUrl.replace(/\/$/, ''));
+  const first = esc(o.name.split(' ')[0]), from = esc(o.fromName), fromEmail = esc(o.fromEmail), code = esc(o.code);
+  const url = `${portal}/invite/${encodeURIComponent(o.code)}`;
+  return {
+    subject: 'Your Entruvant portal account is ready',
+    html: layout({
+      preheader: 'Your place on the Entruvant team portal is ready.',
+      heading: `${first}, your portal account is ready.`,
+      paras: [
+        'You have been invited to the Entruvant portal as a member of the team. It is where we work with each family: their journey, tasks, documents, giving and the Academy.',
+        'Families trust us with private things here, so every team account signs in with two-step verification.',
+      ],
+      cta: { label: 'Accept your invitation', url },
+      steps: {
+        title: 'Getting started',
+        steps: [
+          '<b>Accept and choose a password.</b> At least 10 characters; a short sentence you will remember works well.',
+          '<b>Set up two-step verification.</b> You will be asked straight away. Have an app such as Google Authenticator on your phone ready.',
+          '<b>Look around.</b> There are no real families on the portal yet, so nothing you do can reach one.',
+        ],
+      },
+      sign: ['Any questions, reply to this email.', '', `<b>${from}</b>`, `Entruvant · <a href="mailto:${fromEmail}" style="color:${NAVY}">${fromEmail}</a>`],
+      after: [
+        `Button not working? Go to ${portal}/invite and enter this code: <b style="color:${NAVY};letter-spacing:.06em">${code}</b>`,
+        'This invitation is for you alone and can be used once. Entruvant will never ask for your password or a verification code.',
+      ],
+      why: 'You are receiving this because you were invited to the Entruvant portal as a member of the team. Accounts are by invitation only.',
+    }),
+    text: `${o.name.split(' ')[0]},\n\nYou have been invited to the Entruvant portal as a member of the team.\n\nAccept your invitation: ${url}\n(or go to ${o.portalUrl.replace(/\/$/, '')}/invite and enter the code ${o.code})\n\nChoose a password of at least 10 characters, then set up two-step verification with an authenticator app on your phone.\n\n${o.fromName}\nEntruvant · ${o.fromEmail}`,
+  };
+}
+
 // ---------- document published
 
 interface DocParts { first: string; advisor: string; portal: string }

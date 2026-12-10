@@ -22,7 +22,7 @@ def files_for(name):
     out = []
     for folder in (name, '_shared'):
         for f in sorted(os.listdir(os.path.join(root, folder))):
-            if f.endswith('.ts'):
+            if f.endswith('.ts') and not f.endswith('.test.ts'):
                 out.append((f'{folder}/{f}', open(os.path.join(root, folder, f), 'rb').read()))
     return out
 
