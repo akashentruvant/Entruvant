@@ -2352,3 +2352,31 @@ table.grid.tt-sheet th:last-child,table.grid.tt-sheet td:last-child{text-align:r
 }
 .ho-mini tr.ho-same td{border-top:0}.ho-mini tr:has(+ .ho-same) td{border-bottom-color:transparent}
 .ho-mini td:first-child{font-weight:600;color:var(--navy);width:56px}
+
+/* ---------- Role desks (dk-*): headline figures and a ranked Do next list. */
+.dk-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.dk-tile{background:#fff;border:1px solid var(--line);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink)}
+a.dk-tile:hover{border-color:var(--gold2)}
+.dk-tile b{font-family:'Lora',Georgia,serif;font-weight:400;font-size:30px;color:var(--navy);font-variant-numeric:lining-nums tabular-nums;line-height:1.15}
+.dk-tile b.warn{color:var(--red)}
+.dk-tile span{font-size:14px;font-weight:600;color:var(--navy)}
+.dk-tile small{font-size:12.5px;color:var(--mute)}
+.dk-next{margin-bottom:16px}
+.dk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.dk-list li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.dk-list li:first-child{border-top:0;padding-top:2px}
+.dk-kind{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:3px;white-space:nowrap}
+.dk-kind.red{background:#F6E1DC;color:var(--red)}.dk-kind.amber{background:#F6E7C6;color:var(--goldtx)}.dk-kind.blue{background:#E4EAF2;color:var(--navy)}.dk-kind.grey{background:var(--sand);color:var(--mute)}
+.dk-what{display:flex;flex-direction:column;min-width:0}
+.dk-what a{text-decoration:none}.dk-what a:hover b{text-decoration:underline}
+.dk-what b{color:var(--navy)}
+.dk-do{display:flex;gap:8px}
+.dk-clear{margin:0;color:var(--green);font-weight:600}
+.dk-clear span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--greenbg);margin-right:6px;font-size:13px}
+@media (max-width:1080px){.dk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .dk-list li{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}
+  .dk-kind{grid-column:1/-1}
+}
+.call-t{white-space:nowrap}.db-today>.db-h{margin-top:4px}
+.call-t.dk-when{width:auto;min-width:150px;flex:none}.dk-gap{margin-bottom:16px}

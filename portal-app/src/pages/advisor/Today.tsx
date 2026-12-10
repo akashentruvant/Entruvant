@@ -11,6 +11,8 @@ import { GivingOverview } from './Giving';
 import { Chart, Status } from '../../ui/motion';
 import type { Call, Family, User } from '../../data/types';
 import { AREA_LABEL, LastActive } from '../../ui/usage';
+import { DeskTiles, NextUp, daysSince, type NextItem } from './Desk';
+import { DD_STAGES } from '../../data/types';
 
 // Each role's desk for today. Opens on your own role; every view is open to everyone. Shown on This week (the staff home).
 
@@ -61,10 +63,10 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="small mut
 function Delivery() {
   const { data, error } = useLoad(async () => {
     const ctx = await myFamiliesWithMembers();
-    const [messages, tasks, docs] = await Promise.all([
-      api.allMessages(), api.allTasks(), Promise.all(ctx.families.map((f) => api.documents(f.id))),
+    const [messages, tasks, docs, conns] = await Promise.all([
+      api.allMessages(), api.allTasks(), Promise.all(ctx.families.map((f) => api.documents(f.id))), api.staffConnections().catch(() => []),
     ]);
-    return { ...ctx, threads: threads(messages, ctx.families, ctx.membersOf), messages, tasks, drafts: docs.flat().filter((d) => d.status === 'draft') };
+    return { ...ctx, threads: threads(messages, ctx.families, ctx.membersOf), messages, tasks, drafts: docs.flat().filter((d) => d.status === 'draft'), conns };
   }, []);
   if (!data) return <Loading error={error} />;
   const waiting = data.threads.filter((t) => t.waiting);
@@ -79,8 +81,35 @@ function Delivery() {
     return times.pop();
   };
   const quiet = data.families.filter((f) => f.createdAt < iso(-14) && (lastHeard(f.id) ?? '') < iso(-14));
+  const now = new Date().toISOString(), weekEnd = new Date(Date.now() + 7 * DAY).toISOString();
+  const toRecord = data.conns.filter((c) => c.status === 'scheduled' && c.startsAt < now);
+  const coming = data.conns.filter((c) => c.status === 'scheduled' && c.startsAt >= now && c.startsAt <= weekEnd);
+  const overdue = data.tasks.filter((t) => !t.done && t.due && t.due < iso(0));
+  const when = (at: string) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}, ${hhmm(at)}`;
+  const next: NextItem[] = [
+    ...toRecord.map((c) => ({ key: `r${c.id}`, kind: 'Record', tone: 'red' as const, rank: 0, at: c.startsAt, title: `${c.memberName}’s connection`, sub: `${c.familyName} · was ${when(c.startsAt)}`, to: `/advisor/families/${c.familyId}?tab=academy` })),
+    ...waiting.map((t) => ({ key: `m${t.key}`, kind: 'Reply', tone: (daysSince(t.last.at) >= 2 ? 'red' : 'amber') as 'red' | 'amber', rank: 1, at: t.last.at, title: t.family.name, sub: `${t.from?.name.split(' ')[0] ?? 'They'} wrote ${ago(t.last.at)}${t.privateTo ? ' · private' : ''}`, to: `/advisor/families/${t.family.id}?tab=messages` })),
+    ...overdue.map((t) => ({ key: `t${t.id}`, kind: 'Overdue', tone: 'amber' as const, rank: 2, at: t.due, title: t.title, sub: `${data.familyName(t.familyId) || 'Team task'} · due ${fmtDate(t.due)}`, to: t.familyId ? `/advisor/families/${t.familyId}?tab=tasks` : '/advisor/tasks' })),
+    ...coming.filter((c) => c.startsAt.slice(0, 10) === iso(0)).map((c) => ({ key: `c${c.id}`, kind: 'Today', tone: 'blue' as const, rank: 3, at: c.startsAt, title: `${c.memberName}, ${hhmm(c.startsAt)}`, sub: `${c.familyName} · ${c.minutes} minutes${c.prepAt ? ' · prepared' : ' · not prepared yet'}`, to: `/advisor/families/${c.familyId}?tab=academy` })),
+    ...data.drafts.filter((d) => d.createdAt < iso(-7)).map((d) => ({ key: `d${d.id}`, kind: 'Publish', tone: 'grey' as const, rank: 4, at: d.createdAt, title: d.title, sub: `${data.familyName(d.familyId)} · draft since ${fmtDate(d.createdAt)}`, to: `/advisor/families/${d.familyId}?tab=documents` })),
+    ...quiet.map((f) => ({ key: `q${f.id}`, kind: 'Check in', tone: 'grey' as const, rank: 5, title: f.name, sub: lastHeard(f.id) ? `last heard ${ago(lastHeard(f.id)!)}` : 'not heard from yet', to: `/advisor/families/${f.id}?tab=messages` })),
+  ];
   return (
     <>
+      <DeskTiles tiles={[
+        { n: waiting.length, label: 'waiting for a reply', sub: waiting.length ? `oldest ${ago(waiting.map((t) => t.last.at).sort()[0])}` : 'all answered', to: '/advisor/inbox', warn: waiting.some((t) => daysSince(t.last.at) >= 2) },
+        { n: overdue.length, label: 'tasks overdue', sub: `${due.length - overdue.length} more due this week`, to: '/advisor/tasks', warn: overdue.length > 0 },
+        { n: coming.length, label: 'connections this week', sub: toRecord.length ? `${toRecord.length} still to record` : 'none to record', warn: toRecord.length > 0 },
+        { n: data.drafts.length, label: 'drafts to publish', sub: `${quiet.length} ${quiet.length === 1 ? 'family' : 'families'} quiet for 14 days` },
+      ]} />
+      <NextUp items={next} empty="Nothing waiting on you. Every reply sent, every connection recorded." />
+      {coming.length > 0 && (
+        <div className="dk-gap"><Panel title="Connections this week" count={coming.length} to="/advisor/academy" toLabel="Academy">
+          {coming.map((c) => (
+            <Line key={c.id}><span className="call"><b className="call-t dk-when">{when(c.startsAt)}</b><Link to={`/advisor/families/${c.familyId}?tab=academy`}>{c.memberName}</Link><span className="small muted">{c.familyName} · {c.minutes} min · {c.place || 'place to confirm'}</span>{c.prepAt ? <Status tone="green" pulse={false}>Prepared</Status> : <Status tone="grey" pulse={false}>Not prepared yet</Status>}</span></Line>
+          ))}
+        </Panel></div>
+      )}
       <CallsToday />
       <Grid>
         <Panel title="Waiting for your reply" count={waiting.length} to="/advisor/inbox" toLabel="Inbox">
@@ -226,8 +255,26 @@ function Sales() {
   const p = pipe.data;
   const stale = p ? p.deals.filter((d) => d.updated < iso(-14) && !/closed|lost|won/i.test(p.stages.find((s) => s.id === d.stageId)?.label ?? '')) : [];
   const fresh = intros.data?.filter((i) => i.status === 'received') ?? [];
+  const [err, setErr] = useState('');
+  const contacted = async (id: string) => { setErr(''); try { await api.setIntroductionStatus(id, 'contacted'); intros.reload(); } catch (x) { setErr((x as Error).message); } };
+  const open = p ? p.deals.filter((d) => !/closed|lost|won/i.test(p.stages.find((s) => s.id === d.stageId)?.label ?? '')) : [];
+  const joined = intros.data?.filter((i) => i.status === 'joined' && i.createdAt >= iso(-90)).length ?? 0;
+  const next: NextItem[] = [
+    ...fresh.map((i) => ({ key: `i${i.id}`, kind: 'Contact', tone: (daysSince(i.createdAt) >= 3 ? 'red' : 'amber') as 'red' | 'amber', rank: 0, at: i.createdAt, title: i.familyName, sub: `${i.contactName} · introduced ${ago(i.createdAt)}`, to: '/advisor/introductions',
+      action: <button className="btn ghost sm" onClick={() => contacted(i.id)}>Mark contacted</button> })),
+    ...(p ? stale.map((d) => ({ key: `d${d.id}`, kind: 'Follow up', tone: 'amber' as const, rank: 1, at: d.updated, title: d.name, sub: `${p.stages.find((s) => s.id === d.stageId)?.label} · no update ${ago(d.updated)}`, to: `/advisor/hubspot/${d.id}` })) : []),
+  ];
   return (
     <>
+      <DeskTiles tiles={[
+        { n: intros.data ? fresh.length : '…', label: 'introductions to contact', sub: fresh.length ? `oldest ${ago(fresh.map((i) => i.createdAt).sort()[0])}` : 'none waiting', to: '/advisor/introductions', warn: fresh.some((i) => daysSince(i.createdAt) >= 3) },
+        { n: p ? open.length : '…', label: 'open deals', sub: p ? `${p.pipelines.find((x) => x.id === p.pipelineId)?.label ?? ''}` : undefined, to: '/advisor/hubspot' },
+        { n: p ? stale.length : '…', label: 'not moved in 14 days', sub: 'in HubSpot', warn: stale.length > 0 },
+        { n: intros.data ? joined : '…', label: 'joined from introductions', sub: 'last 90 days' },
+      ]} />
+      <NextUp items={next} empty="Every introduction contacted and every deal moving." />
+      {err && <p className="err" role="alert">{err}</p>}
+      <CallsToday />
       <Grid>
         <Panel title={p ? `Pipeline · ${p.pipelines.find((x) => x.id === p.pipelineId)?.label ?? ''}` : 'Pipeline'} count={p?.deals.length} to="/advisor/hubspot" toLabel="Open the pipeline">
           {!p ? <Loading error={pipe.error} /> : (
@@ -263,7 +310,30 @@ function Giving() {
     return { families, dd, strategies: Object.fromEntries(strategies) };
   }, []);
   if (!data) return <Loading error={error} />;
-  return <GivingOverview {...data} />;
+  const fam = (id: string) => data.families.find((f) => f.id === id)?.name ?? 'A family';
+  const open = data.dd.filter((r) => !['report_ready', 'withdrawn'].includes(r.stage));
+  const latest = data.families.map((f) => ({ f, s: data.strategies[f.id]?.[0] }));
+  const drafts = latest.filter((x) => x.s?.status === 'draft'), shared = latest.filter((x) => x.s?.status === 'shared'), none = latest.filter((x) => !x.s);
+  const next: NextItem[] = [
+    ...open.filter((r) => r.due && r.due < iso(0)).map((r) => ({ key: `o${r.id}`, kind: 'Overdue', tone: 'red' as const, rank: 0, at: r.due, title: r.organisation, sub: `${fam(r.familyId)} · due ${fmtDate(r.due)} · ${DD_STAGES.find((x) => x.id === r.stage)?.label}`, to: `/advisor/giving/${r.familyId}` })),
+    ...open.filter((r) => r.stage === 'requested').map((r) => ({ key: `n${r.id}`, kind: r.timing === 'priority' ? 'Priority' : 'Start', tone: (r.timing === 'priority' ? 'red' : 'amber') as 'red' | 'amber', rank: r.timing === 'priority' ? 0 : 1, at: r.createdAt, title: r.organisation, sub: `${fam(r.familyId)} · asked ${ago(r.createdAt)}`, to: `/advisor/giving/${r.familyId}` })),
+    ...open.filter((r) => r.due && r.due >= iso(0) && r.due <= iso(7) && r.stage !== 'requested').map((r) => ({ key: `w${r.id}`, kind: 'Due soon', tone: 'amber' as const, rank: 2, at: r.due, title: r.organisation, sub: `${fam(r.familyId)} · due ${fmtDate(r.due)}`, to: `/advisor/giving/${r.familyId}` })),
+    ...shared.filter((x) => x.s!.sharedAt && x.s!.sharedAt < iso(-14)).map((x) => ({ key: `s${x.f.id}`, kind: 'Nudge', tone: 'blue' as const, rank: 3, at: x.s!.sharedAt, title: x.f.name, sub: `strategy shared ${ago(x.s!.sharedAt!)}, not yet agreed`, to: `/advisor/giving/${x.f.id}` })),
+    ...drafts.filter((x) => x.s!.createdAt < iso(-14)).map((x) => ({ key: `r${x.f.id}`, kind: 'Finish', tone: 'grey' as const, rank: 4, at: x.s!.createdAt, title: x.f.name, sub: `draft since ${fmtDate(x.s!.createdAt)}`, to: `/advisor/giving/${x.f.id}` })),
+    ...none.map((x) => ({ key: `z${x.f.id}`, kind: 'Begin', tone: 'grey' as const, rank: 5, title: x.f.name, sub: 'no giving strategy yet', to: `/advisor/giving/${x.f.id}` })),
+  ];
+  return (
+    <>
+      <DeskTiles tiles={[
+        { n: open.length, label: 'due diligence open', sub: `${open.filter((r) => r.stage === 'requested').length} not started`, to: '/advisor/giving', warn: open.some((r) => r.due && r.due < iso(0)) },
+        { n: drafts.length, label: 'strategies in draft', sub: `${none.length} ${none.length === 1 ? 'family' : 'families'} without one` },
+        { n: shared.length, label: 'with the family', sub: 'shared, waiting to agree' },
+        { n: latest.filter((x) => x.s?.status === 'final').length, label: 'agreed', sub: `of ${data.families.length} families` },
+      ]} />
+      <NextUp items={next} empty="No due diligence waiting and every strategy moving." />
+      <GivingOverview {...data} />
+    </>
+  );
 }
 
 function Ops() {

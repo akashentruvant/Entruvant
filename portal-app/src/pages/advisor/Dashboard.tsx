@@ -46,6 +46,9 @@ function MondayPage({ bare = false }: { bare?: boolean }) {
         What needs you today, and how the firm stands this week. Counts only: nothing anyone wrote, and no amounts.
       </PageHead>}
 
+      <TodayDesk />
+
+      <h2 className="db-h">This week</h2>
       <section className="card">
         <div className="stats db-four">
           <Stat n={d.families} label="families" spark={cumulative} />
@@ -54,10 +57,6 @@ function MondayPage({ bare = false }: { bare?: boolean }) {
           <Stat n={d.needsAttention.length} label="longer than usual in a stage" warn />
         </div>
       </section>
-
-      <TodayDesk />
-
-      <h2 className="db-h">This week</h2>
 
       <section className="card">
         <h2>The last eight weeks</h2>
