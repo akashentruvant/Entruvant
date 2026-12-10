@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 119,
+  commits: 122,
   migrations: 44,
   serverFunctions: 12,
   databaseChecks: 761,
@@ -44,7 +44,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Migration 0043: every question and answer logged for 90 days, closed to everyone signed in, staff included; Ops see daily counts only. Off unless the project has the switch and a key; the live build hides the button.',
     ],
     proof: '8 new database checks (761 in all); 7 checks of the loop and tools with a fake model and database (no paid calls); type-checked against the Anthropic SDK; deployed to TEST, where it answers that it is not switched on',
-    commits: [],
+    commits: ['7aaf211'],
   },
   {
     date: '2026-12-10', time: '22:40', ref: 'A6', area: 'Team console', status: 'live',
