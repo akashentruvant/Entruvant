@@ -7,12 +7,12 @@ import { typing } from './lin';
 import { openNewTask } from './team';
 
 // ⌘K / Ctrl+K: jump to any page or family, or start an action. Staff only.
-// Also "g" then a letter: g h Today, g f Families, g t Tasks, g i Inbox, g g Giving, g p Pipeline.
+// Also "g" then a letter: g h This week, g f Families, g t Tasks, g i Inbox, g g Giving, g p Pipeline.
 
 type Cmd = { id: string; group: string; label: string; hint?: string; keys?: string; run: () => void };
 
 const GO: [string, string, string][] = [
-  ['h', '/advisor', 'Today'], ['f', '/advisor/families', 'Families'], ['t', '/advisor/tasks', 'Tasks'], ['i', '/advisor/inbox', 'Inbox'],
+  ['h', '/advisor', 'This week'], ['f', '/advisor/families', 'Families'], ['t', '/advisor/tasks', 'Tasks'], ['i', '/advisor/inbox', 'Inbox'],
   ['g', '/advisor/giving', 'Giving'], ['p', '/advisor/hubspot', 'Pipeline'], ['a', '/advisor/academy', 'Academy'], ['r', '/roadmap', 'Roadmap'],
 ];
 

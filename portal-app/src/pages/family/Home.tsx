@@ -77,7 +77,7 @@ export default function FamilyHome() {
           <p>{STAGES[at].blurb}</p>
           {next && <p className="fh-next"><span>Next</span>{next.name}</p>}
           <div className="fh-acts">
-            <a className="btn" href="#journey">See the journey</a>
+            <Link className="btn" to="/family/journey">See the whole journey</Link>
             <Link className="btn light" to="/family/messages">Ask a question</Link>
           </div>
           <Link className="fh-plan" to="/family/plan">The time set aside for your family</Link>
@@ -95,7 +95,7 @@ export default function FamilyHome() {
       </div>
 
       <section className="card" id="journey">
-        <p className="lbl">Your journey</p>
+        <div className="between"><p className="lbl">Your journey</p><Link to="/family/journey" className="small">The whole journey</Link></div>
         <Highlights label="Your journey" items={journey(family.stage)} start={at} />
       </section>
 

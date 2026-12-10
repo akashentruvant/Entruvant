@@ -16,6 +16,7 @@ import Community from './pages/Community';
 import Admin from './pages/advisor/Admin';
 import type { Session } from './data/types';
 import FamilyHome from './pages/family/Home';
+import Journey from './pages/family/Journey';
 import Discovery, { DiscoveryArea } from './pages/family/Discovery';
 import Questions from './pages/family/Questions';
 import Areas from './pages/family/Areas';
@@ -29,7 +30,6 @@ import AdvisorIntros from './pages/advisor/Introductions';
 import AdvisorAcademy from './pages/advisor/Academy';
 import HubSpot from './pages/advisor/HubSpot';
 import Deal from './pages/advisor/Deal';
-import Today from './pages/advisor/Today';
 import Inbox from './pages/advisor/Inbox';
 import AllTasks from './pages/advisor/AllTasks';
 import Team from './pages/advisor/Team';
@@ -96,6 +96,7 @@ export default function App() {
       </Route>
       <Route path="/family" element={<Guard role="family" />}>
         <Route index element={<FamilyHome />} />
+        <Route path="journey" element={<Journey />} />
         <Route path="tasks" element={<FamilyTasks />} />
         <Route path="academy" element={<Academy />} />
         <Route path="academy/:id" element={<Course />} />
@@ -119,7 +120,8 @@ export default function App() {
         <Route path="insights/:slug" element={<InsightArticle />} />
       </Route>
       <Route path="/advisor" element={<Guard role="advisor" />}>
-        <Route index element={<Today />} />
+        <Route index element={<Dashboard />} />
+        <Route path="today" element={<Navigate to="/advisor" replace />} />
         <Route path="families" element={<Families />} />
         <Route path="families/:id" element={<FamilyDetail />} />
         <Route path="tasks" element={<AllTasks />} />
@@ -137,7 +139,7 @@ export default function App() {
         <Route path="build-log" element={<BuildLog />} />
         <Route path="travel" element={<TravelRequests />} />
         <Route path="specialists" element={<SpecialistsConsole />} />
-        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="dashboard" element={<Navigate to="/advisor" replace />} />
         <Route path="partners" element={<PartnersList />} />
         <Route path="partners/:id" element={<PartnerConsole />} />
         <Route path="charities" element={<CharitiesList />} />

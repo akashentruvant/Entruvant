@@ -4,32 +4,31 @@ import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
 import { STAGES } from '../../content';
 import { localDay, fmtDate, useLoad } from '../../ui/hooks';
-import { Loading, PageHead, StagePill } from '../../ui/bits';
+import { Loading, StagePill } from '../../ui/bits';
 import { TEAM_ROLE, type TeamRole } from '../../data/types';
 import { ago, myFamiliesWithMembers, threads } from './staff';
 import { GivingOverview } from './Giving';
-import { Chart, Greeting, Status } from '../../ui/motion';
+import { Chart, Status } from '../../ui/motion';
 import type { Call, Family, User } from '../../data/types';
 import { AREA_LABEL, LastActive } from '../../ui/usage';
 
-// The staff home page. Each role opens on its own view; every view is open to everyone.
+// Each role's desk for today. Opens on your own role; every view is open to everyone. Shown on This week (the staff home).
 
 const ROLES: TeamRole[] = ['delivery', 'sales', 'giving', 'ops'];
 const DAY = 86400000;
 const iso = (offsetDays: number) => localDay(offsetDays);
 
-export default function Today() {
+/** Today's desk for each role, shown on This week under the headline numbers. */
+export function TodayDesk() {
   const me = useUser();
   const [role, setRole] = useState<TeamRole>(me.teamRole ?? 'delivery');
   // Name the person behind each view, so it is clear whose desk each tab is.
   const team = useLoad(() => api.team(), []);
   const holder = (r: TeamRole) => (r === me.teamRole ? 'you' : team.data?.filter((m) => m.teamRole === r).map((m) => m.name.split(' ')[0]).join(', '));
   return (
-    <>
-      <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={<Greeting name={me.name.split(' ')[0]} staff />}>
-        What needs your attention today.
-      </PageHead>
-      <div className="tabs wide" role="tablist" aria-label="View" style={{ marginBottom: 16 }}>
+    <section className="db-today" aria-labelledby="db-today-h">
+      <h2 id="db-today-h" className="db-h">Today</h2>
+      <div className="tabs wide" role="tablist" aria-label="Whose desk" style={{ marginBottom: 16 }}>
         {ROLES.map((r) => (
           <button key={r} role="tab" aria-selected={role === r} className={role === r ? 'on' : ''} onClick={() => setRole(r)}>
             {TEAM_ROLE[r]}{holder(r) ? <span className="tab-who"> · {holder(r)}</span> : null}
@@ -40,7 +39,7 @@ export default function Today() {
       {role === 'sales' && <Sales />}
       {role === 'giving' && <Giving />}
       {role === 'ops' && <Ops />}
-    </>
+    </section>
   );
 }
 

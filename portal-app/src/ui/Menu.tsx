@@ -34,7 +34,7 @@ export default function Menu({ role, name, roleLabel, groups, utility, onClose, 
   useEffect(() => {
     if (role !== 'advisor') return;
     api.teamDashboard().then((d) => setCounts({
-      '/advisor/dashboard': d.needsAttention.length, '/advisor/tasks': d.tasksOverdue,
+      '/advisor': d.needsAttention.length, '/advisor/tasks': d.tasksOverdue,
       '/advisor/academy': d.connections.toRecord, '/advisor/specialists': d.specialistRequestsWaiting,
     })).catch(() => {});
   }, [role]);

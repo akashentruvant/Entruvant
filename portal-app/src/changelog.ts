@@ -25,6 +25,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Your whole journey, and one home for the team',
+    changes: [
+      { audience: 'family', text: 'A new page, My journey, in the menu: all seven stages in full, what each involves for you, what you have already done, and what to expect when you reach the next. Each links to its page on entruvant.com. Home keeps the short version.' },
+      { audience: 'team', text: 'Today and This week are now one page, and it is where you land: the headline numbers first, then today’s desk for your role (the other roles a tab away), then the week’s charts. Old links to Today and the dashboard bring you here.' },
+      { audience: 'team', text: 'Families have a new My journey page: the seven stages in full, with their own progress at each (tasks done, Snapshot and Discovery questions answered, lessons completed). Nothing new is stored; it reads what they can already see.' },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'The menu opens over the page',
     changes: [

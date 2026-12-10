@@ -4,10 +4,14 @@ import { api } from '../../data';
 import { stageName } from '../../content';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
-import { Chart } from '../../ui/motion';
+import { Chart, Greeting } from '../../ui/motion';
+import { useUser } from '../../auth/AuthContext';
+import { TEAM_ROLE } from '../../data/types';
+import { TodayDesk } from './Today';
 
 /** F8: the Monday page. Counts only, never content or amounts; a family is named only to someone who can open it. */
 export default function Dashboard() {
+  const me = useUser();
   const { data: d, error } = useLoad(() => api.teamDashboard(), []);
   if (!d) return <Loading error={error} />;
   const hrs = (n: number) => `${Math.round(n * 10) / 10} h`;
@@ -18,8 +22,8 @@ export default function Dashboard() {
   const strategies = d.giving.strategiesDraft + d.giving.strategiesShared + d.giving.strategiesFinal;
   return (
     <>
-      <PageHead label="Management" title="This week">
-        The numbers for the Monday meeting. Counts only: nothing anyone wrote, and no amounts.
+      <PageHead label={me.teamRole ? TEAM_ROLE[me.teamRole] : 'Advisor console'} title={<Greeting name={me.name.split(' ')[0]} staff />}>
+        What needs you today, and how the firm stands this week. Counts only: nothing anyone wrote, and no amounts.
       </PageHead>
 
       <section className="card">
@@ -30,6 +34,10 @@ export default function Dashboard() {
           <Stat n={d.needsAttention.length} label="longer than usual in a stage" warn />
         </div>
       </section>
+
+      <TodayDesk />
+
+      <h2 className="db-h">This week</h2>
 
       <section className="card">
         <h2>The last eight weeks</h2>

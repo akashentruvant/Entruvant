@@ -15,8 +15,8 @@ import Assistant from './Assistant';
 import type { Role } from '../data/types';
 
 export const NAV: Record<Role, [string, string][]> = {
-  family: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
-  advisor: [['/advisor', 'Today'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
+  family: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/academy', 'Academy'], ['/family/questions', 'My answers'], ['/family/discovery', 'Discovery'], ['/family/giving', 'Giving'], ['/family/calendar', 'Calendar'], ['/family/documents', 'Documents'], ['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']],
+  advisor: [['/advisor', 'This week'], ['/advisor/families', 'Families'], ['/advisor/tasks', 'Tasks'], ['/advisor/inbox', 'Inbox'], ['/advisor/giving', 'Giving'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/academy', 'Academy'], ['/advisor/introductions', 'Introductions']],
   partner: [['/partner', 'Overview'], ['/partner/plan', 'Joint plan'], ['/partner/introductions', 'Introductions'], ['/partner/documents', 'Documents'], ['/partner/agreement', 'Agreement']],
   charity: [['/charity', 'Overview'], ['/charity/visits', 'In person'], ['/charity/reports', 'Reports'], ['/charity/updates', 'Updates'], ['/charity/rota', 'Volunteer rota'], ['/charity/documents', 'Due diligence'], ['/charity/messages', 'Messages'], ['/charity/profile', 'Profile']],
 };
@@ -34,6 +34,7 @@ export const PRIMARY: Record<Role, string[]> = {
 export const ICON: Record<string, string> = {
   Home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   Today: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
+  'This week': 'M4 20V10M10 20V4M16 20v-7M21 20H3',
   Overview: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4',
   Families: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5',
   Tasks: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
@@ -185,7 +186,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
     case 'advisor':
       return {
         groups: [
-          { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'Today'], ['/advisor/dashboard', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/calendar', 'Calendar']] },
+          { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/calendar', 'Calendar']] },
           { title: 'Families', tagline: 'Every family, at every stage.', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
           { title: 'Network', tagline: 'Partners, charities and the community.', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
           { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ...(ops ? [['/advisor/hours', 'Hours'] as Entry, ['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/requests', 'Feature requests']] },
@@ -195,7 +196,7 @@ export function menuFor(role: Role, ops: boolean, communityOn: boolean): { group
     case 'family':
       return {
         groups: [
-          { title: 'Your journey', tagline: 'Where you are, and what comes next.', items: [['/family', 'Home'], ['/family/tasks', 'Tasks'], ['/family/discovery', 'Discovery'], ['/family/questions', 'My answers'], ['/family/academy', 'Academy'], ['/family/calendar', 'Calendar']] },
+          { title: 'Your journey', tagline: 'Where you are, and what comes next.', items: [['/family', 'Home'], ['/family/journey', 'My journey'], ['/family/tasks', 'Tasks'], ['/family/discovery', 'Discovery'], ['/family/questions', 'My answers'], ['/family/academy', 'Academy'], ['/family/calendar', 'Calendar']] },
           { title: 'Your family’s work', tagline: 'What we are building together.', items: [['/family/giving', 'Giving'], ['/family/documents', 'Documents'], ['/family/travel', 'Travel'], ['/family/specialists', 'Trusted partners']] },
           { title: 'Keep in touch', tagline: 'Your advisor, insights and each other.', items: [['/family/messages', 'Messages'], ['/family/insights', 'Insights'], ...(communityOn ? [['/family/community', 'Community'] as Entry] : []), ['/family/profile', 'Your profile']] },
         ],
