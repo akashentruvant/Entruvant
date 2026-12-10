@@ -1114,6 +1114,11 @@ export class SupabaseBackend implements PortalApi {
     check(await this.sb.rpc('delete_event', { eid: eventId }));
   }
 
+  async teamDashboard(): Promise<import('./types').TeamDashboard> {
+    const r = check(await this.sb.rpc('team_dashboard')) as import('./types').TeamDashboard;
+    return { ...r, hours: r.hours ? { loggedThisWeek: Number(r.hours.loggedThisWeek), billableNotInvoiced: Number(r.hours.billableNotInvoiced) } : null };
+  }
+
   async teamEvents(): Promise<TeamEvent[]> {
     return (check(await this.sb.rpc('team_events')) as Row[]).map((r) => ({
       id: r.id, kind: r.kind, title: r.title, starts: r.starts, ends: r.ends ?? undefined, place: r.place, dateStatus: r.date_status,

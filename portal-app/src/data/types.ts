@@ -868,3 +868,22 @@ export interface TimeEntry {
 }
 export interface NewTime { familyId: string; lineId?: string; workedOn: string; hours: number; billable: boolean; note: string }
 export interface HoursSummaryRow { familyId: string; familyName: string; stage: Stage; allocated: number; allocatedMax: number; logged: number; unbilled: number; lastWorked?: string }
+
+/** F8: the Monday page. Counts only; a family is named only to someone who can open it. */
+export interface TeamDashboard {
+  asOf: string;
+  families: number;
+  newThisWeek: number;
+  movedThisWeek: number;
+  stages: { stage: Stage; families: number; medianDays: number | null; alertDays: number | null }[];
+  needsAttention: { familyId: string | null; name: string | null; stage: Stage; days: number }[];
+  tasksOverdue: number;
+  connections: { thisMonth: number; held: number; missed: number; toRecord: number };
+  lessonsThisWeek: number;
+  membersAnsweringThisWeek: number;
+  giving: { strategiesDraft: number; strategiesShared: number; strategiesFinal: number; dueDiligenceOpen: number };
+  introductions: { received: number; contacted: number; joinedLast90Days: number };
+  specialistRequestsWaiting: number;
+  /** Ops only. */
+  hours: { loggedThisWeek: number; billableNotInvoiced: number } | null;
+}

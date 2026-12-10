@@ -1,4 +1,5 @@
 import { listing } from '../ui/specialists';
+import { STAGE_ORDER, STAGE_ALERT_DAYS } from '../ui/dashboard';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply } from './types';
 import { seed } from './seed';
@@ -9,7 +10,7 @@ import { STAGE_TASKS, stageIndex } from '../content';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
-import type { Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
+import type { TeamDashboard, Specialist, SpecialistRequest, SpecialistRequestStatus, TravelDetails, TravelRequest, TravelStatus, DocFolder, DocVersion, MemberProfile, FamilyBadge, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow, CalendarEvent, TeamEvent, EventReplyRow, EventDraft, FeatureRequest, FeatureRequestRow, RequestStatus, RoadmapVote, RoadmapVoteRow,
   Answer,
   AuditAction,
   AuditEvent,
@@ -2074,6 +2075,66 @@ export class MockBackend implements PortalApi {
     this.db.events = c.events.filter((x) => x.id !== eventId);
     this.db.eventReplies = c.replies.filter((r) => r.eventId !== eventId);
     this.persist();
+  }
+
+  async teamDashboard(): Promise<TeamDashboard> {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.status !== 'active') throw new AccessDenied('The dashboard is for the team.');
+    const now = Date.now(), DAY = 864e5, week = now - 7 * DAY, today = new Date().toISOString().slice(0, 10);
+    const t = (x?: string) => (x ? new Date(x).getTime() : 0);
+    const fams = this.db.families.filter((f) => !f.name.startsWith('TEST '));
+    const ids = new Set(fams.map((f) => f.id));
+    const ours = <T extends { familyId?: string }>(xs: T[] | undefined) => (xs ?? []).filter((x) => x.familyId && ids.has(x.familyId));
+    const days = (f: Family) => Math.max(0, Math.floor((now - t(f.createdAt)) / DAY));
+    const median = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.ceil(xs.length / 2) - 1] : null);
+    const stages = STAGE_ORDER.map((stage) => {
+      const fs = fams.filter((f) => f.stage === stage);
+      return { stage, families: fs.length, medianDays: median(fs.map(days)), alertDays: STAGE_ALERT_DAYS[stage] };
+    });
+    const needsAttention = fams.filter((f) => STAGE_ALERT_DAYS[f.stage] !== null && days(f) > STAGE_ALERT_DAYS[f.stage]!)
+      .map((f) => { const named = this.isOps(u) || this.canReadFamily(u, f.id); return { familyId: named ? f.id : null, name: named ? f.name : null, stage: f.stage, days: days(f) }; })
+      .sort((a, b) => b.days - a.days);
+    const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+    const next = new Date(month); next.setMonth(month.getMonth() + 1);
+    const conns = ours(this.conns());
+    const inMonth = conns.filter((c) => t(c.startsAt) >= month.getTime() && t(c.startsAt) < next.getTime());
+    const latest = new Map<string, string>();
+    for (const g of [...ours(this.db.givingStrategies)].sort((a, b) => a.version - b.version)) latest.set(g.familyId, g.status);
+    const gs = [...latest.values()];
+    const hrs = ours(this.db.timeEntries);
+    return clone({
+      asOf: new Date().toISOString(),
+      families: fams.length,
+      newThisWeek: fams.filter((f) => t(f.createdAt) >= week).length,
+      movedThisWeek: 0,
+      stages,
+      needsAttention,
+      tasksOverdue: ours(this.db.tasks).filter((x) => !x.done && x.due && x.due < today).length,
+      connections: {
+        thisMonth: inMonth.filter((c) => c.status !== 'cancelled').length,
+        held: inMonth.filter((c) => c.status === 'held' && t(c.startsAt) < now).length,
+        missed: inMonth.filter((c) => c.status === 'missed' && t(c.startsAt) < now).length,
+        toRecord: conns.filter((c) => c.status === 'scheduled' && t(c.startsAt) < now - DAY).length,
+      },
+      lessonsThisWeek: ours(this.db.progress).filter((p) => t(p.completedAt) >= week).length,
+      membersAnsweringThisWeek: new Set(ours(this.db.answers).filter((a) => t(a.updatedAt) >= week).map((a) => a.userId)).size,
+      giving: {
+        strategiesDraft: gs.filter((x) => x === 'draft').length,
+        strategiesShared: gs.filter((x) => x === 'shared').length,
+        strategiesFinal: gs.filter((x) => x === 'final').length,
+        dueDiligenceOpen: ours(this.db.ddRequests).filter((d) => d.stage !== 'report_ready' && d.stage !== 'withdrawn').length,
+      },
+      introductions: {
+        received: this.db.introductions.filter((i) => i.status === 'received').length,
+        contacted: this.db.introductions.filter((i) => i.status === 'contacted').length,
+        joinedLast90Days: this.db.introductions.filter((i) => i.status === 'joined' && t(i.createdAt) >= now - 90 * DAY).length,
+      },
+      specialistRequestsWaiting: (this.db.specialistRequests ?? []).filter((r) => r.status === 'requested').length,
+      hours: this.isOps(u) ? {
+        loggedThisWeek: hrs.filter((h) => t(h.workedOn) >= now - 7 * DAY).reduce((a, h) => a + h.hours, 0),
+        billableNotInvoiced: hrs.filter((h) => h.billable && !h.invoicedAt).reduce((a, h) => a + h.hours, 0),
+      } : null,
+    });
   }
 
   async teamEvents(): Promise<TeamEvent[]> {

@@ -1573,6 +1573,40 @@ select t.as_user('margaret');
 select t.eq('checked again, it is shown again', t.n($$select * from specialist_directory() where name = 'Stale Ltd'$$), 1);
 reset role;
 
+-- Management dashboard (0045): stage history, counts only, names only to those who can open the family
+reset role;
+select t.eq('every family starts with its current stage on record', (select count(*)::int from families f where exists (select 1 from family_stages s where s.family_id = f.id and s.stage = f.stage)), (select count(*)::int from families));
+update family_stages set from_at = now() - interval '100 days' where family_id = '00000000-0000-0000-0000-00000000f002';
+create table t.fam_count as select count(*) n from families where name not like 'TEST %';
+grant select on t.fam_count to authenticated;
+set role authenticated;
+select t.raises('the stage history is closed to direct reads', 'select * from family_stages');
+select t.as_user('margaret');
+select t.raises('families do not see the dashboard', 'select team_dashboard()');
+select t.as_user('cef');
+select t.raises('nor do partners', 'select team_dashboard()');
+select t.as_user('bob', 'aal1');
+select t.raises('nor the team without two-step', 'select team_dashboard()');
+select t.as_user('bob');
+select t.eq('the team sees how many families there are', (team_dashboard()->>'families')::bigint, (select n from t.fam_count));
+select t.eq('... and a family long in its stage is flagged', jsonb_array_length(team_dashboard()->'needsAttention'), 1);
+select t.eq('... without its name, to someone who cannot open it', t.n($$select 1 from jsonb_array_elements(team_dashboard()->'needsAttention') e where e->>'name' is null and e->>'stage' = 'snapshot'$$), 1);
+select t.eq('hours are for Ops only', t.n($$select 1 where team_dashboard()->'hours' = 'null'::jsonb$$), 1);
+select t.as_user('heath');
+select t.eq('the family''s own advisor sees its name', t.n($$select 1 from jsonb_array_elements(team_dashboard()->'needsAttention') e where e->>'name' = 'The Okafor family'$$), 1);
+select t.as_akash();
+select t.eq('Ops sees hours', t.n($$select 1 where jsonb_typeof(team_dashboard()->'hours') = 'object'$$), 1);
+select t.eq('stages are listed in journey order', ((team_dashboard()->'stages'->0->>'stage') = 'snapshot')::int, 1);
+reset role;
+update families set stage = 'discovery' where id = '00000000-0000-0000-0000-00000000f002';
+select t.eq('a move is recorded', t.n($$select 1 from family_stages where family_id = '00000000-0000-0000-0000-00000000f002' and stage = 'discovery' and from_at > now() - interval '1 minute'$$), 1);
+set role authenticated;
+select t.as_akash();
+select t.eq('... counted as a move this week', ((team_dashboard()->>'movedThisWeek')::bigint >= 1)::int, 1);
+select t.eq('... and the family no longer needs attention', jsonb_array_length(team_dashboard()->'needsAttention'), 0);
+reset role;
+update families set stage = 'snapshot' where id = '00000000-0000-0000-0000-00000000f002';
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

@@ -1433,3 +1433,19 @@ button.dc-row:hover .dc-what b{text-decoration:underline;text-underline-offset:3
   .as-panel{right:0;left:0;bottom:0;width:100%;height:calc(100vh - 60px);border-radius:12px 12px 0 0}
 }
 .sp-rel{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin:0;display:grid;gap:8px}.sp-rel legend{padding:0 6px;font-size:.9em}
+.stats.db-four{grid-template-columns:repeat(4,1fr)}
+.db-list>li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.db-list>li:last-child{border-bottom:0}
+.db-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:16px}
+.db-grid .card{margin:0}
+.db-block h3{margin:0 0 10px}
+.db-block dl{margin:0}
+.db-block dl>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.db-block dl>div:last-child{border-bottom:0}
+.db-block dt{color:var(--mute)}
+.db-block dd{margin:0;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.stats.db-four{grid-template-columns:repeat(2,1fr)}}
+table.db-stages{border-collapse:collapse;width:100%;font-size:15px}
+table.db-stages th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.db-stages td{padding:10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+@media (max-width:640px){table.db-stages th:nth-child(4),table.db-stages td:nth-child(4){display:none}table.db-stages th,table.db-stages td{padding:8px 6px}table.db-stages{font-size:14px}}

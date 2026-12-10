@@ -49,6 +49,7 @@ import FamilyTravel from './pages/family/Travel';
 import TravelRequests from './pages/advisor/Travel';
 import FamilySpecialists from './pages/family/Specialists';
 import SpecialistsConsole from './pages/advisor/Specialists';
+import Dashboard from './pages/advisor/Dashboard';
 import Insights, { InsightArticle } from './pages/Insights';
 import { PartnerPlan, PartnerAgreement, PartnerDocuments, PartnerDocument } from './pages/partner/Workspace';
 import { PartnersList, PartnerConsole } from './pages/advisor/Partners';
@@ -136,6 +137,7 @@ export default function App() {
         <Route path="build-log" element={<BuildLog />} />
         <Route path="travel" element={<TravelRequests />} />
         <Route path="specialists" element={<SpecialistsConsole />} />
+        <Route path="dashboard" element={<Dashboard />} />
         <Route path="partners" element={<PartnersList />} />
         <Route path="partners/:id" element={<PartnerConsole />} />
         <Route path="charities" element={<CharitiesList />} />

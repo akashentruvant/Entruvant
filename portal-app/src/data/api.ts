@@ -260,6 +260,8 @@ export interface PortalApi {
   deleteEvent(eventId: string): Promise<void>;
   /** Team: every event with planning notes and reply counts. */
   teamEvents(): Promise<TeamEvent[]>;
+  /** F8: the Monday dashboard (team only, two-step). */
+  teamDashboard(): Promise<import('./types').TeamDashboard>;
   eventReplies(eventId: string): Promise<EventReplyRow[]>;
   saveEvent(id: string | null, e: EventDraft): Promise<void>;
   publishEvent(id: string, on: boolean): Promise<void>;

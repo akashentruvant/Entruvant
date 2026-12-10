@@ -24,17 +24,27 @@ export interface BuildEntry {
 export const BUILD_TOTALS = {
   since: '2026-12-08',
   commits: 123,
-  migrations: 45,
+  migrations: 46,
   serverFunctions: 12,
-  databaseChecks: 772,
+  databaseChecks: 787,
   liveChecks: 21,
-  appChecks: 90,
+  appChecks: 91,
   linesOfCode: 17000,
-  screens: 55,
+  screens: 56,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:55', ref: 'F8', area: 'Team console', status: 'built',
+    title: 'This week: the Monday numbers',
+    detail: [
+      'Migration 0045 starts a stage history: every move is recorded with when and who. Until now only the current stage was kept, so time in stage could not be known; existing families start from their last known move.',
+      'One page for the team: families by stage with the typical days in each, families past a first-guess threshold, Academy connections and lessons, Discovery activity, overdue tasks, giving strategies and due diligence, partner introductions, trusted-partner requests, and hours for Ops only. Counts only; a family is named only to someone who can already open it.',
+    ],
+    proof: '15 new database checks (787 in all); 1 new app check; checked on desktop and phone',
+    commits: [],
+  },
   {
     date: '2026-12-10', time: '23:40', ref: 'D5', area: 'Families', status: 'built',
     title: 'Trusted partners: shown only when what we say is true',

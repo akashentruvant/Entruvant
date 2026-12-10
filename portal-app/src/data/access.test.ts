@@ -625,6 +625,20 @@ describe('trusted partners (specialists)', () => {
     await as('margaret@lau.family');
     expect((await api.specialistRequests())[0]).toMatchObject({ status: 'introduced', opsNote: 'Email sent' });
   });
+  it('the Monday dashboard: team only, hours for Ops, families named only to those who can open them', async () => {
+    await as('margaret@lau.family');
+    await expect(api.teamDashboard()).rejects.toThrow();
+    await as('akash@entruvant.com');
+    const ops = await api.teamDashboard();
+    expect(ops.hours).not.toBeNull();
+    expect(ops.stages.map((s) => s.stage)[0]).toBe('snapshot');
+    await as('heath@entruvant.com');
+    const h = await api.teamDashboard();
+    expect(h.hours).toBeNull();
+    expect(h.families).toBe(ops.families);
+    for (const f of h.needsAttention) if (f.name) expect((await api.myFamilies()).some((x: { id: string }) => x.id === f.familyId)).toBe(true);
+  });
+
   it('shows a firm only when the relationship is stated and the check is recent', async () => {
     await as('akash@entruvant.com');
     const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
