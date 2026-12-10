@@ -25,7 +25,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-10',
     title: 'Your ten areas over time, sales time, expenses and a sharper desk',
     changes: [
       { audience: 'family', text: 'Your ten areas now keep a history. Each time you check in, the page shows where you started, where you are now, whether you reached what you hoped for a year ago, and a chart for each area. Each slider saves as you move it. Only you and your advisor see it, never the rest of your family.' },
