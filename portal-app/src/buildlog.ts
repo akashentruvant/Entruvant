@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 127,
+  commits: 129,
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'Where the original advanced on a timer, each tab’s gold underline here is how much of that area is answered: the movement means something. On a phone the card sits under the picture and the tabs scroll. Seven photographs serve ten areas for now, so three repeat.',
     ],
     proof: 'Checked on desktop and phone with demo data; existing Discovery checks pass',
-    commits: [],
+    commits: ['b56e12e'],
   },
   {
     date: '2026-12-10', time: '23:59', ref: 'Menu', area: 'Design', status: 'built',
