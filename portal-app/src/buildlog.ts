@@ -23,7 +23,7 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 125,
+  commits: 126,
   migrations: 47,
   serverFunctions: 12,
   databaseChecks: 789,
@@ -43,7 +43,7 @@ export const BUILD_LOG: BuildEntry[] = [
       'The Roman numerals are gone. On a phone the groups sit two across, so the whole menu fits on one screen.',
     ],
     proof: '5 new app checks: every page appears in the menu exactly once for every portal, no group is crowded, Ops-only pages stay hidden from the rest of the team; checked on desktop and phone',
-    commits: [],
+    commits: ['e788539'],
   },
   {
     date: '2026-12-10', time: '23:55', ref: 'F8', area: 'Team console', status: 'live',
