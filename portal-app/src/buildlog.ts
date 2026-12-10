@@ -23,18 +23,28 @@ export interface BuildEntry {
 
 export const BUILD_TOTALS = {
   since: '2026-12-08',
-  commits: 160,
+  commits: 166,
   migrations: 57,
   serverFunctions: 13,
   databaseChecks: 977,
   liveChecks: 22,
-  appChecks: 106,
+  appChecks: 121,
   linesOfCode: 17000,
   screens: 65,
 };
 
 export const BUILD_LOG: BuildEntry[] = [
   // ——— 10 December ———
+  {
+    date: '2026-12-10', time: '23:59', ref: 'B34', area: 'Families', status: 'built',
+    title: 'Guides inside the portal, for each kind of account',
+    detail: [
+      'A guide for families, partners, charities and the team at /docs, from the menu: sections of short pages, search across every word, contents for each page, and previous and next. On a phone the contents fold away.',
+      'Each person sees only their own guide; the team reads all four, to see what the people they serve are told. The text is safe to read in public, as it ships inside the app: a check refuses names, suppliers, dates, amounts and outside links, and every link must open a page its readers can reach.',
+    ],
+    proof: '15 new app checks (121 in all); checked in the browser as a family member, the Ops lead and on a phone',
+    commits: ['f41a938'],
+  },
   {
     date: '2026-12-10', time: '23:59', ref: 'B8', area: 'Team console', status: 'built',
     title: 'Admin console: needs attention, team roles and an expenses deputy',
