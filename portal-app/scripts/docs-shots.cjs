@@ -26,7 +26,8 @@ async function signIn(browser, email) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 }, deviceScaleFactor: 1.25 });
   const p = await ctx.newPage();
   await p.goto(BASE + '/');
-  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+  // The sign-in page opens on the portal choice; remembering one opens the form straight away.
+  await p.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('entruvant-portal', 'family'); });
   await p.goto(BASE + '/');
   await p.fill('input[type=email]', email);
   await p.fill('input[type=password]', 'demo2027');
