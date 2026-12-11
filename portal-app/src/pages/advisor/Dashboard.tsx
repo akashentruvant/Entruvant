@@ -18,7 +18,7 @@ export default function Dashboard() {
   const view = sp.get('view') === 'day' ? 'day' : 'firm';
   return (
     <>
-      <PageHead label="Ops & Tech" title={<Greeting name={me.name.split(' ')[0]} staff />}>
+      <PageHead label={TEAM_ROLE.ops} title={<Greeting name={me.name.split(' ')[0]} staff />}>
         How the firm stands: people, time, families and the pipeline. Hours and counts only.
       </PageHead>
       <div className="tabs bi-tabs" role="tablist" aria-label="View">

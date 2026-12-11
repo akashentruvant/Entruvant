@@ -3819,7 +3819,7 @@ export class MockBackend implements PortalApi {
       put('u-bob', { title: 'Family advisor, Delivery', about: 'I walk with families from Discovery to the Blueprint, and stay for the years after.', timezone: 'Europe/London', location: 'London', workingHours: 'Monday to Thursday, 9 to 5', phone: '+44 20 7946 0000' });
       put('u-heath', { title: 'Sales and relationships', about: 'First conversations, partners and introductions.', timezone: 'Europe/London', location: 'Surrey', workingHours: 'Weekdays, 8 to 6' });
       put('u-lawrence', { title: 'Head of Giving', about: 'Helping families give with purpose, and keep giving well.', timezone: 'Asia/Hong_Kong', location: 'Hong Kong', workingHours: 'Weekdays, 9 to 6 Hong Kong time', status: 'Travelling', statusUntil: '2026-12-19' });
-      put('u-akash', { title: 'Operations and technology', about: 'Keeping the portal, the diary and the paperwork in order.', timezone: 'Europe/London', location: 'London', workingHours: 'Weekdays' });
+      put('u-akash', { title: 'Platform & People', about: 'Keeping the portal, the diary and the paperwork in order.', timezone: 'Europe/London', location: 'London', workingHours: 'Weekdays' });
       put('u-margaret', { title: 'Grandmother of five', timezone: 'Asia/Hong_Kong', location: 'Hong Kong' });
     }
     return db;

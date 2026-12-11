@@ -34,6 +34,8 @@ export const CHANGELOG: Release[] = [
     date: 'next',
     title: 'A way back from the invitation and reset pages',
     changes: [
+      { audience: 'team', text: 'With the sidebar narrowed to icons, hovering over or tabbing to an icon now names it at once, with its count where there is one.' },
+      { audience: 'team', text: 'The Ops & Tech role is now called Platform & People.' },
       { audience: 'team', text: 'Fixed: the invitation and password reset pages now have \u201c\u2190 Back to sign in\u201d at the top, and the navy panel fills the full height of the window.' },
       { audience: 'family', text: 'Fixed: the invitation and password reset pages now have a link back to sign in.', docs: [] },
       { audience: 'partner', text: 'Fixed: the invitation and password reset pages now have a link back to sign in.', docs: [] },

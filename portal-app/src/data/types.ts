@@ -21,7 +21,7 @@ export interface User {
 }
 
 export type TeamRole = 'ops' | 'giving' | 'sales' | 'delivery';
-export const TEAM_ROLE: Record<TeamRole, string> = { ops: 'Ops & Tech', giving: 'Giving', sales: 'Sales & Relationships', delivery: 'Delivery' };
+export const TEAM_ROLE: Record<TeamRole, string> = { ops: 'Platform & People', giving: 'Giving', sales: 'Sales & Relationships', delivery: 'Delivery' };
 
 export interface TeamMember {
   id: string;

@@ -3055,3 +3055,6 @@ td.warn,th.warn{color:var(--red)}
 @media (max-width:560px){.sp-areas-grid{grid-template-columns:1fr}.sp-tiles{gap:10px}.sp-tile{padding:14px;gap:4px}.sp-tile b{font-size:16px}.sp-tile span{font-size:12px}.sp-find h2{font-size:22px}.sp-find input{flex-basis:100%}.sp-tile small{display:none}}
 .sp-areas-grid{scroll-margin-top:110px}
 @media (prefers-reduced-motion:reduce){.sp-areas-grid{animation:none}.sp-tile{transition:none}}
+/* Narrow sidebar: the name of each icon, beside it */
+.side-tip{position:fixed;z-index:120;transform:translateY(-50%);background:var(--navy);color:var(--ivory);font-size:12.5px;font-weight:600;line-height:1;padding:7px 10px;border-radius:6px;white-space:pre;pointer-events:none;box-shadow:0 6px 16px -6px rgba(7,27,51,.4)}
+.side-tip::before{content:'';position:absolute;left:-4px;top:50%;width:8px;height:8px;background:inherit;transform:translateY(-50%) rotate(45deg);border-radius:1px}

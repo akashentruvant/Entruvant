@@ -99,8 +99,22 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
   const shown = groups.filter((g) => g.items.length > 0);
   const firstName = name.split(/\s+/)[0];
 
+  // Narrow sidebar: say what each icon is, at once, on hover or keyboard focus (a native title waits a second).
+  const [tip, setTip] = useState<{ t: string; x: number; y: number } | null>(null);
+  useEffect(() => { if (!narrow) setTip(null); }, [narrow]);
+  const showTip = (e: React.SyntheticEvent<HTMLElement>) => {
+    if (!narrow) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('a,button');
+    const t = el && !el.closest('.side-pop,.bell-panel') ? el.dataset.tip || el.getAttribute('aria-label') : null;
+    if (!el || !t) { setTip(null); return; }
+    const r = el.getBoundingClientRect();
+    setTip({ t, x: r.right + 10, y: r.top + r.height / 2 });
+  };
+  const hideTip = () => setTip(null);
+
   return (
-    <aside id="side" className={`side${narrow ? ' narrow' : ''}${drawer ? ' open' : ''}`} aria-label="Team navigation">
+    <aside id="side" className={`side${narrow ? ' narrow' : ''}${drawer ? ' open' : ''}`} aria-label="Team navigation"
+      onMouseOver={showTip} onFocus={showTip} onMouseLeave={hideTip} onBlur={hideTip} onClick={hideTip}>
       <div className="side-top">
         <Link to="/advisor" className="side-brand" aria-label="Entruvant, this week">
           <img src={`${import.meta.env.BASE_URL}${narrow ? 'favicon-64.png' : 'logo-dark.webp'}`} alt="" />
@@ -110,23 +124,23 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
             </button>
           : <button type="button" className="btn quiet icon sm side-toggle" onClick={() => onCollapse(!collapsed)} aria-expanded={!collapsed} aria-controls="side"
-              aria-label={collapsed ? 'Widen the sidebar ([)' : 'Narrow the sidebar ([)'} title={collapsed ? 'Widen ( [ )' : 'Narrow ( [ )'}>
+              aria-label={collapsed ? 'Widen the sidebar ([)' : 'Narrow the sidebar ([)'} title={narrow ? undefined : 'Narrow ( [ )'} data-tip="Widen  [">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" /><path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.4" /></svg>
             </button>}
       </div>
 
       <div className="side-acts">
-        <button type="button" className="side-search" onClick={() => { onClose(); openCommandMenu(); }} aria-label="Search or jump to a page" title={narrow ? `Search (${mac ? '⌘K' : 'Ctrl K'})` : undefined}>
+        <button type="button" className="side-search" onClick={() => { onClose(); openCommandMenu(); }} aria-label="Search or jump to a page" data-tip={`Search  ${mac ? '⌘K' : 'Ctrl K'}`}>
           <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M11 11l3.5 3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           <span className="side-lbl">Search</span><kbd className="side-lbl">{mac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
-        <button type="button" className="btn secondary sm side-new" onClick={() => { onClose(); openNewTask(); }} aria-label="New task" title={narrow ? 'New task' : undefined}>
+        <button type="button" className="btn secondary sm side-new" onClick={() => { onClose(); openNewTask(); }} aria-label="New task">
           <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           <span className="side-lbl">New task</span>
         </button>
       </div>
 
-      <nav className="side-nav" aria-label="Main">
+      <nav className="side-nav" aria-label="Main" onScroll={hideTip}>
         {shown.map((g, gi) => {
           const shut = !narrow && folded.includes(g.title);
           const items = shut ? g.items.filter(([to]) => isHere(to)) : g.items;
@@ -140,7 +154,8 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
                 {items.map(([to, label], i) => (
                   <li key={to}>
                     <NavLink ref={gi === 0 && i === 0 ? first : undefined} to={to} end={end(to)} onClick={onClose}
-                      className="side-link" title={narrow ? label : undefined} aria-label={narrow ? label : undefined}>
+                      className="side-link" aria-label={narrow ? label : undefined}
+                      data-tip={to === '/advisor/channels' ? (unreadCh ? `${label} · ${unreadCh} new` : label) : counts[to] ? `${label} · ${counts[to]}` : label}>
                       {icon(label)}
                       <span className="side-lbl">{label}</span>
                       {to === '/advisor/channels'
@@ -159,7 +174,7 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
         <Bell />
         <div className="side-acct" ref={acctBox}>
           <button type="button" className="side-me" aria-expanded={acct} aria-haspopup="true" aria-controls="side-acct-pop" onClick={() => setAcct(!acct)}
-            aria-label={`Account: ${name}${fresh ? ' (new release notes)' : ''}`}>
+            aria-label={`Account: ${name}${fresh ? ' (new release notes)' : ''}`} data-tip={name}>
             <Face id={userId} name={name} size={28} className="side-av" />
             <span className="side-lbl side-who"><b>{firstName}</b><small>{roleLabel}</small></span>
             {fresh && <i className="newdot" aria-hidden="true" />}
@@ -179,6 +194,7 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
           )}
         </div>
       </div>
+      {tip && <div className="side-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.t}</div>}
     </aside>
   );
 }
