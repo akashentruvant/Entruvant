@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'Reactions in channels, a new Forms page, and a way back from the invitation and reset pages',
     titles: { family: 'A way back from the invitation and reset pages', partner: 'A way back from the invitation and reset pages', charity: 'A way back from the invitation and reset pages' },
     changes: [
