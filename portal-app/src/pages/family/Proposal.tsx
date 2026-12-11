@@ -69,7 +69,7 @@ function Letter({ p, onDone }: { p: P; onDone: () => void }) {
       <table className="grid fp-tbl fp-sum">
         <tbody>
           {p.discountPct > 0 && <><tr><td>Before your discount</td><td className="num">{money(sub, p.currency)}</td></tr><tr><td>Your discount, {p.discountPct}%</td><td className="num">−{money(sub - p.total, p.currency)}</td></tr></>}
-          <tr className="fp-total"><td>Total, before VAT</td><td className="num">{money(p.total, p.currency)}</td></tr>
+          <tr className="fp-total"><td>Total, before any sales tax</td><td className="num">{money(p.total, p.currency)}</td></tr>
         </tbody>
       </table>
       {p.terms && <div className="fp-terms"><h3>Terms</h3>{p.terms.split(/\n+/).map((x, i) => <p key={i} className="small">{x}</p>)}</div>}

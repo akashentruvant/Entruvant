@@ -4223,7 +4223,7 @@ export class MockBackend implements PortalApi {
       add('bob@entruvant.com', 12, { category: 'accommodation', description: 'Hotel, one night', merchant: 'The Balmoral', amount: 245, familyId: avery?.id, familyName: avery?.name, status: 'submitted' });
       add('heath@entruvant.com', 9, { category: 'hospitality', description: 'Lunch with a prospective family', merchant: 'The Wolseley', amount: 132.5, status: 'submitted', receipt: null, noReceiptReason: 'Card receipt lost; bank statement line available' });
       add('lawrence@entruvant.com', 21, { category: 'training', description: 'Philanthropy conference ticket', merchant: 'Philanthropy Impact', amount: 395, status: 'approved', reviewedByName: akash?.name, reviewedAt: day(15) });
-      add('bob@entruvant.com', 40, { category: 'mileage', description: 'Drive to a family gathering, 84 miles', amount: 37.8, status: 'paid', reviewedByName: akash?.name, reviewedAt: day(35), paidByName: akash?.name, paidAt: day(30), paidRef: 'BACS Nov run' });
+      add('bob@entruvant.com', 40, { category: 'mileage', description: 'Drive to a family gathering, 84 miles', amount: 60.9, status: 'paid', reviewedByName: akash?.name, reviewedAt: day(35), paidByName: akash?.name, paidAt: day(30), paidRef: 'BACS Nov run' });
       add('heath@entruvant.com', 33, { category: 'software', description: 'LinkedIn Sales Navigator, one month', merchant: 'LinkedIn', amount: 79.99, status: 'returned', reviewedByName: akash?.name, reviewedAt: day(28), reviewNote: 'Firm subscription: please put it on the company card instead.' });
       add('heath@entruvant.com', 2, { category: 'meals', description: 'Coffee with an introducer', merchant: 'Gail\u2019s', amount: 8.6, status: 'draft', receipt: null });
       add('akash@entruvant.com', 6, { category: 'office', description: 'Printer ink and paper', merchant: 'Ryman', amount: 64.2, status: 'submitted' });
@@ -4350,7 +4350,7 @@ export class MockBackend implements PortalApi {
       const ql = (stage: QuoteLine['stage'], item: string, billing: Billing, hours: number, rate: number, fixedAmount: number, discountPct = 0): QuoteLine =>
         ({ id: id(), stage, item, billing, hours, rate, fixedAmount, discountPct, perYear: false, note: '' });
       this.db.finance = {
-        settings: { currency: 'USD', defaultRate: 300, overheadMonth: 6000, vatRate: 20, paymentDays: 30, discountNeedsOpsOver: 10, invoiceApprovedTimeOnly: false, budgetWarnPct: 80 },
+        settings: { currency: 'USD', defaultRate: 300, overheadMonth: 6000, vatRate: 0, paymentDays: 30, discountNeedsOpsOver: 10, invoiceApprovedTimeOnly: false, budgetWarnPct: 80 },
         rates: [
           { id: id(), name: 'Legacy Snapshot', stage: 'snapshot', unit: 'fixed', hours: 7, price: 2800, note: 'Conversation, reading, writing and presenting', active: true, position: 1 },
           { id: id(), name: 'Family Discovery', stage: 'discovery', unit: 'fixed', hours: 16, price: 6400, note: 'For the parents', active: true, position: 2 },

@@ -19,8 +19,8 @@ const STATUS: Record<ExpenseStatus, [string, string]> = {
 };
 const FULL: Record<ExpenseStatus, string> = { draft: 'Not submitted', returned: 'Sent back', submitted: 'Waiting for review', approved: 'Approved, to be paid', paid: 'Paid' };
 const CURRENCIES = ['USD', 'GBP', 'EUR', 'CHF', 'HKD', 'SGD', 'AED'];
-/** HMRC approved mileage rate for a car, first 10,000 miles in the tax year. */
-const MILEAGE_RATE = 0.45;
+/** The IRS standard mileage rate for business use of a car, 2026 (IR-2025-128, Notice 2026-10). Update each January. */
+const MILEAGE_RATE = 0.725;
 
 export const money = (n: number, cur = BASE_CURRENCY) => {
   try { return n.toLocaleString('en-GB', { style: 'currency', currency: cur, currencyDisplay: cur === BASE_CURRENCY ? 'narrowSymbol' : 'symbol' }); } catch { return `${cur} ${n.toFixed(2)}`; }
@@ -236,7 +236,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
     if (send && !d.receipt && !(noReceipt && d.noReceiptReason.trim())) return setErr('Attach a receipt, or tick “No receipt” and say why.');
     setBusy(send ? 'send' : 'save');
     try {
-      const id = await api.saveExpense(claim?.id ?? null, { ...d, amount, currency: mileage ? 'GBP' : d.currency, noReceiptReason: noReceipt ? d.noReceiptReason : '', receipt: d.receipt ?? null });
+      const id = await api.saveExpense(claim?.id ?? null, { ...d, amount, currency: mileage ? 'USD' : d.currency, noReceiptReason: noReceipt ? d.noReceiptReason : '', receipt: d.receipt ?? null });
       if (send) { await api.submitExpenses([id]); onDone('Sent to Operations. You will be told when it is approved or paid.'); }
       else onDone('Saved. Submit it when you are ready.');
     } catch (x) { setErr((x as Error).message); } finally { setBusy(null); }
@@ -270,7 +270,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
           </select>
         </label>
       </div>
-      {mileage && <p className="muted small">{miles ? `${miles} miles at ${MILEAGE_RATE * 100}p a mile: ${money(amount, 'GBP')}.` : `Claimed at ${MILEAGE_RATE * 100}p a mile, the HMRC rate for a car.`} Say where you drove from and to.</p>}
+      {mileage && <p className="muted small">{miles ? `${miles} miles at ${MILEAGE_RATE * 100} cents a mile: ${money(amount, 'USD')}.` : `Claimed at ${MILEAGE_RATE * 100} cents a mile, the IRS standard rate for a car.`} Say where you drove from and to.</p>}
 
       <div className="ex-receipt">
         <span className="ex-rlabel">Receipt</span>

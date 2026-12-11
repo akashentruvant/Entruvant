@@ -2259,6 +2259,7 @@ select t.raises('a charity still cannot see a partner''s card', $$select profile
 -- Base currency (0062)
 reset role;
 select t.eq('the firm''s base currency is US dollars', (select (currency = 'USD')::int from finance_settings where id = 1), 1);
+select t.eq('no sales tax by default under US rules', (select (vat_rate = 0)::int from finance_settings where id = 1), 1);
 select t.eq('new expense claims start in US dollars', (select (column_default like '''USD''%')::int from information_schema.columns where table_name = 'expenses' and column_name = 'currency'), 1);
 set role authenticated;
 

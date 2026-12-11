@@ -31,6 +31,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'US tax and mileage rules',
+    titles: { family: 'Your proposal total' },
+    changes: [
+      { audience: 'team', text: 'US rules: mileage is claimed in dollars at the IRS standard rate for a car (72.5 cents a mile for 2026), and the firm\'s tax rate starts at 0%, now called sales tax. Invoices show a tax line only when a rate is set in Finance settings.' },
+      { audience: 'family', text: 'Your proposal now shows its total before any sales tax.', docs: ['family/proposal'] },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'Fuller profiles, and US dollars as the base currency',
     titles: { family: 'A fuller profile' },

@@ -566,8 +566,8 @@
   ]
  },
  "family/proposal": {
-  "hash": "b0e41ecad4379185",
-  "reviewed": "2026-12-10",
+  "hash": "8dd7b6d5ca0c4b09",
+  "reviewed": "2026-12-11",
   "files": [
    "src/pages/family/Home.tsx",
    "src/pages/family/Journey.tsx",
@@ -623,7 +623,7 @@
    "There is no proposal for you to read. Your advisor will let you know when there is.",
    "There is something I would rather not raise with the whole family.",
    "This proposal has expired. Ask your advisor for a new one.",
-   "Total, before VAT",
+   "Total, before any sales tax",
    "Travel and dietary needs for the weekend",
    "What is next for you",
    "What it involves for you",
@@ -1246,8 +1246,8 @@
   ]
  },
  "team/expenses": {
-  "hash": "e5e5163981c42b9f",
-  "reviewed": "2026-12-10",
+  "hash": "14bc36c6609d0b88",
+  "reviewed": "2026-12-11",
   "files": [
    "src/pages/advisor/Expenses.tsx"
   ],
@@ -1260,7 +1260,7 @@
    "Change a claim",
    "Change this claim",
    "Choose …",
-   "Claimed at …p a mile, the HMRC rate for a car.",
+   "Claimed at … cents a mile, the IRS standard rate for a car.",
    "Claims appear here when someone submits them, and you are told each time.",
    "Could not read that picture.",
    "Date spent",
@@ -1348,8 +1348,8 @@
   ]
  },
  "team/finance": {
-  "hash": "998238751bb3bab8",
-  "reviewed": "2026-12-10",
+  "hash": "95da90435f23aac7",
+  "reviewed": "2026-12-11",
   "files": [
    "src/pages/advisor/Finance.tsx",
    "src/pages/advisor/Hours.tsx"
@@ -1424,6 +1424,7 @@
    "Revenue is recognised as the work is done",
    "Revenue to come",
    "Sales may discount up to %",
+   "Sales tax %",
    "Sales, admin, training and other work for the firm costs time but earns nothing directly. By stage, overheads are left out.",
    "Save policies",
    "Save rate",
@@ -1449,7 +1450,6 @@
    "Use the usual",
    "Used, one-off work",
    "Usual hours",
-   "VAT %",
    "Warn at",
    "Warn when a budget is % used",
    "What an hour of each person’s time costs the firm (pay, pension and the like, divided by the hours they work), and the firm’s running costs each month. Used only for profit and margin. Only Operations sees these.",
@@ -1583,8 +1583,8 @@
   ]
  },
  "team/quotes": {
-  "hash": "f743ee6fb520de5e",
-  "reviewed": "2026-12-10",
+  "hash": "305fd6f42590183b",
+  "reviewed": "2026-12-11",
   "files": [
    "src/pages/advisor/Quotes.tsx"
   ],
@@ -1612,7 +1612,7 @@
    "Overall %",
    "Save draft",
    "Send to the family…",
-   "Total, before VAT",
+   "Total, before any sales tax",
    "Valid until",
    "What is included",
    "Who receives it",

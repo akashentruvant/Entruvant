@@ -160,7 +160,7 @@ function QuoteView({ quote, rates, base, families, limit, ops, onSaved, onClosed
               </tr>))}</tbody>
             <tfoot>
               <tr><th colSpan={6} /><th className="num">Overall %</th><th className="num"><input aria-label="Overall discount per cent" disabled={!editable} type="number" min={0} max={100} step={1} value={d.discountPct} onChange={(e) => set({ discountPct: +e.target.value })} /></th>{editable && <th />}</tr>
-              <tr><th colSpan={7}>Total, before VAT</th><th className="num">{money(total, d.currency)}</th>{editable && <th />}</tr>
+              <tr><th colSpan={7}>Total, before any sales tax</th><th className="num">{money(total, d.currency)}</th>{editable && <th />}</tr>
             </tfoot>
           </table></div>
         )}

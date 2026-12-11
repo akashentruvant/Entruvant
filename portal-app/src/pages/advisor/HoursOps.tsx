@@ -564,7 +564,7 @@ function PaidCell({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
   );
 }
 
-/** Amounts on one invoice: time at each line's rate, fixed fees and other charges, VAT. */
+/** Amounts on one invoice: time at each line's rate, fixed fees and other charges, and sales tax when the firm charges it. */
 function InvoiceMoney({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
   const { data, error, reload } = useLoad(() => api.invoiceDetail(i.id), [i.id, i.hours, i.amount]);
   const [f, setF] = useState({ description: '', amount: 0, lineId: '' });
@@ -589,8 +589,10 @@ function InvoiceMoney({ i, onDone }: { i: InvoiceRow; onDone: () => void }) {
               <td className="num">{money(x.amount, cur)}{draft && <> <button className="link small danger" onClick={() => run(() => api.deleteInvoiceExtra(x.id))}>Remove</button></>}</td></tr>))}
         </tbody>
         <tfoot>
-          <tr><th colSpan={2}>Before VAT</th><th className="num">{money(net, cur)}</th></tr>
-          <tr><th colSpan={2}>VAT at {data.vatRate}%</th><th className="num">{money(vat, cur)}</th></tr>
+          {data.vatRate > 0 && <>
+            <tr><th colSpan={2}>Before sales tax</th><th className="num">{money(net, cur)}</th></tr>
+            <tr><th colSpan={2}>Sales tax at {data.vatRate}%</th><th className="num">{money(vat, cur)}</th></tr>
+          </>}
           <tr><th colSpan={2}>Total</th><th className="num">{money(round2(net + vat), cur)}</th></tr>
         </tfoot>
       </table>

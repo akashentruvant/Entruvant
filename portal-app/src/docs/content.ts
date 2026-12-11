@@ -181,7 +181,7 @@ On Home, **Who has seen your family's information** lists every time someone at 
 When your advisor has prepared what we propose for your family, you are told there is a proposal waiting, and a card on your [Home](/family) takes you to it. The email never shows the price.
 
 ## Reading it
-[Your proposal](/family/proposal) reads like a letter: a short introduction, then the work stage by stage, with the hours set aside and the fee for each part, any discount, the total before VAT, and the terms.
+[Your proposal](/family/proposal) reads like a letter: a short introduction, then the work stage by stage, with the hours set aside and the fee for each part, any discount, the total before any sales tax, and the terms.
 
 Only the people it was sent to can read it and answer it. Others in your family do not see it unless it was sent to them too.
 
@@ -1088,7 +1088,7 @@ On [Expenses](/advisor/expenses), staff claim back what they paid on the firm's 
 
 ![new]
 
-For **mileage**, give the miles driven and from and to; the amount is worked out at the standard rate for a car.
+For **mileage**, give the miles driven and from and to; the amount is worked out at the IRS standard rate for a car.
 
 ## What happens next
 - Operations **approves** a claim, or **sends it back** with a reason. A returned claim can be changed and submitted again.
@@ -1149,10 +1149,10 @@ Each accepted proposal sets a budget for each stage. Operations is told once whe
 What an hour of each person's time costs the firm, from a date, with overtime if different, and the overheads for each month. The **rate card** lists the services and prices a quote starts from; changing it never changes a quote already made.
 
 ## Invoices
-Under [Hours](/advisor/hours), on Invoices, a draft now shows its amount: time at each line's rate, fixed fees as instalments, other charges and VAT. Issue it with the number from the accounts system, mark it paid with a payment reference, and download issued invoices as a file for the accounts system.
+Under [Hours](/advisor/hours), on Invoices, a draft now shows its amount: time at each line's rate, fixed fees as instalments, other charges, and sales tax if the firm charges it. Issue it with the number from the accounts system, mark it paid with a payment reference, and download issued invoices as a file for the accounts system.
 
 ## Policies
-The currency, default rate, overheads, VAT, payment days, the discount Sales may give, the budget warning level, whether only approved timesheet weeks can be invoiced, and when an expense claim needs a receipt or its approval needs a note. Nobody approves their own time or expenses, whatever these say.
+The currency, default rate, overheads, sales tax, payment days, the discount Sales may give, the budget warning level, whether only approved timesheet weeks can be invoiced, and when an expense claim needs a receipt or its approval needs a note. Nobody approves their own time or expenses, whatever these say.
 `,
         },
         {

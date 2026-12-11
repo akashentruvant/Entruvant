@@ -407,7 +407,7 @@ function Policies({ s, onChange }: { s: FinanceSettings; onChange: () => void })
           <label>Currency<select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{['USD', 'GBP', 'EUR', 'CHF'].map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Default rate an hour<input type="number" min={0} step={10} value={f.defaultRate} onChange={(e) => setF({ ...f, defaultRate: +e.target.value })} /></label>
           <label>Overheads a month<input type="number" min={0} step={100} value={f.overheadMonth} onChange={(e) => setF({ ...f, overheadMonth: +e.target.value })} /></label>
-          <label>VAT %<input type="number" min={0} max={50} step={0.5} value={f.vatRate} onChange={(e) => setF({ ...f, vatRate: +e.target.value })} /></label>
+          <label>Sales tax %<input type="number" min={0} max={50} step={0.5} value={f.vatRate} onChange={(e) => setF({ ...f, vatRate: +e.target.value })} /></label>
           <label>Payment days<input type="number" min={0} max={120} step={1} value={f.paymentDays} onChange={(e) => setF({ ...f, paymentDays: +e.target.value })} /></label>
         </div>
         <p className="muted small">The default rate is for billable time on a line with no rate of its own. Payment days set an invoice’s due date.</p>
