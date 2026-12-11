@@ -3,6 +3,7 @@ import { STAGE_ORDER, STAGE_ALERT_DAYS } from '../ui/dashboard';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource, SalesStep, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
+import { REACTIONS } from './types';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Expense, ExpenseDraft, AdminOverview, TeamRole, Channel, ChannelPost, ChannelReply } from './types';
 import type { Rate, RateDraft, FinanceSettings, Quote, QuoteDraft, QuoteLine, Proposal, FamilyBudget, BudgetDraft, LineRate, InvoiceDetail, FinanceData, Billing } from './types';
@@ -135,9 +136,10 @@ export interface DB {
   usage?: UsageEvent[];
   notifications?: (PortalNotification & { userId: string })[];
   channels?: Omit<Channel, 'muted' | 'unread' | 'lastAt'>[];
-  channelPosts?: Omit<ChannelPost, 'authorName' | 'replies'>[];
-  channelReplies?: (Omit<ChannelReply, 'authorName'> & { postId: string })[];
+  channelPosts?: Omit<ChannelPost, 'authorName' | 'replies' | 'reactions' | 'seenBy'>[];
+  channelReplies?: (Omit<ChannelReply, 'authorName' | 'reactions'> & { postId: string })[];
   channelState?: { userId: string; channelId: string; lastReadAt?: string; muted: boolean }[];
+  channelReactions?: { postId?: string; replyId?: string; userId: string; emoji: string; at: string }[];
   emailOff?: string[];
   communityOpen?: boolean;
   featureRequests?: (FeatureRequest & { authorId: string; repliedBy?: string })[];
@@ -1945,6 +1947,38 @@ export class MockBackend implements PortalApi {
     this.db.channelReplies!.push({ id: id(), postId: g, authorId: lawrence, body: 'Good to hear. Happy to help with the next one.', at: ago(18) });
     post('ch-sales', heath, 'Two new introductions this week', 'Both came through partners. Details are on the Pipeline page.', 8);
     post('ch-giving', lawrence, '', 'Visit dates for the January shelter rota are in the calendar.', 3);
+    // A few reactions, and colleagues who have opened Announcements and General.
+    const welcome = this.db.channelPosts![0].id;
+    this.db.channelReactions = [
+      { postId: welcome, userId: heath!, emoji: '👍', at: ago(29) }, { postId: welcome, userId: lawrence!, emoji: '👍', at: ago(28) },
+      { postId: welcome, userId: bob!, emoji: '🎉', at: ago(27) }, { postId: g, userId: heath!, emoji: '❤️', at: ago(19) },
+    ];
+    for (const u of [heath, lawrence, bob]) this.db.channelState!.push({ userId: u!, channelId: 'ch-announcements', lastReadAt: ago(26), muted: false });
+    this.db.channelState!.push({ userId: heath!, channelId: 'ch-general', lastReadAt: ago(17), muted: false });
+  }
+
+  private reactionsOf(uid: string, t: { postId?: string; replyId?: string }) {
+    const xs = (this.db.channelReactions ??= []).filter((x) => (t.postId ? x.postId === t.postId : x.replyId === t.replyId)).sort((a, b) => a.at.localeCompare(b.at));
+    const order = [...new Set(xs.map((x) => x.emoji))];
+    return order.map((emoji) => {
+      const of = xs.filter((x) => x.emoji === emoji);
+      return { emoji, n: of.length, mine: of.some((x) => x.userId === uid), names: of.map((x) => this.nameOf(x.userId)) };
+    });
+  }
+
+  async channelReact(target: { postId?: string; replyId?: string }, emoji: string): Promise<boolean> {
+    const u = this.staffOnly('react in channels');
+    this.seedChannels();
+    if (!target.postId === !target.replyId) throw new Error('React to a post or a reply');
+    if (!(REACTIONS as readonly string[]).includes(emoji)) throw new Error('Choose one of the reactions');
+    const pid = target.postId ?? this.db.channelReplies!.find((r) => r.id === target.replyId)?.postId;
+    const p = this.db.channelPosts!.find((x) => x.id === pid);
+    if (!p || this.db.channels!.find((c) => c.id === p.channelId)?.archived) throw new Error('That post is not open');
+    const all = (this.db.channelReactions ??= []);
+    const i = all.findIndex((x) => x.userId === u.id && x.emoji === emoji && (target.postId ? x.postId === target.postId : x.replyId === target.replyId));
+    if (i >= 0) all.splice(i, 1); else all.push({ ...target, userId: u.id, emoji, at: nowIso() });
+    this.persist();
+    return i < 0;
   }
 
   private channelUnread(uid: string, channelId: string) {
@@ -1965,15 +1999,19 @@ export class MockBackend implements PortalApi {
   }
 
   async channelFeed(channelId: string): Promise<ChannelPost[]> {
-    this.staffOnly('read channels');
+    const me = this.staffOnly('read channels');
     this.seedChannels();
     const name = (uid?: string) => this.db.users.find((x) => x.id === uid)?.name ?? 'Entruvant';
     return clone(this.db.channelPosts!.filter((p) => p.channelId === channelId)
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.at.localeCompare(a.at))
       .map((p) => ({
         ...p, authorName: name(p.authorId),
+        reactions: this.reactionsOf(me.id, { postId: p.id }),
+        seenBy: this.db.channelState!.filter((s) => s.channelId === p.channelId && s.userId !== p.authorId && (s.lastReadAt ?? '') >= p.at
+            && this.db.users.some((x) => x.id === s.userId && x.role === 'advisor' && x.status === 'active'))
+          .sort((a, b) => (a.lastReadAt ?? '').localeCompare(b.lastReadAt ?? '')).map((s) => ({ id: s.userId, name: name(s.userId) })),
         replies: this.db.channelReplies!.filter((r) => r.postId === p.id).sort((a, b) => a.at.localeCompare(b.at))
-          .map(({ postId: _p, ...r }) => ({ ...r, authorName: name(r.authorId) })),
+          .map(({ postId: _p, ...r }) => ({ ...r, authorName: name(r.authorId), reactions: this.reactionsOf(me.id, { replyId: r.id }) })),
       })));
   }
 
@@ -2028,11 +2066,14 @@ export class MockBackend implements PortalApi {
       const p = this.db.channelPosts!.find((x) => x.id === target.postId);
       if (!p || !ok(p.authorId)) throw new Error('You can only delete your own');
       this.db.channelPosts = this.db.channelPosts!.filter((x) => x.id !== p.id);
+      const gone = new Set(this.db.channelReplies!.filter((r) => r.postId === p.id).map((r) => r.id));
       this.db.channelReplies = this.db.channelReplies!.filter((r) => r.postId !== p.id);
+      this.db.channelReactions = (this.db.channelReactions ?? []).filter((x) => x.postId !== p.id && !gone.has(x.replyId ?? ''));
     } else {
       const r = this.db.channelReplies!.find((x) => x.id === target.replyId);
       if (!r || !ok(r.authorId)) throw new Error('You can only delete your own');
       this.db.channelReplies = this.db.channelReplies!.filter((x) => x.id !== r.id);
+      this.db.channelReactions = (this.db.channelReactions ?? []).filter((x) => x.replyId !== r.id);
     }
     this.persist();
   }

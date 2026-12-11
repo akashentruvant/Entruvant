@@ -709,6 +709,25 @@ footer.foot{max-width:1200px;margin:0 auto;padding:0 28px 40px;display:flex;just
 .ch-muted{font-size:11px;color:var(--mute)}
 .ch-arch{margin-top:10px}.ch-arch summary{font-size:13px;color:var(--mute);cursor:pointer;padding:6px 10px}
 .ch-main{min-width:0;display:flex;flex-direction:column;gap:14px}
+.ch-reacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0}
+.ch-reacts.sm{margin-top:6px;gap:4px}
+.ch-react{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.ch-react span{font-size:15px;line-height:1}.ch-react b{font-weight:700;font-variant-numeric:tabular-nums}
+.ch-react:hover:not(:disabled){border-color:#D9C49A}
+.ch-react.on{background:#F7EFDF;border-color:#D9B878;color:var(--navy)}
+.ch-react:disabled{cursor:default}
+.ch-reacts.sm .ch-react{height:24px;padding:0 7px;font-size:12px}.ch-reacts.sm .ch-react span{font-size:13px}
+.ch-emo{position:relative;display:inline-flex}
+.ch-emo-btn{display:inline-flex;align-items:center;justify-content:center;gap:1px;height:28px;min-width:34px;padding:0 8px;border-radius:999px;border:1px dashed var(--line);background:transparent;color:var(--mute);cursor:pointer;font:inherit}
+.ch-emo-btn:hover,.ch-emo-btn[aria-expanded=true]{color:var(--navy);border-color:#D9C49A;border-style:solid;background:#fff}
+.ch-emo-btn.sm{height:24px;min-width:28px;padding:0 6px}
+.ch-plus{font-size:11px;font-weight:800;margin-top:-6px}
+.ch-emo-pop{position:absolute;bottom:calc(100% + 6px);left:0;z-index:30;display:grid;grid-template-columns:repeat(8,34px);gap:2px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px -12px rgba(7,27,51,.3)}
+.ch-emo-pop button{width:34px;height:34px;border:0;border-radius:8px;background:none;font-size:19px;line-height:1;cursor:pointer}
+.ch-emo-pop button:hover,.ch-emo-pop button:focus-visible{background:var(--sand)}
+.ch-seen{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.ch-seen-faces{display:inline-flex}.ch-seen-faces>*{margin-left:-6px;box-shadow:0 0 0 2px #fff;border-radius:50%}.ch-seen-faces>*:first-child{margin-left:0}
+.ch-compose-foot .ch-hint{flex:1}
 .ch-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .ch-head h2{margin:0;font-size:24px}.ch-head h2 span{color:var(--mute);margin-right:2px}
 .ch-head p{margin:4px 0 0}

@@ -247,6 +247,8 @@ export interface PortalApi {
   channelDelete(target: { postId?: string; replyId?: string }): Promise<void>;
   /** Operations only. */
   channelPin(postId: string, on: boolean): Promise<void>;
+  /** Add a reaction to a post or a reply, or take it back if it is already yours. True when it is now on. */
+  channelReact(target: { postId?: string; replyId?: string }, emoji: string): Promise<boolean>;
   /** Mark a channel read; with muted, mute or unmute it instead. */
   channelSeen(channelId: string, muted?: boolean): Promise<void>;
   /** Operations: add (id undefined) or change a channel. */

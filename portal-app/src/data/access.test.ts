@@ -1068,6 +1068,22 @@ describe('Finance (0058): money is for Operations; Sales quotes; a family sees o
 });
 
 describe('Notification centre and staff channels (0059)', () => {
+  it('reactions: team only, a fixed set, and a second press takes it back (0060)', async () => {
+    await as('margaret@avery.family');
+    await expect(api.channelReact({ postId: 'x' }, '👍')).rejects.toThrow();
+    await as('bob@entruvant.com');
+    const pid = await api.channelPost('ch-general', '', 'React to me');
+    await expect(api.channelReact({ postId: pid }, '🤖')).rejects.toThrow();
+    expect(await api.channelReact({ postId: pid }, '👍')).toBe(true);
+    await as('heath@entruvant.com');
+    await api.channelSeen('ch-general');
+    const p = (await api.channelFeed('ch-general')).find((x) => x.id === pid)!;
+    expect(p.reactions).toEqual([{ emoji: '👍', n: 1, mine: false, names: ['Bob Embury'] }]);
+    expect(p.seenBy.map((x) => x.name)).toEqual(['Heath Stone']);
+    await as('bob@entruvant.com');
+    expect(await api.channelReact({ postId: pid }, '👍')).toBe(false);
+    expect((await api.channelFeed('ch-general')).find((x) => x.id === pid)!.reactions).toEqual([]);
+  });
   it('families, partners and charities have no channels and cannot post', async () => {
     for (const who of ['margaret@avery.family', 'harbour@partners.entruvant.com', 'eastside@charities.entruvant.com']) {
       await as(who);

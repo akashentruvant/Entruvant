@@ -1028,7 +1028,8 @@ export class SupabaseBackend implements PortalApi {
 
   async channelFeed(channelId: string): Promise<ChannelPost[]> {
     return ((check(await this.sb.rpc('channel_feed', { ch: channelId })) ?? []) as ChannelPost[])
-      .map((p) => ({ ...p, editedAt: p.editedAt ?? undefined, authorId: p.authorId ?? undefined, replies: p.replies.map((r) => ({ ...r, authorId: r.authorId ?? undefined })) }));
+      .map((p) => ({ ...p, editedAt: p.editedAt ?? undefined, authorId: p.authorId ?? undefined, reactions: p.reactions ?? [], seenBy: p.seenBy ?? [],
+        replies: p.replies.map((r) => ({ ...r, authorId: r.authorId ?? undefined, reactions: r.reactions ?? [] })) }));
   }
 
   async channelPost(channelId: string, title: string, body: string): Promise<string> {
@@ -1045,6 +1046,10 @@ export class SupabaseBackend implements PortalApi {
 
   async channelDelete(target: { postId?: string; replyId?: string }): Promise<void> {
     check(await this.sb.rpc('channel_delete', { post: target.postId ?? null, reply: target.replyId ?? null }));
+  }
+
+  async channelReact(target: { postId?: string; replyId?: string }, emoji: string): Promise<boolean> {
+    return !!check(await this.sb.rpc('channel_react', { post: target.postId ?? null, reply: target.replyId ?? null, emoji_: emoji }));
   }
 
   async channelPin(postId: string, on: boolean): Promise<void> {

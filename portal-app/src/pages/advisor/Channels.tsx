@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useUser } from '../../auth/AuthContext';
 import { api } from '../../data';
-import type { Channel, ChannelPost } from '../../data/types';
+import { REACTIONS, type Channel, type ChannelPost, type Reaction } from '../../data/types';
 import { useLoad } from '../../ui/hooks';
 import { Loading, PageHead } from '../../ui/bits';
 import { Face } from '../../ui/people';
@@ -104,6 +104,13 @@ function Feed({ c, ops, myId, onEdit, onMute }: { c: Channel; ops: boolean; myId
 function Composer({ channelId, name, onPosted }: { channelId: string; name: string; onPosted: () => void }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const area = useRef<HTMLTextAreaElement>(null);
+  const insert = (e: string) => {
+    const t = area.current;
+    const at = t ? t.selectionStart : body.length, to = t ? t.selectionEnd : body.length;
+    setBody(body.slice(0, at) + e + body.slice(to));
+    requestAnimationFrame(() => { if (t) { t.focus(); t.setSelectionRange(at + e.length, at + e.length); } });
+  };
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const send = async (e: FormEvent) => {
@@ -117,10 +124,11 @@ function Composer({ channelId, name, onPosted }: { channelId: string; name: stri
   return (
     <form className="ch-compose" onSubmit={send}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Title (optional)" aria-label="Title (optional)" />
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} rows={3} placeholder={`Write to #${name}…`} aria-label={`Write to #${name}`}
+      <textarea ref={area} value={body} onChange={(e) => setBody(e.target.value)} maxLength={5000} rows={3} placeholder={`Write to #${name}…`} aria-label={`Write to #${name}`}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send(e); }} />
       <div className="ch-compose-foot">
-        <span className="small muted">The team is notified that there is a new post, never what it says. ⌘ + Enter to post.</span>
+        <EmojiButton label="Add an emoji" set={WRITE_EMOJI} onPick={insert} />
+        <span className="small muted ch-hint">The team is notified that there is a new post, never what it says. ⌘ + Enter to post.</span>
         <button className="btn sm" disabled={busy || !body.trim()}>{busy ? 'Posting…' : 'Post'}</button>
       </div>
       {err && <p className="err small" role="alert">{err}</p>}
@@ -160,6 +168,10 @@ function Post({ p, ops, mine, myId, archived, onChange }: { p: ChannelPost; ops:
           <p>{p.body}</p>
         </div>
       )}
+      {!edit && (p.reactions.length > 0 || !archived) && (
+        <Reactions list={p.reactions} open={!archived} onReact={(e) => run(() => api.channelReact({ postId: p.id }, e))} />
+      )}
+      {!edit && <SeenBy p={p} mine={mine} />}
       {!edit && (
         <div className="ch-acts">
           {!archived && <button className="btn quiet sm" onClick={() => setReplying(!replying)}>Reply</button>}
@@ -177,6 +189,7 @@ function Post({ p, ops, mine, myId, archived, onChange }: { p: ChannelPost; ops:
               <div>
                 <b>{r.authorName}</b><span className="muted small"> · {ago(r.at)}</span>
                 <p>{r.body}</p>
+                {(r.reactions.length > 0 || !archived) && <Reactions small list={r.reactions} open={!archived} onReact={(e) => run(() => api.channelReact({ replyId: r.id }, e))} />}
               </div>
               {(r.authorId === myId || ops) && (
                 <button className="btn quiet icon sm" aria-label={`Delete reply from ${r.authorName}`} title="Delete reply"
@@ -218,5 +231,68 @@ function ChannelForm({ c, onDone }: { c?: Channel; onDone: (name?: string) => vo
       <div className="btn-row"><button className="btn sm">{c ? 'Save' : 'Add channel'}</button><button type="button" className="btn secondary sm" onClick={() => onDone()}>Cancel</button></div>
       {err && <p className="err small" role="alert">{err}</p>}
     </form>
+  );
+}
+
+/** Emoji to write with, in the composer (reactions use the fixed set in REACTIONS). */
+const WRITE_EMOJI = ['😀', '😊', '😂', '🙂', '😉', '😍', '🤔', '😅', '🙏', '👍', '👏', '🙌', '💪', '🎉', '🥳', '✨', '❤️', '💙', '🔥', '⭐', '✅', '❗', '👀', '📌', '📅', '📞', '✉️', '☕', '🌱', '🏡', '🎄', '🎁'];
+
+/** A small round button that opens a grid of emoji; closes on a pick, Escape or a click elsewhere. */
+function EmojiButton({ label, set, onPick, small }: { label: string; set: readonly string[]; onPick: (e: string) => void; small?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className="ch-emo" ref={box}>
+      <button type="button" className={`ch-emo-btn${small ? ' sm' : ''}`} aria-label={label} title={label} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <svg width={small ? 14 : 16} height={small ? 14 : 16} viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" strokeWidth="1.4" /><circle cx="5.9" cy="6.6" r=".9" fill="currentColor" /><circle cx="10.1" cy="6.6" r=".9" fill="currentColor" /><path d="M5.3 9.6c.7 1 1.6 1.5 2.7 1.5s2-.5 2.7-1.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" /></svg>
+        {small ? null : <span className="ch-plus" aria-hidden="true">+</span>}
+      </button>
+      {open && (
+        <span className={`ch-emo-pop${set.length > 8 ? ' wide' : ''}`} role="menu">
+          {set.map((e) => <button type="button" key={e} role="menuitem" onClick={() => { onPick(e); setOpen(false); }}>{e}</button>)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Reactions on a post or reply: one chip per emoji with its count (yours highlighted), and a button to add one. */
+function Reactions({ list, open, onReact, small }: { list: Reaction[]; open: boolean; onReact: (e: string) => void; small?: boolean }) {
+  const me = useUser().name;
+  return (
+    <div className={`ch-reacts${small ? ' sm' : ''}`}>
+      {list.map((x) => {
+        const who = x.names.map((n) => (x.mine && n === me ? 'You' : n));
+        return (
+          <button type="button" key={x.emoji} className={`ch-react${x.mine ? ' on' : ''}`} aria-pressed={x.mine} disabled={!open}
+            title={`${listNames(who)} reacted with ${x.emoji}`} aria-label={`${x.emoji} ${x.n}: ${listNames(who)}`} onClick={() => onReact(x.emoji)}>
+            <span aria-hidden="true">{x.emoji}</span><b aria-hidden="true">{x.n}</b>
+          </button>
+        );
+      })}
+      {open && <EmojiButton small={small} label="Add a reaction" set={REACTIONS} onPick={onReact} />}
+    </div>
+  );
+}
+const listNames = (ns: string[]) => ns.length <= 1 ? (ns[0] ?? '') : ns.length === 2 ? `${ns[0]} and ${ns[1]}` : `${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`;
+
+/** Who on the team has opened the channel since this was posted (never the author). */
+function SeenBy({ p, mine }: { p: ChannelPost; mine: boolean }) {
+  const n = p.seenBy.length;
+  if (n === 0) return mine ? <p className="ch-seen muted small">Not seen by anyone yet</p> : null;
+  const first = p.seenBy.map((s) => s.name.split(/\s+/)[0]);
+  const text = n <= 3 ? listNames(first) : `${first.slice(0, 2).join(', ')} and ${n - 2} others`;
+  return (
+    <p className="ch-seen small" title={`Seen by ${listNames(p.seenBy.map((s) => s.name))}`}>
+      <span className="ch-seen-faces" aria-hidden="true">{p.seenBy.slice(0, 5).map((s) => <Face key={s.id} id={s.id} name={s.name} size={20} />)}</span>
+      <span className="muted">Seen by {text}</span>
+    </p>
   );
 }

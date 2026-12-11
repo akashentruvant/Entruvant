@@ -866,6 +866,13 @@ Operations can add a channel, change what it is for, keep it to Operations-only 
 ## Posting
 Write in the box at the top of a channel; a title is optional. Press **Post**, or ⌘ + Enter. Reply under any post. You can edit or delete your own posts; Operations can remove any post and pin the one that matters most to the top.
 
+The smiley button beside **Post** adds an emoji to what you are writing.
+
+## Reactions and who has seen it
+Press the smiley under a post or reply to react with one of eight emoji. Your reactions are highlighted; press one again to take it back. Hover over a reaction to see who left it. Reactions do not notify anyone.
+
+Under each post, **Seen by** lists the colleagues who have opened the channel since it was posted. It is worked out from when each person last opened the channel, so it says they opened it, not that they read every word.
+
 ## Unread and mute
 A number beside a channel, and beside **Channels** in the sidebar, counts posts you have not read. Opening the channel clears it.
 

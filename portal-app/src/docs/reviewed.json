@@ -1166,8 +1166,8 @@
   ]
  },
  "team/channels": {
-  "hash": "ebf47965f5a90b53",
-  "reviewed": "2026-12-10",
+  "hash": "f4639e54fbc8b1e6",
+  "reviewed": "2026-12-11",
   "files": [
    "src/pages/advisor/Channels.tsx"
   ],
@@ -1182,6 +1182,7 @@
    "New channel",
    "News and conversation for the Entruvant team only. Families, partners and charities never see channels.",
    "No channels yet.",
+   "Not seen by anyone yet",
    "Only Operations can post",
    "Only Operations posts here. You will be notified of each post unless you mute the channel.",
    "Start the conversation.",

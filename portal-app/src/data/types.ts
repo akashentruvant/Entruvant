@@ -504,8 +504,16 @@ export interface PortalNotification { id: string; kind: NotificationKind; title:
 
 // ---------- Staff channels (0059): the Entruvant team only. Families, partners and charities never see them.
 export interface Channel { id: string; name: string; about: string; opsOnly: boolean; archived: boolean; position: number; muted: boolean; unread: number; lastAt?: string }
-export interface ChannelReply { id: string; authorId?: string; authorName: string; body: string; at: string }
-export interface ChannelPost { id: string; channelId: string; authorId?: string; authorName: string; title: string; body: string; pinned: boolean; at: string; editedAt?: string; replies: ChannelReply[] }
+/** The reactions the team can leave (0060): a fixed set, so nothing free-form is stored. */
+export const REACTIONS = ['👍', '❤️', '🙏', '🎉', '👏', '😂', '👀', '✅'] as const;
+export interface Reaction { emoji: string; n: number; mine: boolean; names: string[] }
+export interface ChannelReply { id: string; authorId?: string; authorName: string; body: string; at: string; reactions: Reaction[] }
+export interface ChannelPost {
+  id: string; channelId: string; authorId?: string; authorName: string; title: string; body: string; pinned: boolean; at: string; editedAt?: string;
+  replies: ChannelReply[]; reactions: Reaction[];
+  /** Colleagues (not the author) who have opened the channel since this was posted. */
+  seenBy: { id: string; name: string }[];
+}
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
 export interface AdminFamily {
