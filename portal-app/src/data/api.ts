@@ -47,7 +47,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, FeatureReq
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
+  UsageEvent, PortalNotification, Channel, ChannelPost, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers,
   CalendarEvent, TeamEvent, EventReplyRow, EventDraft, PlanLine, HourLine, TimeEntry, NewTime, HoursSummaryRow,
   MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson,
@@ -229,6 +229,28 @@ export interface PortalApi {
   notifications(): Promise<PortalNotification[]>;
   /** Mark some (ids) or all of yours as read. */
   markNotificationsRead(ids?: string[]): Promise<void>;
+  /** Mark some of yours unread again (not cleared ones). */
+  markNotificationsUnread(ids: string[]): Promise<void>;
+  /** Clear some (ids) or all of yours out of the way (they become read); on = false brings the given ones back. */
+  clearNotifications(ids?: string[], on?: boolean): Promise<void>;
+
+  // Staff channels (0059): topic boards for the team only. Anyone else gets nothing and cannot post.
+  /** Your channels, in order, each with posts since you last read it. Empty for anyone not on the team. */
+  channels(): Promise<Channel[]>;
+  /** A channel's posts, pinned first then newest, each with its replies. */
+  channelFeed(channelId: string): Promise<ChannelPost[]>;
+  channelPost(channelId: string, title: string, body: string): Promise<string>;
+  channelReply(postId: string, body: string): Promise<string>;
+  /** Your own posts only. */
+  channelEditPost(postId: string, title: string, body: string): Promise<void>;
+  /** Your own post or reply; Operations can remove any. */
+  channelDelete(target: { postId?: string; replyId?: string }): Promise<void>;
+  /** Operations only. */
+  channelPin(postId: string, on: boolean): Promise<void>;
+  /** Mark a channel read; with muted, mute or unmute it instead. */
+  channelSeen(channelId: string, muted?: boolean): Promise<void>;
+  /** Operations: add (id undefined) or change a channel. */
+  channelSave(c: { id?: string; name: string; about: string; opsOnly: boolean; archived?: boolean }): Promise<string>;
   /** Whether you get an email when something is waiting (never what it is). */
   emailAlerts(): Promise<boolean>;
   setEmailAlerts(on: boolean): Promise<void>;

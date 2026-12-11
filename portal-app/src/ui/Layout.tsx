@@ -41,6 +41,8 @@ export const ICON: Record<string, string> = {
   Families: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5',
   Tasks: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
   Inbox: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5',
+  Channels: 'M10 4L8 20M16 4l-2 16M5 9h15M4 15h15',
+  Notifications: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0',
   Messages: 'M4 5h16v11H9l-5 4z',
   Giving: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
   Introductions: 'M16 11a4 4 0 1 0-8 0M4 20c1-4 4-6 8-6s7 2 8 6',
@@ -229,12 +231,12 @@ type Entry = [string, string];
 
 /** The menu, grouped by what the pages are for. Every page in NAV must appear here once. */
 export function menuFor(role: Role, ops: boolean, communityOn: boolean, sales = false): { groups: { title: string; tagline: string; items: Entry[] }[]; utility: Entry[] } {
-  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ['/docs', 'Docs'], ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
+  const util: Entry[] = [...(role !== 'family' ? [['/people', 'Your profile'] as Entry] : []), ...(role !== 'partner' ? [['/notifications', 'Notifications'] as Entry] : []), ['/docs', 'Docs'], ['/updates', 'What’s new'], ...(role !== 'charity' ? [['/roadmap', 'Roadmap'] as Entry] : []), ['/suggest', 'Suggest a feature'], ...(role === 'advisor' ? [['/advisor/requests', 'Feature requests'] as Entry] : []), ['/security', 'Security']];
   switch (role) {
     case 'advisor':
       return {
         groups: [
-          { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/tasks', 'Tasks'], ['/advisor/forms', 'Forms'], ['/advisor/calendar', 'Calendar']] },
+          { title: 'Your day', tagline: 'What needs you now.', items: [['/advisor', 'This week'], ['/advisor/inbox', 'Inbox'], ['/advisor/channels', 'Channels'], ['/advisor/tasks', 'Tasks'], ['/advisor/forms', 'Forms'], ['/advisor/calendar', 'Calendar']] },
           { title: 'Families', tagline: 'Every family, at every stage.', items: [['/advisor/families', 'Families'], ['/advisor/hubspot', 'Pipeline'], ['/advisor/introductions', 'Introductions'], ['/advisor/academy', 'Academy'], ['/advisor/giving', 'Giving'], ['/advisor/specialists', 'Trusted partners'], ...(ops ? [['/advisor/travel', 'Travel requests'] as Entry] : [])] },
           { title: 'Network', tagline: 'Partners, charities and the community.', items: [['/advisor/partners', 'Partners'], ['/advisor/charities', 'Charities'], ['/advisor/community', 'Community'], ['/advisor/insights', 'Insights']] },
           { title: 'The firm', tagline: 'The team and how we run.', items: [['/advisor/team', 'Team'], ['/advisor/time', 'Your time'], ...(ops ? [['/advisor/admin', 'Admin'] as Entry, ['/advisor/build-log', 'Build log'] as Entry] : []), ['/advisor/feedback', 'Feedback']] },

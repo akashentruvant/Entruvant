@@ -4,7 +4,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource, SalesStep, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
-import type { Expense, ExpenseDraft, AdminOverview, TeamRole } from './types';
+import type { Expense, ExpenseDraft, AdminOverview, TeamRole, Channel, ChannelPost, ChannelReply } from './types';
 import type { Rate, RateDraft, FinanceSettings, Quote, QuoteDraft, QuoteLine, Proposal, FamilyBudget, BudgetDraft, LineRate, InvoiceDetail, FinanceData, Billing } from './types';
 import { lineTotal, quoteTotal, maxDiscount, round2 } from '../finance';
 import { seed } from './seed';
@@ -134,6 +134,10 @@ export interface DB {
   audit: AuditEvent[];
   usage?: UsageEvent[];
   notifications?: (PortalNotification & { userId: string })[];
+  channels?: Omit<Channel, 'muted' | 'unread' | 'lastAt'>[];
+  channelPosts?: Omit<ChannelPost, 'authorName' | 'replies'>[];
+  channelReplies?: (Omit<ChannelReply, 'authorName'> & { postId: string })[];
+  channelState?: { userId: string; channelId: string; lastReadAt?: string; muted: boolean }[];
   emailOff?: string[];
   communityOpen?: boolean;
   featureRequests?: (FeatureRequest & { authorId: string; repliedBy?: string })[];
@@ -1891,6 +1895,189 @@ export class MockBackend implements PortalApi {
     const u = this.me();
     for (const n of this.db.notifications ?? []) if (n.userId === u.id && (!ids || ids.includes(n.id))) n.read = true;
     this.persist();
+  }
+
+  async markNotificationsUnread(ids: string[]): Promise<void> {
+    const u = this.me();
+    for (const n of this.db.notifications ?? []) if (n.userId === u.id && ids.includes(n.id) && !n.cleared) n.read = false;
+    this.persist();
+  }
+
+  async clearNotifications(ids?: string[], on = true): Promise<void> {
+    const u = this.me();
+    for (const n of this.db.notifications ?? []) {
+      if (n.userId !== u.id) continue;
+      if (on && !n.cleared && (!ids || ids.includes(n.id))) { n.cleared = true; n.read = true; }
+      if (!on && n.cleared && ids?.includes(n.id)) n.cleared = false;
+    }
+    this.persist();
+  }
+
+  // ---------- Staff channels (0059): the team only
+  private staffOnly(what: string): User {
+    const u = this.me();
+    if (u.role !== 'advisor' || u.status !== 'active') throw new Error(`Only the Entruvant team can ${what}`);
+    return u;
+  }
+
+  private seedChannels() {
+    if (this.db.channels) return;
+    const ch = (name: string, about: string, position: number, opsOnly = false) => ({ id: `ch-${name}`, name, about, opsOnly, archived: false, position });
+    this.db.channels = [
+      ch('announcements', 'News for the whole team. Only Operations posts here.', 0, true),
+      ch('general', 'Anything for everyone at Entruvant.', 1),
+      ch('sales', 'New conversations, introductions and what is coming in.', 2),
+      ch('delivery', 'The work with families: sessions, documents and what is next.', 3),
+      ch('giving', 'Charities, visits and the giving work.', 4),
+    ];
+    this.db.channelPosts = []; this.db.channelReplies = []; this.db.channelState = [];
+    const by = (email: string) => this.db.users.find((x) => x.email === email)?.id;
+    const ago = (h: number) => new Date(Date.now() - h * 3600000).toISOString();
+    const post = (channelId: string, author: string | undefined, title: string, body: string, h: number, pinned = false) => {
+      const pid = id();
+      this.db.channelPosts!.push({ id: pid, channelId, authorId: author, title, body, pinned, at: ago(h) });
+      return pid;
+    };
+    const ops = by('akash@entruvant.com'), heath = by('heath@entruvant.com'), bob = by('bob@entruvant.com'), lawrence = by('lawrence@entruvant.com');
+    post('ch-announcements', ops, 'Welcome to channels', 'This is where team news lives. Announcements is for news from Operations; the other channels are open to everyone. Mute any channel you do not need from its header.', 30, true);
+    post('ch-announcements', ops, 'Office closed over the holidays', 'We close at noon on the 23rd and reopen on the 2nd. Families have been told in their portal.', 5);
+    const g = post('ch-general', bob, '', 'Thank you all for the help with the cohort deck. It went down well.', 20);
+    this.db.channelReplies!.push({ id: id(), postId: g, authorId: lawrence, body: 'Good to hear. Happy to help with the next one.', at: ago(18) });
+    post('ch-sales', heath, 'Two new introductions this week', 'Both came through partners. Details are on the Pipeline page.', 8);
+    post('ch-giving', lawrence, '', 'Visit dates for the January shelter rota are in the calendar.', 3);
+  }
+
+  private channelUnread(uid: string, channelId: string) {
+    const seen = this.db.channelState!.find((s) => s.userId === uid && s.channelId === channelId)?.lastReadAt ?? '';
+    return this.db.channelPosts!.filter((p) => p.channelId === channelId && p.authorId !== uid && p.at > seen).length;
+  }
+
+  async channels(): Promise<Channel[]> {
+    let u: User;
+    try { u = this.me(); } catch { return []; }
+    if (u.role !== 'advisor' || u.status !== 'active') return [];
+    this.seedChannels();
+    return clone(this.db.channels!.map((c) => {
+      const st = this.db.channelState!.find((s) => s.userId === u.id && s.channelId === c.id);
+      const last = this.db.channelPosts!.filter((p) => p.channelId === c.id).map((p) => p.at).sort().pop();
+      return { ...c, muted: !!st?.muted, unread: this.channelUnread(u.id, c.id), lastAt: last };
+    }).sort((a, b) => Number(a.archived) - Number(b.archived) || a.position - b.position || a.name.localeCompare(b.name)));
+  }
+
+  async channelFeed(channelId: string): Promise<ChannelPost[]> {
+    this.staffOnly('read channels');
+    this.seedChannels();
+    const name = (uid?: string) => this.db.users.find((x) => x.id === uid)?.name ?? 'Entruvant';
+    return clone(this.db.channelPosts!.filter((p) => p.channelId === channelId)
+      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.at.localeCompare(a.at))
+      .map((p) => ({
+        ...p, authorName: name(p.authorId),
+        replies: this.db.channelReplies!.filter((r) => r.postId === p.id).sort((a, b) => a.at.localeCompare(b.at))
+          .map(({ postId: _p, ...r }) => ({ ...r, authorName: name(r.authorId) })),
+      })));
+  }
+
+  async channelPost(channelId: string, title: string, body: string): Promise<string> {
+    const u = this.staffOnly('post in channels');
+    this.seedChannels();
+    const c = this.db.channels!.find((x) => x.id === channelId);
+    if (!c || c.archived) throw new Error('That channel is closed');
+    if (c.opsOnly && !this.isOps(u)) throw new Error(`Only Operations posts in #${c.name}`);
+    if (!body.trim() || body.length > 5000 || title.length > 120) throw new Error('Write a post of up to 5,000 characters');
+    const pid = id();
+    this.db.channelPosts!.push({ id: pid, channelId, authorId: u.id, title: title.trim(), body: body.trim(), pinned: false, at: nowIso() });
+    this.markSeen(u.id, channelId);
+    for (const s of this.db.users.filter((x) => x.role === 'advisor' && x.status === 'active')) {
+      if (this.db.channelState!.some((st) => st.userId === s.id && st.channelId === channelId && st.muted)) continue;
+      this.notify(s.id, u.id, 'channel', `New post in #${c.name}`, undefined, '/family', `/advisor/channels/${c.name}`);
+    }
+    this.persist();
+    return pid;
+  }
+
+  async channelReply(postId: string, body: string): Promise<string> {
+    const u = this.staffOnly('reply in channels');
+    this.seedChannels();
+    const p = this.db.channelPosts!.find((x) => x.id === postId);
+    const c = this.db.channels!.find((x) => x.id === p?.channelId);
+    if (!p || !c || c.archived) throw new Error('That post is not open for replies');
+    if (!body.trim() || body.length > 2000) throw new Error('Write a reply of up to 2,000 characters');
+    const rid = id();
+    const before = new Set([p.authorId, ...this.db.channelReplies!.filter((r) => r.postId === postId).map((r) => r.authorId)]);
+    this.db.channelReplies!.push({ id: rid, postId, authorId: u.id, body: body.trim(), at: nowIso() });
+    for (const x of before) this.notify(x, u.id, 'channel', `New reply in #${c.name}`, undefined, '/family', `/advisor/channels/${c.name}`);
+    this.persist();
+    return rid;
+  }
+
+  async channelEditPost(postId: string, title: string, body: string): Promise<void> {
+    const u = this.staffOnly('edit posts');
+    this.seedChannels();
+    const p = this.db.channelPosts!.find((x) => x.id === postId && x.authorId === u.id);
+    if (!p) throw new Error('You can only edit your own posts');
+    if (!body.trim() || body.length > 5000 || title.length > 120) throw new Error('Write a post of up to 5,000 characters');
+    Object.assign(p, { title: title.trim(), body: body.trim(), editedAt: nowIso() });
+    this.persist();
+  }
+
+  async channelDelete(target: { postId?: string; replyId?: string }): Promise<void> {
+    const u = this.staffOnly('delete posts');
+    this.seedChannels();
+    const ok = (a?: string) => a === u.id || this.isOps(u);
+    if (target.postId) {
+      const p = this.db.channelPosts!.find((x) => x.id === target.postId);
+      if (!p || !ok(p.authorId)) throw new Error('You can only delete your own');
+      this.db.channelPosts = this.db.channelPosts!.filter((x) => x.id !== p.id);
+      this.db.channelReplies = this.db.channelReplies!.filter((r) => r.postId !== p.id);
+    } else {
+      const r = this.db.channelReplies!.find((x) => x.id === target.replyId);
+      if (!r || !ok(r.authorId)) throw new Error('You can only delete your own');
+      this.db.channelReplies = this.db.channelReplies!.filter((x) => x.id !== r.id);
+    }
+    this.persist();
+  }
+
+  async channelPin(postId: string, on: boolean): Promise<void> {
+    const u = this.staffOnly('pin posts');
+    if (!this.isOps(u)) throw new Error('Only Operations pins posts');
+    this.seedChannels();
+    const p = this.db.channelPosts!.find((x) => x.id === postId);
+    if (p) p.pinned = on;
+    this.persist();
+  }
+
+  private markSeen(uid: string, channelId: string, muted?: boolean) {
+    let st = this.db.channelState!.find((s) => s.userId === uid && s.channelId === channelId);
+    if (!st) { st = { userId: uid, channelId, muted: false }; this.db.channelState!.push(st); }
+    if (muted === undefined) st.lastReadAt = nowIso(); else st.muted = muted;
+  }
+
+  async channelSeen(channelId: string, muted?: boolean): Promise<void> {
+    const u = this.staffOnly('use channels');
+    this.seedChannels();
+    this.markSeen(u.id, channelId, muted);
+    this.persist();
+  }
+
+  async channelSave(c: { id?: string; name: string; about: string; opsOnly: boolean; archived?: boolean }): Promise<string> {
+    const u = this.staffOnly('manage channels');
+    if (!this.isOps(u)) throw new Error('Only Operations manages channels');
+    this.seedChannels();
+    const name = c.name.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(name)) throw new Error('Use 2 to 40 lower-case letters, numbers or hyphens');
+    if (this.db.channels!.some((x) => x.name === name && x.id !== c.id)) throw new Error(`#${name} already exists`);
+    if (c.about.length > 200) throw new Error('Keep the description under 200 characters');
+    if (c.id) {
+      const x = this.db.channels!.find((y) => y.id === c.id);
+      if (!x) throw new Error('No such channel');
+      Object.assign(x, { name, about: c.about.trim(), opsOnly: c.opsOnly, archived: !!c.archived });
+      this.persist();
+      return x.id;
+    }
+    const cid = id();
+    this.db.channels!.push({ id: cid, name, about: c.about.trim(), opsOnly: c.opsOnly, archived: false, position: Math.max(0, ...this.db.channels!.map((x) => x.position)) + 1 });
+    this.persist();
+    return cid;
   }
 
   async emailAlerts(): Promise<boolean> {

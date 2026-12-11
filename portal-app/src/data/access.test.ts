@@ -1066,3 +1066,73 @@ describe('Finance (0058): money is for Operations; Sales quotes; a family sees o
     await expect(api.submitExpenses([id])).rejects.toThrow(/receipt/);
   });
 });
+
+describe('Notification centre and staff channels (0059)', () => {
+  it('families, partners and charities have no channels and cannot post', async () => {
+    for (const who of ['margaret@avery.family', 'harbour@partners.entruvant.com', 'eastside@charities.entruvant.com']) {
+      await as(who);
+      expect(await api.channels()).toEqual([]);
+      await expect(api.channelFeed('ch-general')).rejects.toThrow();
+      await expect(api.channelPost('ch-general', '', 'Hello')).rejects.toThrow();
+    }
+  });
+  it('only Operations posts in Announcements, pins and adds channels', async () => {
+    await as('bob@entruvant.com');
+    expect((await api.channels()).map((c) => c.name)).toEqual(['announcements', 'general', 'sales', 'delivery', 'giving']);
+    await expect(api.channelPost('ch-announcements', '', 'Hello')).rejects.toThrow(/Only Operations/);
+    const pid = await api.channelPost('ch-general', '', 'Bob says hello');
+    await expect(api.channelPin(pid, true)).rejects.toThrow();
+    await expect(api.channelSave({ name: 'random', about: '', opsOnly: false })).rejects.toThrow();
+    await as('akash@entruvant.com');
+    await api.channelPin(pid, true);
+    expect((await api.channelFeed('ch-general'))[0]).toMatchObject({ id: pid, pinned: true });
+    await api.channelSave({ name: 'events', about: 'Dinners', opsOnly: false });
+    expect((await api.channels()).some((c) => c.name === 'events')).toBe(true);
+  });
+  it('a post notifies the team by channel name only, not muted people; reading clears the count', async () => {
+    await as('heath@entruvant.com');
+    await api.channelSeen('ch-general', true);
+    await as('lawrence@entruvant.com');
+    await api.channelPost('ch-general', 'Office closed Friday', 'Private detail');
+    await as('bob@entruvant.com');
+    const n = (await api.notifications()).filter((x) => x.kind === 'channel');
+    expect(n.map((x) => x.title)).toEqual(['New post in #general']);
+    expect(n[0].link).toBe('/advisor/channels/general');
+    const before = (await api.channels()).find((c) => c.name === 'general')!.unread;
+    expect(before).toBeGreaterThan(0);
+    await api.channelSeen('ch-general');
+    expect((await api.channels()).find((c) => c.name === 'general')!.unread).toBe(0);
+    await as('heath@entruvant.com');
+    expect((await api.notifications()).some((x) => x.kind === 'channel')).toBe(false);
+  });
+  it('you edit and delete only your own; a reply notifies the author', async () => {
+    await as('bob@entruvant.com');
+    const pid = await api.channelPost('ch-general', '', 'Mine');
+    await as('lawrence@entruvant.com');
+    await expect(api.channelEditPost(pid, '', 'Changed')).rejects.toThrow();
+    await expect(api.channelDelete({ postId: pid })).rejects.toThrow();
+    await api.channelReply(pid, 'Noted');
+    await as('bob@entruvant.com');
+    expect((await api.notifications()).some((x) => x.title === 'New reply in #general')).toBe(true);
+    await api.channelEditPost(pid, 'Title', 'Changed');
+    await api.channelDelete({ postId: pid });
+    expect((await api.channelFeed('ch-general')).some((p) => p.id === pid)).toBe(false);
+  });
+  it('notifications can be marked unread, cleared and brought back', async () => {
+    await as('bob@entruvant.com');
+    const all = await api.notifications();
+    const one = all[0].id;
+    await api.markNotificationsRead();
+    await api.markNotificationsUnread([one]);
+    expect((await api.notifications()).filter((x) => !x.read).map((x) => x.id)).toEqual([one]);
+    await api.clearNotifications([one]);
+    const cleared = (await api.notifications()).find((x) => x.id === one)!;
+    expect(cleared).toMatchObject({ cleared: true, read: true });
+    await api.markNotificationsUnread([one]);
+    expect((await api.notifications()).find((x) => x.id === one)!.read).toBe(true);
+    await api.clearNotifications([one], false);
+    expect((await api.notifications()).find((x) => x.id === one)!.cleared).toBe(false);
+    await api.clearNotifications();
+    expect((await api.notifications()).every((x) => x.cleared)).toBe(true);
+  });
+});

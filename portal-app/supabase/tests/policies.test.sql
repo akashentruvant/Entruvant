@@ -2114,6 +2114,75 @@ reset role;
 update profiles set team_role = null where id in ('00000000-0000-0000-0000-0000000000b0', '00000000-0000-0000-0000-0000000000b1');
 update finance_settings set expense_receipt_over = null, expense_note_over = null;
 
+-- Notification centre and staff channels (0059)
+reset role;
+delete from notifications;
+update profiles set team_role = 'ops' where id = '00000000-0000-0000-0000-0000000000b1';
+create function t.ch(n text) returns uuid language sql stable security definer as $$ select id from public.channels where name = n $$;
+grant execute on function t.ch(text) to authenticated;
+set role authenticated;
+select t.as_user('margaret');
+select t.eq('a family member has no channels', jsonb_array_length(my_channels()), 0);
+select t.raises('... cannot read one', $$select channel_feed(t.ch('general'))$$);
+select t.raises('... cannot post', $$select channel_post(t.ch('general'), '', 'Hello')$$);
+select t.as_user('cef');
+select t.eq('a partner has no channels', jsonb_array_length(my_channels()), 0);
+select t.raises('... cannot post', $$select channel_post(t.ch('general'), '', 'Hello')$$);
+select t.as_user('eastside');
+select t.raises('a charity cannot read a channel', $$select channel_feed(t.ch('general'))$$);
+select t.as_user('bob');
+select t.raises('channel tables stay closed, even to staff', 'select * from channel_posts');
+select t.eq('the team sees the five channels', jsonb_array_length(my_channels()), 5);
+select t.raises('only Operations posts in Announcements', $$select channel_post(t.ch('announcements'), '', 'Hello all')$$);
+select channel_seen(t.ch('general'), true);
+select t.as_user('lawrence');
+select channel_post(t.ch('general'), 'Office closed Friday', 'Secret detail about the Lau family');
+select t.as_user('heath');
+select t.eq('a new post notifies the rest of the team', t.n($$select * from notifications where kind = 'channel' and title = 'New post in #general' and link = '/advisor/channels/general'$$), 1);
+select t.eq('... and shows as unread', (select (c->>'unread')::int from jsonb_array_elements(my_channels()) c where c->>'name' = 'general'), 1);
+select t.eq('... never with what was written', t.n($$select * from notifications where title like '%Secret%' or title like '%Friday%' or title like '%Lawrence%'$$), 0);
+select t.as_user('bob');
+select t.eq('a muted channel does not notify', t.n($$select * from notifications where kind = 'channel'$$), 0);
+select t.eq('the team reads the post', t.n($$select * from jsonb_array_elements(channel_feed(t.ch('general'))) p where p->>'authorName' = 'Lawrence Ho'$$), 1);
+select channel_reply((select (p->>'id')::uuid from jsonb_array_elements(channel_feed(t.ch('general'))) p limit 1), 'Noted');
+select t.raises('you cannot edit someone else''s post', $$select channel_edit_post((select (p->>'id')::uuid from jsonb_array_elements(channel_feed(t.ch('general'))) p limit 1), '', 'Changed')$$);
+select t.raises('... or delete it', $$select channel_delete((select (p->>'id')::uuid from jsonb_array_elements(channel_feed(t.ch('general'))) p limit 1))$$);
+select t.raises('only Operations pins', $$select channel_pin((select (p->>'id')::uuid from jsonb_array_elements(channel_feed(t.ch('general'))) p limit 1), true)$$);
+select t.raises('only Operations adds channels', $$select channel_save(null, 'random', '', false)$$);
+select t.as_user('lawrence');
+select t.eq('a reply notifies the post''s author', t.n($$select * from notifications where title = 'New reply in #general'$$), 1);
+select t.as_user('heath');
+select channel_seen(t.ch('general'));
+select t.eq('reading a channel clears its unread count', (select (c->>'unread')::int from jsonb_array_elements(my_channels()) c where c->>'name' = 'general'), 0);
+select channel_post(t.ch('announcements'), 'Welcome', 'Operations can post announcements');
+select channel_pin((select (p->>'id')::uuid from jsonb_array_elements(channel_feed(t.ch('announcements'))) p limit 1), true);
+select t.eq('Operations pins a post', t.n($$select * from jsonb_array_elements(channel_feed(t.ch('announcements'))) p where (p->>'pinned')::boolean$$), 1);
+select channel_save(null, 'events', 'Dinners and gatherings', false);
+select t.eq('Operations adds a channel', jsonb_array_length(my_channels()), 6);
+select channel_delete((select (p->>'id')::uuid from jsonb_array_elements(channel_feed(t.ch('general'))) p limit 1));
+select t.eq('Operations can remove any post', jsonb_array_length(channel_feed(t.ch('general'))), 0);
+-- notification centre
+select t.as_user('lawrence');
+select t.eq('Lawrence has notifications to work with', t.n($$select * from notifications$$), 2);
+select mark_notifications_read();
+select mark_notifications_unread(array(select id from notifications where title = 'New reply in #general'));
+select t.eq('a notification can be marked unread again', t.n($$select * from notifications where read_at is null$$), 1);
+select clear_notifications(array(select id from notifications where title = 'New reply in #general'));
+select t.eq('clearing hides it and marks it read', t.n($$select * from notifications where cleared_at is not null and read_at is not null$$), 1);
+select mark_notifications_unread(array(select id from notifications where cleared_at is not null));
+select t.eq('... a cleared one cannot be marked unread', t.n($$select * from notifications where read_at is null$$), 0);
+select clear_notifications(array(select id from notifications where cleared_at is not null), false);
+select t.eq('a cleared notification can be brought back', t.n($$select * from notifications where cleared_at is not null$$), 0);
+select clear_notifications();
+select t.eq('clear all', t.n($$select * from notifications where cleared_at is null$$), 0);
+select t.as_user('bob');
+select t.eq('each person sees only their own notifications', t.n($$select * from notifications where user_id <> auth.uid()$$), 0);
+select t.eq('channel tables have no grants for signed-in users', (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated')
+  and table_name in ('channels', 'channel_posts', 'channel_replies', 'channel_state')), 0);
+reset role;
+update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
+set role authenticated;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

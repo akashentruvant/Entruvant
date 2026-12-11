@@ -49,6 +49,14 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
       '/advisor/academy': d.connections.toRecord, '/advisor/specialists': d.specialistRequestsWaiting,
     })).catch(() => {});
   }, []);
+  // Channels: posts since you last read them, in channels you have not muted.
+  const [unreadCh, setUnreadCh] = useState(0);
+  useEffect(() => {
+    const f = () => { api.channels().then((cs) => setUnreadCh(cs.filter((c) => !c.muted && !c.archived).reduce((a, c) => a + c.unread, 0))).catch(() => {}); };
+    f();
+    window.addEventListener('entruvant-channels', f);
+    return () => window.removeEventListener('entruvant-channels', f);
+  }, [loc.pathname]);
 
   useEffect(() => { setAcct(false); }, [loc.pathname]);
   // Keep the current page in view in a long list.
@@ -135,7 +143,9 @@ export default function Sidebar({ groups, utility, name, userId, roleLabel, coll
                       className="side-link" title={narrow ? label : undefined} aria-label={narrow ? label : undefined}>
                       {icon(label)}
                       <span className="side-lbl">{label}</span>
-                      {counts[to] ? <span className="side-n" aria-label={`(${counts[to]} need attention)`}>{counts[to]}</span> : null}
+                      {to === '/advisor/channels'
+                        ? (unreadCh ? <span className="side-n" aria-label={`(${unreadCh} new posts)`}>{unreadCh}</span> : null)
+                        : counts[to] ? <span className="side-n" aria-label={`(${counts[to]} need attention)`}>{counts[to]}</span> : null}
                     </NavLink>
                   </li>
                 ))}

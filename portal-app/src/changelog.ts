@@ -31,6 +31,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Channels for the team, and a notification centre',
+    titles: { family: 'More you can do with notifications', charity: 'More you can do with notifications' },
+    changes: [
+      { audience: 'team', text: 'Channels: topic boards for the team only (Announcements, General, Sales, Delivery, Giving). Post, reply, mute a channel, and see unread counts in the sidebar. Only Operations posts in Announcements, pins posts and adds channels. Families, partners and charities never see them.' },
+      { audience: 'team', text: 'Notifications: mark any notification read or unread, or clear it once it is dealt with. The Notifications page, in your account menu, shows unread, everything and cleared, grouped by day.' },
+      { audience: 'family', text: 'In the bell, you can now mark a notification read or unread, or clear it once you have dealt with it. Notifications, in the menu, keeps everything in one place, including what you cleared.', docs: ['family/welcome'] },
+      { audience: 'charity', text: 'In the bell, you can now mark a notification read or unread, or clear it once you have dealt with it. Notifications, in the menu, keeps everything in one place.', docs: [] },
+    ],
+  },
+  {
     date: '2026-12-10',
     title: 'The U from our logo as the portal icon',
     changes: [

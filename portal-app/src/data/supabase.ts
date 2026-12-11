@@ -22,7 +22,7 @@ import type { Specialist, SpecialistRequest, SpecialistRequestStatus, PlanLine, 
   AccessPreview,
   DealDetail,
   UsageArea,
-  UsageEvent, PortalNotification, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
+  UsageEvent, PortalNotification, Channel, ChannelPost, AdminFamily, AdminPerson, AdminOrg, AdminAuditRow, CommunityPost, CommunityReply, CommunityQueueItem, NewCommunityPost,
   CallDay,
   GivingStrategy, GivingArea, GivingReview, GivingComment, DDRequest, DDNew, DDPatch, MemberProfile, FamilyBadge, ProfileCard, ProfileCardFields } from './types';
 
@@ -305,6 +305,7 @@ export class SupabaseBackend implements PortalApi {
     this.me();
     const data = check(await this.sb.rpc('export_my_data'));
     const notes = check(await this.sb.rpc('export_my_notifications'));
+    const chx = await this.sb.rpc('export_my_channel_posts');
     // Community data is added once the community exists on this database; an export never fails for want of it.
     // Added once each exists on this database; an export never fails for want of one.
     const c = await this.sb.rpc('export_my_community');
@@ -318,7 +319,7 @@ export class SupabaseBackend implements PortalApi {
     const fb = await this.sb.rpc('my_ratings');
     const rh = await this.sb.rpc('export_my_rating_history');
     const ex = await this.sb.rpc('export_my_expenses');
-    return { ...(ex.error ? {} : { my_expenses: ex.data }), ...(rh.error ? {} : { my_ten_areas_over_time: rh.data }), ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
+    return { ...(ex.error ? {} : { my_expenses: ex.data }), ...(rh.error ? {} : { my_ten_areas_over_time: rh.data }), ...(fb.error ? {} : { my_ratings: fb.data }), ...(tm.error ? {} : { my_time: tm.data }), ...(pc.error ? {} : { my_profile: pc.data }), ...(fm.error ? {} : { my_forms: fm.data }), ...(ac.error ? {} : { my_academy_connections: ac.data }), ...(cal.error ? {} : { my_calendar: cal.data }), ...(chx.error ? {} : { my_channel_posts: chx.data }), ...data, my_notifications: notes, ...(c.error ? {} : { my_community: c.data }), ...(v.error ? {} : { my_roadmap_votes: v.data }), ...(f.error ? {} : { my_feature_requests: f.data }) };
   }
 
   async requestDeletion(scope: DeletionRequest['scope'], note: string) {
@@ -1002,13 +1003,60 @@ export class SupabaseBackend implements PortalApi {
 
   async notifications(): Promise<PortalNotification[]> {
     if (!this.user) return [];
-    return check(await this.sb.from('notifications').select('*').order('at', { ascending: false }).limit(60)).map((r: Row) => ({
-      id: String(r.id), kind: r.kind, title: r.title, link: r.link, familyId: r.family_id ?? undefined, at: r.at, read: !!r.read_at,
+    return check(await this.sb.from('notifications').select('*').order('at', { ascending: false }).limit(100)).map((r: Row) => ({
+      id: String(r.id), kind: r.kind, title: r.title, link: r.link, familyId: r.family_id ?? undefined, at: r.at, read: !!r.read_at, cleared: !!r.cleared_at,
     }));
   }
 
   async markNotificationsRead(ids?: string[]): Promise<void> {
     check(await this.sb.rpc('mark_notifications_read', { ids: ids ? ids.map(Number) : null }));
+  }
+
+  async markNotificationsUnread(ids: string[]): Promise<void> {
+    check(await this.sb.rpc('mark_notifications_unread', { ids: ids.map(Number) }));
+  }
+
+  async clearNotifications(ids?: string[], on = true): Promise<void> {
+    check(await this.sb.rpc('clear_notifications', { ids: ids ? ids.map(Number) : null, on_: on }));
+  }
+
+  // ---------- Staff channels (0059): all through the database's functions; the tables are closed.
+  async channels(): Promise<Channel[]> {
+    if (!this.user || this.user.role !== 'advisor') return [];
+    return (check(await this.sb.rpc('my_channels')) ?? []) as Channel[];
+  }
+
+  async channelFeed(channelId: string): Promise<ChannelPost[]> {
+    return ((check(await this.sb.rpc('channel_feed', { ch: channelId })) ?? []) as ChannelPost[])
+      .map((p) => ({ ...p, editedAt: p.editedAt ?? undefined, authorId: p.authorId ?? undefined, replies: p.replies.map((r) => ({ ...r, authorId: r.authorId ?? undefined })) }));
+  }
+
+  async channelPost(channelId: string, title: string, body: string): Promise<string> {
+    return check(await this.sb.rpc('channel_post', { ch: channelId, title_: title, body_: body })) as string;
+  }
+
+  async channelReply(postId: string, body: string): Promise<string> {
+    return check(await this.sb.rpc('channel_reply', { post: postId, body_: body })) as string;
+  }
+
+  async channelEditPost(postId: string, title: string, body: string): Promise<void> {
+    check(await this.sb.rpc('channel_edit_post', { post: postId, title_: title, body_: body }));
+  }
+
+  async channelDelete(target: { postId?: string; replyId?: string }): Promise<void> {
+    check(await this.sb.rpc('channel_delete', { post: target.postId ?? null, reply: target.replyId ?? null }));
+  }
+
+  async channelPin(postId: string, on: boolean): Promise<void> {
+    check(await this.sb.rpc('channel_pin', { post: postId, on_: on }));
+  }
+
+  async channelSeen(channelId: string, muted?: boolean): Promise<void> {
+    check(await this.sb.rpc('channel_seen', { ch: channelId, muted_: muted ?? null }));
+  }
+
+  async channelSave(c: { id?: string; name: string; about: string; opsOnly: boolean; archived?: boolean }): Promise<string> {
+    return check(await this.sb.rpc('channel_save', { ch: c.id ?? null, name_: c.name, about_: c.about, ops_only: c.opsOnly, archived_: !!c.archived })) as string;
   }
 
   async emailAlerts(): Promise<boolean> {

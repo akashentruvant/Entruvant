@@ -80,7 +80,7 @@ The menu button, top left, opens every page, grouped into three:
 - **Your family's work**: Giving, Forms, Documents, Travel and Trusted partners.
 - **Keep in touch**: Messages, Insights, the Community when it is open, and your profile.
 
-A fourth column names your advisor, with a link to write to them. **What's new** sits top right; along the bottom are the Docs, the roadmap, Suggest a feature and Security.
+A fourth column names your advisor, with a link to write to them. **What's new** sits top right; along the bottom are Notifications, the Docs, the roadmap, Suggest a feature and Security.
 
 ![menu]
 
@@ -89,6 +89,8 @@ The four pages you use most (Home, Tasks, Giving and Messages) sit in a bar at t
 
 ## The bell
 The bell, top right, shows what is waiting for you: a task given to you, a message, a comment on one of your tasks, a newly published document, or a task due tomorrow or overdue. Open it to go straight there.
+
+Beside each one you can mark it read or unread, or clear it once you have dealt with it. [Notifications](/notifications) keeps everything in one place: what is unread, everything, and what you cleared, which you can bring back.
 
 ## Who sees what
 Every page shows only what you may see, and the portal itself enforces it, not just the page. Some things are for the whole family, some for you alone, and some appear only when you reach the stage they belong to. Where a page holds something private, it says so beside it.
@@ -830,7 +832,7 @@ Under **Your day and this week**, each role (Delivery, Sales, Giving, Operations
 ## Finding your way
 Every page sits in the sidebar on the left, in five groups: Your day, Families, Network, The firm and Finance. The page you are on is marked in gold. Fold a group away by its heading; the sidebar remembers. To make more room, narrow the sidebar to icons with the button beside the logo, or press **[**; hover an icon to see its name.
 
-**Search** and **New task** sit at the top of the sidebar. The bell and your account sit at the foot: your account holds your profile, the Docs, What's new, the roadmap, Security and Sign out.
+**Search** and **New task** sit at the top of the sidebar. The bell and your account sit at the foot: your account holds your profile, Notifications, the Docs, What's new, the roadmap, Security and Sign out.
 
 On a phone or a tablet, the menu button (or **More** on a phone) opens the same sidebar as a panel. Escape or choosing a page closes it.
 
@@ -842,6 +844,34 @@ Each page has its title on the left and its main action on the right, such as **
 - **New task**, at the top of the sidebar, creates a task.
 
 > The bell shows what is waiting for you. Emails only say how many things are waiting, never what, so nothing private sits in an inbox.
+
+## Notifications
+Each notification in the bell can be marked read or unread, or cleared once it is dealt with. [Notifications](/notifications) shows them all, grouped by Today, Last 7 days and Earlier: filter by what they are about, mark them all read, clear them, or bring back something you cleared. Read notifications are removed after 90 days.
+`,
+        },
+        {
+          slug: 'channels',
+          title: 'Channels',
+          summary: 'Topic boards for the team: news, questions and who is doing what.',
+          screens: ['/advisor/channels'],
+          body: `
+[Channels](/advisor/channels) are boards for the Entruvant team. Families, partners and charities never see them, and the portal itself refuses them.
+
+## The channels
+- **Announcements** is for news from Operations. Everyone reads it; only Operations posts.
+- **General**, **Sales**, **Delivery** and **Giving** are open to the whole team.
+
+Operations can add a channel, change what it is for, keep it to Operations-only posts, or archive it. An archived channel can still be read, but takes no new posts.
+
+## Posting
+Write in the box at the top of a channel; a title is optional. Press **Post**, or ⌘ + Enter. Reply under any post. You can edit or delete your own posts; Operations can remove any post and pin the one that matters most to the top.
+
+## Unread and mute
+A number beside a channel, and beside **Channels** in the sidebar, counts posts you have not read. Opening the channel clears it.
+
+A new post notifies the rest of the team; a reply notifies the person who posted and everyone who replied before. Notifications name the channel only, never who wrote or what. **Mute** a channel to stop its notifications; you can still read it any time.
+
+> Write in channels as you would in a team email: keep anything about a family to what the whole team may know.
 `,
         },
         {

@@ -1,27 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../data';
 import type { PortalNotification } from '../data/types';
-
-const KIND: Record<PortalNotification['kind'], string> = { task: 'Task', message: 'Message', comment: 'Comment', document: 'Document', community: 'Community', due: 'Due date', request: 'Suggestion', academy: 'Academy', form: 'Form', feedback: 'Feedback', expense: 'Expense', finance: 'Finance' };
-
-function ago(at: string) {
-  const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60000));
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'yesterday' : d < 7 ? `${d} days ago` : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
+import { NoteRow, patchNotes } from './notes';
 
 /**
  * The bell: what is waiting for you, newest first. Checked on every page change and every minute.
- * Opening an item takes you there and marks it read.
+ * Opening an item takes you there and marks it read; each item can also be marked read or unread
+ * and cleared. Everything, including what you cleared, is on the Notifications page.
  */
 export default function Bell() {
   const [list, setList] = useState<PortalNotification[]>([]);
   const [open, setOpen] = useState(false);
+  const [only, setOnly] = useState<'unread' | 'all'>('all');
   const [top, setTop] = useState<number>();
   const loc = useLocation();
   const nav = useNavigate();
@@ -29,6 +20,11 @@ export default function Bell() {
   const load = useCallback(() => { api.notifications().then(setList).catch(() => {}); }, []);
   useEffect(load, [load, loc.pathname, loc.search]);
   useEffect(() => { const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+  useEffect(() => {
+    const f = () => load();
+    window.addEventListener('entruvant-notes', f);
+    return () => window.removeEventListener('entruvant-notes', f);
+  }, [load]);
   useEffect(() => { setOpen(false); }, [loc.pathname, loc.search]);
   useEffect(() => {
     if (!open) return;
@@ -39,12 +35,22 @@ export default function Bell() {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
   }, [open]);
 
-  const unread = list.filter((n) => !n.read).length;
+  const live = list.filter((n) => !n.cleared);
+  const unread = live.filter((n) => !n.read).length;
+  const shown = only === 'unread' ? live.filter((n) => !n.read) : live;
+  const read = async (n: PortalNotification, r: boolean) => {
+    setList((l) => patchNotes(l, [n.id], { read: r }));
+    await (r ? api.markNotificationsRead([n.id]) : api.markNotificationsUnread([n.id])).catch(load);
+  };
+  const clear = async (n: PortalNotification, on: boolean) => {
+    setList((l) => patchNotes(l, [n.id], on ? { cleared: true, read: true } : { cleared: false }));
+    await api.clearNotifications([n.id], on).catch(load);
+  };
   const go = async (n: PortalNotification) => {
-    if (!n.read) { setList((l) => l.map((x) => (x.id === n.id ? { ...x, read: true } : x))); await api.markNotificationsRead([n.id]).catch(() => {}); }
+    if (!n.read) await read(n, true);
     nav(n.link);
   };
-  const all = async () => { setList((l) => l.map((x) => ({ ...x, read: true }))); await api.markNotificationsRead().catch(() => {}); };
+  const all = async () => { setList((l) => patchNotes(l, null, { read: true })); await api.markNotificationsRead().catch(load); };
 
   return (
     <div className="bell" ref={box}>
@@ -61,18 +67,18 @@ export default function Bell() {
             <span>Notifications</span>
             {unread > 0 && <button className="link" onClick={all}>Mark all read</button>}
           </div>
-          {list.length === 0 && <p className="bell-empty">Nothing new. We will let you know here when something needs you.</p>}
-          <ul>
-            {list.slice(0, 12).map((n) => (
-              <li key={n.id}>
-                <button className={`bell-item${n.read ? '' : ' new'}`} onClick={() => go(n)}>
-                  <span className="bell-k">{KIND[n.kind]} · {ago(n.at)}</span>
-                  <span className="bell-t">{n.title}</span>
-                </button>
-              </li>
-            ))}
+          <div className="bell-tabs" role="tablist" aria-label="Show">
+            <button role="tab" aria-selected={only === 'all'} className={only === 'all' ? 'on' : ''} onClick={() => setOnly('all')}>All</button>
+            <button role="tab" aria-selected={only === 'unread'} className={only === 'unread' ? 'on' : ''} onClick={() => setOnly('unread')}>Unread{unread ? ` (${unread})` : ''}</button>
+          </div>
+          {shown.length === 0 && <p className="bell-empty">{only === 'unread' && live.length ? 'You have read everything.' : 'Nothing new. We will let you know here when something needs you.'}</p>}
+          <ul className="nt-list">
+            {shown.slice(0, 12).map((n) => <NoteRow key={n.id} n={n} onOpen={go} onRead={read} onClear={clear} />)}
           </ul>
-          <p className="bell-foot">Emails only say that something is waiting, never what. Change this on your Security page.</p>
+          <div className="bell-foot">
+            <Link to="/notifications">See all notifications</Link>
+            <span>Emails only say that something is waiting, never what.</span>
+          </div>
         </div>
       )}
     </div>

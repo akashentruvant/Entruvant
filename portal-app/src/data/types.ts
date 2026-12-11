@@ -498,8 +498,14 @@ export interface Pipeline {
 /** Parts of the portal whose use is recorded (families only). Never what was typed or read. */
 export type UsageArea = 'sign_in' | 'home' | 'tasks' | 'academy' | 'answers' | 'areas' | 'giving' | 'documents' | 'messages' | 'security' | 'updates' | 'roadmap';
 /** Something waiting for you in the portal. Written by the database; emails never carry the title. */
-export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback' | 'expense' | 'finance';
-export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean }
+export type NotificationKind = 'task' | 'message' | 'comment' | 'document' | 'community' | 'due' | 'request' | 'academy' | 'form' | 'feedback' | 'expense' | 'finance' | 'channel';
+/** cleared: put out of the way by its owner (0059); it is read, and can be brought back. */
+export interface PortalNotification { id: string; kind: NotificationKind; title: string; link: string; familyId?: string; at: string; read: boolean; cleared?: boolean }
+
+// ---------- Staff channels (0059): the Entruvant team only. Families, partners and charities never see them.
+export interface Channel { id: string; name: string; about: string; opsOnly: boolean; archived: boolean; position: number; muted: boolean; unread: number; lastAt?: string }
+export interface ChannelReply { id: string; authorId?: string; authorName: string; body: string; at: string }
+export interface ChannelPost { id: string; channelId: string; authorId?: string; authorName: string; title: string; body: string; pinned: boolean; at: string; editedAt?: string; replies: ChannelReply[] }
 
 // ---------- Admin console (Ops lead only; the database refuses everyone else)
 export interface AdminFamily {

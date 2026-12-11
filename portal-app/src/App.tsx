@@ -39,6 +39,8 @@ import AdvisorAcademy from './pages/advisor/Academy';
 import HubSpot from './pages/advisor/HubSpot';
 import Deal from './pages/advisor/Deal';
 import Inbox from './pages/advisor/Inbox';
+import Channels from './pages/advisor/Channels';
+import Notifications from './pages/Notifications';
 import AllTasks from './pages/advisor/AllTasks';
 import Team from './pages/advisor/Team';
 import Requests from './pages/advisor/Requests';
@@ -112,6 +114,9 @@ export default function App() {
         <Route path=":space" element={<Docs />} />
         <Route path=":space/:slug" element={<Docs />} />
       </Route>
+      <Route path="/notifications" element={<SignedIn />}>
+        <Route index element={<Notifications />} />
+      </Route>
       <Route path="/roadmap" element={<SignedIn />}>
         <Route index element={<Roadmap />} />
       </Route>
@@ -152,6 +157,8 @@ export default function App() {
         <Route path="families/:id" element={<FamilyDetail />} />
         <Route path="tasks" element={<AllTasks />} />
         <Route path="inbox" element={<Inbox />} />
+        <Route path="channels" element={<Channels />} />
+        <Route path="channels/:name" element={<Channels />} />
         <Route path="team" element={<Team />} />
         <Route path="requests" element={<Requests />} />
         <Route path="giving" element={<GivingConsole />} />
