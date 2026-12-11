@@ -32,11 +32,12 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     date: 'next',
-    title: 'Reactions in channels, and a way back from the invitation and reset pages',
+    title: 'Reactions in channels, a new Forms page, and a way back from the invitation and reset pages',
     titles: { family: 'A way back from the invitation and reset pages', partner: 'A way back from the invitation and reset pages', charity: 'A way back from the invitation and reset pages' },
     changes: [
       { audience: 'team', text: 'With the sidebar narrowed to icons, hovering over or tabbing to an icon now names it at once, with its count where there is one.' },
       { audience: 'team', text: 'The Ops & Tech role is now called Platform & People.' },
+      { audience: 'team', text: 'Forms has a new home: start from one of four templates or a blank form, browse your forms as cards or a list, search, duplicate and archive. Build and Preview in the editor.', docs: ['team/forms'] },
       { audience: 'team', text: 'Channels: react to any post or reply with one of eight emoji, and see who reacted. Each post shows who on the team has seen it. The composer has an emoji button. Reactions notify no one.', docs: ['team/channels'] },
       { audience: 'team', text: 'Fixed: the invitation and password reset pages now have \u201c\u2190 Back to sign in\u201d at the top, and the navy panel fills the full height of the window.' },
       { audience: 'family', text: 'Fixed: the invitation and password reset pages now have a link back to sign in.', docs: [] },

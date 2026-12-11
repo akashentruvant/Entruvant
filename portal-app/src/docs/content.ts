@@ -924,10 +924,13 @@ On [Forms](/advisor/forms), write a form once and send it to a whole family or c
 
 ![forms]
 
+## Your forms
+Forms you have written show as cards, newest first; switch to a list with the buttons beside the search. Search by title. Each card says how many questions it has and how often it was sent. **Duplicate** makes a copy to change; **Archive** puts a form away without losing what was sent (find it under **Archived**). **Sent** lists every form sent, with a count of answers still to come.
+
 ## Writing a form
-- **New form**: a title and an optional introduction.
-- **Add a question**: seven types, from short text to choices (options one per line). Mark questions required and add a help line.
-- **Preview as the family sees it** before sending.
+- **Start from a template**: four starting points with questions already written, to change before you save. Or **Blank form**.
+- **Build**: a title, an optional introduction, and questions of seven types, from short text to choices (options one per line). Mark questions required and add a help line.
+- **Preview** shows the form as the family sees it.
 
 ## Sending it
 Choose the family and **who should answer**, an optional due date and a note. Tick **Tell them by email** to send one email each, saying only that a form is waiting.
