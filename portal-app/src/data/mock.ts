@@ -4,6 +4,7 @@ import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import type { MyTimeEntry, TimeDraft, TimeTarget, RunningTimer, WorkLog, TimesheetWeek, TimeOff, TimeOffKind, LeaveBalance, UtilisationRow, TimePolicy, TimePerson, InvoiceRow, InvoiceLine, Booking, BookingDraft, ForecastRow, HoursBudget, TimeByPerson, FirmWork, TimeSource, SalesStep, SalesTimeRow, SalesReminders } from './types';
 import type { Connection, StaffConnection, ConnectionSeries, ConnectionRecord, ConnectionPatch, AssistantTurn, AssistantReply, FormDef, FormQuestion, FormSend, MyForm, FormAnswers, FormAnswerValue } from './types';
 import { REACTIONS } from './types';
+import { LINKEDIN, cleanLabels } from '../profile';
 import type { FeedbackKind, FeedbackStatus, MyFeedback, TeamFeedback } from './types';
 import type { Expense, ExpenseDraft, AdminOverview, TeamRole, Channel, ChannelPost, ChannelReply } from './types';
 import type { Rate, RateDraft, FinanceSettings, Quote, QuoteDraft, QuoteLine, Proposal, FamilyBudget, BudgetDraft, LineRate, InvoiceDetail, FinanceData, Billing } from './types';
@@ -157,6 +158,7 @@ export interface DB {
   badges?: { userId: string; courseId: string; familyId: string; earnedAt: string }[];
   memberProfiles?: Record<string, { about: string; public: boolean } & Partial<ProfileCardFields> & { photo?: string }>;
   cardsSeeded?: boolean;
+  cards61Seeded?: boolean;
   hourLines?: (Omit<HourLine, 'logged' | 'billable'> & { familyId: string })[];
   timeEntries?: StoredTime[];
   time?: {
@@ -3863,6 +3865,19 @@ export class MockBackend implements PortalApi {
       put('u-akash', { title: 'Platform & People', about: 'Keeping the portal, the diary and the paperwork in order.', timezone: 'Europe/London', location: 'London', workingHours: 'Weekdays' });
       put('u-margaret', { title: 'Grandmother of five', timezone: 'Asia/Hong_Kong', location: 'Hong Kong' });
     }
+    if (!this.db.cards61Seeded) {
+      // 0061: the fuller profile, added to demo cards that may already be stored.
+      this.db.cards61Seeded = true;
+      const add = (id: string, c: Partial<ProfileCardFields>) => { db[id] = Object.assign({ about: '', public: false }, db[id], c); };
+      const week = [1, 2, 3, 4, 5];
+      add('u-bob', { pronunciation: 'BOB EM-bur-ee', languages: ['English'], expertise: ['Family governance', 'Succession', 'Family meetings'], startDate: '2025-08-04',
+        reportsTo: 'u-akash', workDays: [1, 2, 3, 4], workStart: '09:00', workEnd: '17:00', linkedin: 'https://www.linkedin.com/in/demo-advisor' });
+      add('u-heath', { languages: ['English'], expertise: ['Introductions', 'Partnerships'], startDate: '2025-06-02', reportsTo: 'u-akash', workDays: week, workStart: '08:00', workEnd: '18:00' });
+      add('u-lawrence', { pronunciation: 'LOR-ence HO', languages: ['English', 'Cantonese', 'Mandarin'], expertise: ['Philanthropy', 'Charity due diligence', 'Impact'],
+        startDate: '2025-09-01', reportsTo: 'u-akash', workDays: week, workStart: '09:00', workEnd: '18:00' });
+      add('u-akash', { pronunciation: 'AH-kash', languages: ['English', 'Gujarati'], expertise: ['Operations', 'Platform', 'People'], startDate: '2025-05-01', workDays: week, workStart: '09:00', workEnd: '17:30' });
+      add('u-margaret', { pronunciation: 'MAR-guh-ret', languages: ['English', 'Cantonese'] });
+    }
     return db;
   }
 
@@ -3915,18 +3930,43 @@ export class MockBackend implements PortalApi {
       public: t.id === me.id ? !!c.public : undefined, org, familyId: t.role === 'family' && (close || staff) ? t.familyId : undefined, badges,
       advises: staff && t.role === 'advisor' ? this.db.families.filter((f) => f.advisorId === t.id).length : undefined,
       openTasks: staff && t.role === 'advisor' ? this.db.tasks.filter((x) => x.assigneeId === t.id && !x.done).length : undefined,
+      pronunciation: c.pronunciation ?? '', languages: c.languages ?? [],
+      expertise: t.role !== 'family' ? c.expertise ?? [] : [],
+      startDate: t.role === 'advisor' ? c.startDate : undefined, linkedin: t.role === 'advisor' ? c.linkedin ?? '' : '',
+      reportsTo: staff && t.role === 'advisor' && c.reportsTo ? { id: c.reportsTo, name: this.db.users.find((u) => u.id === c.reportsTo)?.name ?? '' } : undefined,
+      workDays: open ? c.workDays ?? [] : [], workStart: open ? c.workStart : undefined, workEnd: open ? c.workEnd : undefined,
     });
+  }
+
+  async teamPeople(): Promise<{ id: string; name: string }[]> {
+    const me = this.me();
+    if (me.role !== 'advisor') return [];
+    return this.db.users.filter((u) => u.role === 'advisor' && u.status === 'active').map((u) => ({ id: u.id, name: u.name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async saveMyCard(card: ProfileCardFields): Promise<void> {
     const me = this.me();
     if (card.about.trim().length > 280) throw new Error('Keep the line about you to 280 characters.');
     if (card.timezone) { try { new Intl.DateTimeFormat('en-GB', { timeZone: card.timezone }); } catch { throw new Error('That time zone is not recognised.'); } }
+    const team = me.role === 'advisor';
+    const sd = team ? card.startDate || undefined : undefined;
+    if (sd && (!/^\d{4}-\d{2}-\d{2}$/.test(sd) || sd > new Date().toISOString().slice(0, 10) || sd < '1990-01-01')) throw new Error('That start date is not valid.');
+    const tm = (x?: string) => { if (!x) return undefined; if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(x)) throw new Error('That date or time is not valid.'); return x; };
+    const ws = team ? tm(card.workStart) : undefined, we = team ? tm(card.workEnd) : undefined;
+    if (ws && we && ws >= we) throw new Error('Working hours must end after they start.');
+    const boss = team ? card.reportsTo || undefined : undefined;
+    if (boss && (boss === me.id || !this.db.users.some((u) => u.id === boss && u.role === 'advisor' && u.status === 'active'))) throw new Error('Choose a colleague on the team.');
+    const li = team ? (card.linkedin ?? '').trim() : '';
+    if (li && !LINKEDIN.test(li)) throw new Error('Use the address of a LinkedIn profile, like https://www.linkedin.com/in/your-name');
     const db = this.cards();
     const t = (s: string, n: number) => s.trim().slice(0, n);
     db[me.id] = { ...db[me.id], about: card.about.trim(), public: me.role === 'family' && !!card.public, title: t(card.title, 80), pronouns: t(card.pronouns, 30),
       location: t(card.location, 80), timezone: card.timezone.trim(), workingHours: t(card.workingHours, 80), phone: t(card.phone, 40),
-      status: t(card.status, 60), statusUntil: card.status.trim() ? card.statusUntil || undefined : undefined };
+      status: t(card.status, 60), statusUntil: card.status.trim() ? card.statusUntil || undefined : undefined,
+      pronunciation: t(card.pronunciation ?? '', 60), languages: cleanLabels(card.languages ?? [], 8),
+      expertise: me.role === 'family' ? [] : cleanLabels(card.expertise ?? [], 10),
+      startDate: sd, reportsTo: boss, linkedin: li, workStart: ws, workEnd: we,
+      workDays: team ? [...new Set((card.workDays ?? []).filter((d) => Number.isInteger(d) && d >= 1 && d <= 7))].sort((a, b) => a - b) : [] };
     this.persist();
   }
 
@@ -4174,7 +4214,7 @@ export class MockBackend implements PortalApi {
       const add = (email: string, n: number, x: Partial<Expense>) => {
         const u = by(email); if (!u) return;
         const sub = x.status && x.status !== 'draft';
-        rows.push({ id: id(), userId: u.id, claimantName: u.name, spentOn: ymd(n), category: 'travel', description: '', merchant: '', amount: 0, currency: 'GBP',
+        rows.push({ id: id(), userId: u.id, claimantName: u.name, spentOn: ymd(n), category: 'travel', description: '', merchant: '', amount: 0, currency: 'USD',
           noReceiptReason: '', status: 'draft', reviewNote: '', paidRef: '', createdAt: day(n), updatedAt: day(n), submittedAt: sub ? day(n - 1) : undefined,
           receipt: { name: 'receipt.pdf', type: 'application/pdf', size: 84_000, data: '' }, ...x });
       };
@@ -4216,7 +4256,7 @@ export class MockBackend implements PortalApi {
     if (!d.description.trim()) throw new Error('Say what it was for.');
     if (d.receipt && d.receipt.size > MAX_FILE_BYTES) throw new Error('Files over 2 MB cannot be uploaded in the preview.');
     const clean = { spentOn: d.spentOn, category: d.category, description: d.description.trim().slice(0, 300), merchant: d.merchant.trim().slice(0, 120),
-      amount: Math.round(d.amount * 100) / 100, currency: (d.currency || 'GBP').toUpperCase(), familyId: d.familyId || undefined,
+      amount: Math.round(d.amount * 100) / 100, currency: (d.currency || 'USD').toUpperCase(), familyId: d.familyId || undefined,
       receipt: d.receipt ?? null, noReceiptReason: d.noReceiptReason.trim().slice(0, 300), updatedAt: nowIso() };
     if (was) { Object.assign(was, clean); this.persist(); return was.id; }
     const e: Expense = { id: id(), userId: u.id, claimantName: u.name, status: 'draft', reviewNote: '', paidRef: '', createdAt: nowIso(), ...clean };
@@ -4297,20 +4337,20 @@ export class MockBackend implements PortalApi {
       const lineRates: Record<string, LineRate & { currency: string }> = {};
       // Demo prices only: the Avery family's accepted proposal, priced per line.
       for (const l of lines.filter((x) => x.familyId === 'f-avery')) {
-        lineRates[l.id] = ['snapshot', 'discovery'].includes(l.stage) ? { billing: 'fixed', rate: 0, fixedAmount: Math.round(l.allocated * 400), currency: 'GBP' }
-          : l.stage === 'cornerstone' || l.stage === 'mantle' ? { billing: 'tm', rate: 350, fixedAmount: 0, currency: 'GBP' } : { billing: 'tm', rate: 300, fixedAmount: 0, currency: 'GBP' };
+        lineRates[l.id] = ['snapshot', 'discovery'].includes(l.stage) ? { billing: 'fixed', rate: 0, fixedAmount: Math.round(l.allocated * 400), currency: 'USD' }
+          : l.stage === 'cornerstone' || l.stage === 'mantle' ? { billing: 'tm', rate: 350, fixedAmount: 0, currency: 'USD' } : { billing: 'tm', rate: 300, fixedAmount: 0, currency: 'USD' };
       }
       const budgets: NonNullable<DB['finance']>['budgets'] = [];
       for (const st of [...new Set(lines.filter((x) => x.familyId === 'f-avery').map((l) => l.stage))]) {
         const ls = lines.filter((x) => x.familyId === 'f-avery' && x.stage === st);
-        budgets.push({ familyId: 'f-avery', stage: st, hours: ls.reduce((n, l) => n + l.allocated, 0), currency: 'GBP', warnPct: 80, cap: false, quoteId: 'q-avery',
+        budgets.push({ familyId: 'f-avery', stage: st, hours: ls.reduce((n, l) => n + l.allocated, 0), currency: 'USD', warnPct: 80, cap: false, quoteId: 'q-avery',
           amount: ls.reduce((n, l) => n + (lineRates[l.id].billing === 'fixed' ? lineRates[l.id].fixedAmount : l.allocated * lineRates[l.id].rate), 0) });
       }
       const ago = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
       const ql = (stage: QuoteLine['stage'], item: string, billing: Billing, hours: number, rate: number, fixedAmount: number, discountPct = 0): QuoteLine =>
         ({ id: id(), stage, item, billing, hours, rate, fixedAmount, discountPct, perYear: false, note: '' });
       this.db.finance = {
-        settings: { currency: 'GBP', defaultRate: 300, overheadMonth: 6000, vatRate: 20, paymentDays: 30, discountNeedsOpsOver: 10, invoiceApprovedTimeOnly: false, budgetWarnPct: 80 },
+        settings: { currency: 'USD', defaultRate: 300, overheadMonth: 6000, vatRate: 20, paymentDays: 30, discountNeedsOpsOver: 10, invoiceApprovedTimeOnly: false, budgetWarnPct: 80 },
         rates: [
           { id: id(), name: 'Legacy Snapshot', stage: 'snapshot', unit: 'fixed', hours: 7, price: 2800, note: 'Conversation, reading, writing and presenting', active: true, position: 1 },
           { id: id(), name: 'Family Discovery', stage: 'discovery', unit: 'fixed', hours: 16, price: 6400, note: 'For the parents', active: true, position: 2 },
@@ -4323,14 +4363,14 @@ export class MockBackend implements PortalApi {
         ],
         quotes: [
           { id: 'q-avery', familyId: 'f-avery', prospect: '', title: 'Your Entruvant Journey: Snapshot and Discovery', intro: 'Thank you for the time you have given us. This sets out the first two stages of the Journey and what each involves.',
-            terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'GBP', discountPct: 0, status: 'accepted', version: 1,
+            terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'USD', discountPct: 0, status: 'accepted', version: 1,
             lines: [ql('snapshot', 'Legacy Snapshot', 'fixed', 7, 0, 2800), ql('discovery', 'Family Discovery', 'fixed', 16, 0, 6400)],
             toUsers: ['u-margaret'], createdAt: ago(80), updatedAt: ago(72), sentAt: ago(78), sentBy: 'u-heath', createdBy: 'u-heath', decidedName: 'Margaret Avery', decidedAt: ago(72), declineReason: '' },
           { id: 'q-okafor', familyId: 'f-okafor', prospect: '', title: 'Your Entruvant Journey', intro: 'As we discussed, this is the Journey from the Legacy Snapshot to Cornerstone.',
-            terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'GBP', discountPct: 5, status: 'sent', version: 1,
+            terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'USD', discountPct: 5, status: 'sent', version: 1,
             lines: [ql('snapshot', 'Legacy Snapshot', 'fixed', 7, 0, 2800), ql('discovery', 'Family Discovery', 'fixed', 16, 0, 6400), ql('cornerstone', 'Cornerstone', 'tm', 12, 350, 0)],
             toUsers: ['u-peter'], createdAt: ago(9), updatedAt: ago(6), sentAt: ago(6), sentBy: 'u-heath', createdBy: 'u-heath', declineReason: '' },
-          { id: 'q-lindqvist', prospect: 'The Lindqvist family', dealRef: 'The Lindqvist family', title: 'Your Entruvant Journey', intro: '', terms: '', currency: 'GBP', discountPct: 15, status: 'draft', version: 1,
+          { id: 'q-lindqvist', prospect: 'The Lindqvist family', dealRef: 'The Lindqvist family', title: 'Your Entruvant Journey', intro: '', terms: '', currency: 'USD', discountPct: 15, status: 'draft', version: 1,
             lines: [ql('snapshot', 'Legacy Snapshot', 'fixed', 7, 0, 2800), ql('discovery', 'Family Discovery', 'fixed', 16, 0, 6400), ql('discovery', 'Business Discovery', 'fixed', 8, 0, 3200)],
             toUsers: [], createdAt: ago(2), updatedAt: ago(1), createdBy: 'u-heath', declineReason: '' },
         ],

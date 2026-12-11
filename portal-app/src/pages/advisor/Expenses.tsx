@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { BASE_CURRENCY } from '../../finance';
 import { api } from '../../data';
 import { useUser } from '../../auth/AuthContext';
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory, type ExpenseDraft, type ExpenseStatus, type Family, type FileRef } from '../../data/types';
@@ -17,19 +18,19 @@ const STATUS: Record<ExpenseStatus, [string, string]> = {
   draft: ['Draft', 'p-next'], returned: ['Sent back', 'p-warn'], submitted: ['With Ops', 'p-now'], approved: ['Approved', 'p-now'], paid: ['Paid', 'p-done'],
 };
 const FULL: Record<ExpenseStatus, string> = { draft: 'Not submitted', returned: 'Sent back', submitted: 'Waiting for review', approved: 'Approved, to be paid', paid: 'Paid' };
-const CURRENCIES = ['GBP', 'EUR', 'USD', 'CHF', 'HKD', 'SGD', 'AED'];
+const CURRENCIES = ['USD', 'GBP', 'EUR', 'CHF', 'HKD', 'SGD', 'AED'];
 /** HMRC approved mileage rate for a car, first 10,000 miles in the tax year. */
 const MILEAGE_RATE = 0.45;
 
-export const money = (n: number, cur = 'GBP') => {
-  try { return n.toLocaleString('en-GB', { style: 'currency', currency: cur }); } catch { return `${cur} ${n.toFixed(2)}`; }
+export const money = (n: number, cur = BASE_CURRENCY) => {
+  try { return n.toLocaleString('en-GB', { style: 'currency', currency: cur, currencyDisplay: cur === BASE_CURRENCY ? 'narrowSymbol' : 'symbol' }); } catch { return `${cur} ${n.toFixed(2)}`; }
 };
-/** Totals per currency: "£1,240.00" or "£1,240.00 + €80.00". */
+/** Totals per currency, the base currency first: "$1,240.00" or "$1,240.00 + €80.00". */
 export function totals(xs: Expense[]): string {
   if (!xs.length) return money(0);
   const by = new Map<string, number>();
   for (const e of xs) by.set(e.currency, (by.get(e.currency) ?? 0) + e.amount);
-  return [...by].sort((a, b) => (a[0] === 'GBP' ? -1 : b[0] === 'GBP' ? 1 : a[0].localeCompare(b[0]))).map(([c, n]) => money(n, c)).join(' + ');
+  return [...by].sort((a, b) => (a[0] === BASE_CURRENCY ? -1 : b[0] === BASE_CURRENCY ? 1 : a[0].localeCompare(b[0]))).map(([c, n]) => money(n, c)).join(' + ');
 }
 
 type Tab = 'mine' | 'review' | 'pay' | 'all';
@@ -207,7 +208,7 @@ async function readReceipt(f: File): Promise<FileRef> {
 
 function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone: (msg?: string) => void; onCancel?: () => void }) {
   const me = useUser();
-  const [d, setD] = useState<ExpenseDraft>(() => claim ?? { spentOn: localDay(0), category: 'travel', description: '', merchant: '', amount: 0, currency: 'GBP', familyId: null, receipt: null, noReceiptReason: '' });
+  const [d, setD] = useState<ExpenseDraft>(() => claim ?? { spentOn: localDay(0), category: 'travel', description: '', merchant: '', amount: 0, currency: BASE_CURRENCY, familyId: null, receipt: null, noReceiptReason: '' });
   const [amountText, setAmountText] = useState(claim ? claim.amount.toFixed(2) : '');
   const [miles, setMiles] = useState('');
   const [noReceipt, setNoReceipt] = useState(!!claim?.noReceiptReason && !claim.receipt);
@@ -269,7 +270,7 @@ function ClaimForm({ claim, onDone, onCancel }: { claim: Expense | null; onDone:
           </select>
         </label>
       </div>
-      {mileage && <p className="muted small">{miles ? `${miles} miles at ${MILEAGE_RATE * 100}p a mile: ${money(amount)}.` : `Claimed at ${MILEAGE_RATE * 100}p a mile, the HMRC rate for a car.`} Say where you drove from and to.</p>}
+      {mileage && <p className="muted small">{miles ? `${miles} miles at ${MILEAGE_RATE * 100}p a mile: ${money(amount, 'GBP')}.` : `Claimed at ${MILEAGE_RATE * 100}p a mile, the HMRC rate for a car.`} Say where you drove from and to.</p>}
 
       <div className="ex-receipt">
         <span className="ex-rlabel">Receipt</span>

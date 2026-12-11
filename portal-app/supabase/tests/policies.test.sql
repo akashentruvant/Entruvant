@@ -2219,6 +2219,49 @@ reset role;
 update profiles set team_role = null where id = '00000000-0000-0000-0000-0000000000b1';
 set role authenticated;
 
+-- Fuller profiles (0061)
+select t.as_user('bob');
+select save_my_card('{"title":"Head of Delivery","pronunciation":"BOB EM-bur-ee","languages":["English","Cantonese","English"," "],"expertise":["Family governance","Succession"],
+  "startDate":"2025-08-01","reportsTo":"00000000-0000-0000-0000-0000000000b1","linkedin":"https://www.linkedin.com/in/bob-example","workDays":[1,2,3,4,9],"workStart":"09:00","workEnd":"17:30","timezone":"Europe/London"}');
+select t.eq('languages are kept once each, without blanks', jsonb_array_length(profile_card('00000000-0000-0000-0000-0000000000b0') -> 'languages')::bigint, 2);
+select t.eq('working days outside the week are dropped', jsonb_array_length(profile_card('00000000-0000-0000-0000-0000000000b0') -> 'workDays')::bigint, 4);
+select t.eq('a colleague sees the reporting line', ((profile_card('00000000-0000-0000-0000-0000000000b0') -> 'reportsTo' ->> 'name') = 'Heath Stone')::int, 1);
+select t.raises('you cannot report to yourself', $$select save_my_card('{"reportsTo":"00000000-0000-0000-0000-0000000000b0"}')$$);
+select t.raises('you cannot report to a family member', $$select save_my_card('{"reportsTo":"00000000-0000-0000-0000-0000000000a1"}')$$);
+select t.raises('a link that is not a LinkedIn profile is refused', $$select save_my_card('{"linkedin":"https://example.com/in/bob"}')$$);
+select t.raises('hours must end after they start', $$select save_my_card('{"workStart":"18:00","workEnd":"09:00"}')$$);
+select t.raises('a start date in the future is refused', $$select save_my_card('{"startDate":"2999-01-01"}')$$);
+select t.raises('a broken time is refused', $$select save_my_card('{"workStart":"25:99"}')$$);
+select t.eq('the team can list colleagues for the reporting line', (jsonb_array_length(team_people()) >= 3)::int, 1);
+select t.as_user('margaret');
+select t.eq('a family sees their advisor''s languages and expertise', (jsonb_array_length(profile_card('00000000-0000-0000-0000-0000000000b0') -> 'expertise') = 2)::int, 1);
+select t.eq('... and their working days', (jsonb_array_length(profile_card('00000000-0000-0000-0000-0000000000b0') -> 'workDays') = 4)::int, 1);
+select t.eq('... but not who they report to', (profile_card('00000000-0000-0000-0000-0000000000b0') -> 'reportsTo' = 'null'::jsonb)::int, 1);
+select t.eq('a family gets nobody from the team list', jsonb_array_length(team_people())::bigint, 0);
+select save_my_card('{"title":"Grandmother of five","pronunciation":"MAR-guh-ret","languages":["English"],"expertise":["Investing"],"startDate":"2020-01-01",
+  "reportsTo":"00000000-0000-0000-0000-0000000000b0","linkedin":"https://www.linkedin.com/in/margaret-example","workDays":[1,2],"workStart":"09:00","workEnd":"10:00","public":false}');
+reset role;
+select t.eq('a family member keeps a short profile: no expertise, start date, manager, LinkedIn or hours stored',
+  (select (cardinality(expertise) = 0 and start_date is null and reports_to is null and linkedin = '' and cardinality(work_days) = 0 and work_start is null)::int
+     from member_profiles where user_id = '00000000-0000-0000-0000-0000000000a1'), 1);
+set role authenticated;
+select t.eq('... but their name pronunciation is kept', ((profile_card('00000000-0000-0000-0000-0000000000a1') ->> 'pronunciation') = 'MAR-guh-ret')::int, 1);
+select t.as_user('cef');
+select t.eq('a partner sees the team''s expertise', (jsonb_array_length(profile_card('00000000-0000-0000-0000-0000000000b0') -> 'expertise') = 2)::int, 1);
+select t.eq('... but not the reporting line', (profile_card('00000000-0000-0000-0000-0000000000b0') -> 'reportsTo' = 'null'::jsonb)::int, 1);
+select save_my_card('{"title":"Partner lead","expertise":["Trusts"],"reportsTo":"00000000-0000-0000-0000-0000000000b0"}');
+reset role;
+select t.eq('a partner may list expertise but not a reporting line', (select (cardinality(expertise) = 1 and reports_to is null)::int from member_profiles where user_id = '00000000-0000-0000-0000-0000000000d1'), 1);
+set role authenticated;
+select t.as_user('eastside');
+select t.raises('a charity still cannot see a partner''s card', $$select profile_card('00000000-0000-0000-0000-0000000000d1')$$);
+
+-- Base currency (0062)
+reset role;
+select t.eq('the firm''s base currency is US dollars', (select (currency = 'USD')::int from finance_settings where id = 1), 1);
+select t.eq('new expense claims start in US dollars', (select (column_default like '''USD''%')::int from information_schema.columns where table_name = 'expenses' and column_name = 'currency'), 1);
+set role authenticated;
+
 -- Nobody but the server may wipe a table (0031)
 select t.eq('no table can be wiped, triggered or referenced by visitors or signed-in users',
   (select count(*)::int from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')), 0);

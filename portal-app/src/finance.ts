@@ -22,8 +22,11 @@ export function quoteTotal(lines: QuoteLine[], discountPct: number): number {
 /** The largest discount on a quote, overall or on any line: what the approval policy looks at. */
 export const maxDiscount = (lines: QuoteLine[], discountPct: number) => Math.max(discountPct || 0, ...lines.map((l) => l.discountPct || 0));
 
-export const money = (n: number | undefined, currency = 'GBP', whole = false) =>
-  n === undefined || Number.isNaN(n) ? '–' : new Intl.NumberFormat('en-GB', { style: 'currency', currency, maximumFractionDigits: whole ? 0 : 2, minimumFractionDigits: whole ? 0 : 2 }).format(n);
+/** The firm's base currency: what new rates, quotes, budgets and expense claims start in. Finance settings can still override it. */
+export const BASE_CURRENCY = 'USD';
+
+export const money = (n: number | undefined, currency = BASE_CURRENCY, whole = false) =>
+  n === undefined || Number.isNaN(n) ? '–' : new Intl.NumberFormat('en-GB', { style: 'currency', currency, currencyDisplay: currency === BASE_CURRENCY ? 'narrowSymbol' : 'symbol', maximumFractionDigits: whole ? 0 : 2, minimumFractionDigits: whole ? 0 : 2 }).format(n);
 
 export const monthOf = (d: string) => d.slice(0, 7) + '-01';
 export function monthsBetween(from: string, to: string): string[] {

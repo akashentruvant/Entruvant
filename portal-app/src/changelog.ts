@@ -31,6 +31,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Fuller profiles, and US dollars as the base currency',
+    titles: { family: 'A fuller profile' },
+    changes: [
+      { audience: 'team', text: 'Profiles rebuilt: About, Work and Contact each with their own Edit; how to say your name, languages and expertise; when you joined and how long you have been here; who you report to (team only); LinkedIn; working days and hours in your own time zone, so your profile says "Outside working hours" and when you are back. "See it as" previews your profile as a colleague, a family you advise or anyone else sees it.' },
+      { audience: 'team', text: 'The firm\'s base currency is now US dollars: new rates, quotes, budgets and expense claims start in USD, and the rate card, quote totals and invoices follow the Finance setting. Quotes, budgets and claims already made keep their own currency. Mileage is still claimed in pounds at the HMRC rate.' },
+      { audience: 'family', text: 'Your profile can now say how to say your name and which languages you speak, and you can preview it as your family and the team, or other families, see it. Your advisor\'s profile shows when they are working, in their own time zone, and when they are back.', docs: ['family/your-information'] },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'A clearer Pipeline page',
     changes: [

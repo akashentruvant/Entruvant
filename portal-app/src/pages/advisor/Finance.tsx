@@ -48,7 +48,7 @@ export default function Finance() {
             : tab === 'forecast' ? <ForecastTab d={data} />
               : tab === 'budgets' ? <Budgets d={data} onChange={reload} />
                 : tab === 'costs' ? <Costs d={data} onChange={reload} />
-                  : tab === 'rates' ? <Rates />
+                  : tab === 'rates' ? <Rates cur={data.settings.currency} />
                     : <Policies s={data.settings} onChange={reload} />
       )}
     </div>
@@ -343,7 +343,7 @@ const roleName = (r?: TeamRole) => (r ? ROLE_NAMES[r] : '');
 // ------------------------------------------------------------------ rate card (G2)
 
 const UNIT: Record<RateUnit, string> = { hour: 'an hour', fixed: 'fixed fee', month: 'a month' };
-function Rates() {
+function Rates({ cur }: { cur: string }) {
   const { data, error, reload } = useLoad(() => api.rateCard(), []);
   const [edit, setEdit] = useState<Rate | 'new' | null>(null);
   if (!data) return <Loading error={error} />;
@@ -357,7 +357,7 @@ function Rates() {
           <thead><tr><th>Service</th><th>Stage</th><th>Charged</th><th className="num">Usual hours</th><th className="num">Price</th><th /></tr></thead>
           <tbody>{data.map((r) => (
             <tr key={r.id} className={r.active ? '' : 'ho-out'}><td>{r.name}{r.note && <span className="muted small"> · {r.note}</span>}</td><td>{r.stage ? stageName(r.stage) : r.role ? `${roleName(r.role)} time` : ''}</td>
-              <td>{UNIT[r.unit]}</td><td className="num">{r.hours ?? ''}</td><td className="num">{money(r.price, 'GBP', true)}</td>
+              <td>{UNIT[r.unit]}</td><td className="num">{r.hours ?? ''}</td><td className="num">{money(r.price, cur, true)}</td>
               <td className="ho-act"><button className="link" onClick={() => setEdit(r)}>Edit</button></td></tr>))}</tbody>
         </table></div>
       </section>
@@ -404,7 +404,7 @@ function Policies({ s, onChange }: { s: FinanceSettings; onChange: () => void })
       <section className="card ho-form">
         <h2>Money</h2>
         <div className="hr-row">
-          <label>Currency<select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{['GBP', 'EUR', 'USD', 'CHF'].map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label>Currency<select value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{['USD', 'GBP', 'EUR', 'CHF'].map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Default rate an hour<input type="number" min={0} step={10} value={f.defaultRate} onChange={(e) => setF({ ...f, defaultRate: +e.target.value })} /></label>
           <label>Overheads a month<input type="number" min={0} step={100} value={f.overheadMonth} onChange={(e) => setF({ ...f, overheadMonth: +e.target.value })} /></label>
           <label>VAT %<input type="number" min={0} max={50} step={0.5} value={f.vatRate} onChange={(e) => setF({ ...f, vatRate: +e.target.value })} /></label>

@@ -712,8 +712,16 @@ export interface MemberProfile { id: string; name: string; relation?: string; ab
 export interface ProfileCardFields {
   title: string; about: string; pronouns: string; location: string; timezone: string; workingHours: string; phone: string;
   status: string; statusUntil?: string; public?: boolean;
+  /** 0061. How to say your name, and the languages you speak: everyone. */
+  pronunciation: string; languages: string[];
+  /** Areas of expertise: the team, partners and charities (never stored for families). */
+  expertise: string[];
+  /** The team only: when you joined, who you report to, your LinkedIn page, and your working days (ISO 1 = Monday) and hours. */
+  startDate?: string; reportsTo?: string; linkedin: string; workDays: number[]; workStart?: string; workEnd?: string;
 }
-export interface ProfileCard extends ProfileCardFields {
+/** The card as others see it: the reporting line comes back with the colleague's name. */
+export interface ProfileCard extends Omit<ProfileCardFields, 'reportsTo'> {
+  reportsTo?: { id: string; name: string };
   id: string; name: string; role: Role; teamRole?: TeamRole; relation?: string; email?: string;
   /** A short-lived link to their photograph, if they have one. */
   photo?: string;

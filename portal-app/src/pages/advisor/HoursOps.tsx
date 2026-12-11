@@ -9,7 +9,7 @@ import { Loading } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
 import { FamilyHours } from './Hours';
 import { firmName, mondayOf, offKind, plus, TargetPicker, useTargets } from './Time';
-import { invoicesCsv, money, round2 } from '../../finance';
+import { BASE_CURRENCY, invoicesCsv, money, round2 } from '../../finance';
 import { DateInput } from '../../ui/DateField';
 
 const errText = (x: unknown) => (x as Error).message;
@@ -445,7 +445,7 @@ export function InvoicesTab({ forFamily, onChange }: { forFamily?: string; onCha
             <tbody>{issued.map((i) => (
               <Fragment key={i.id}>
                 <tr><td><button className="link" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>{i.ref}</button></td><td>{i.familyName}</td><td>{span(i.periodFrom, i.periodTo)}</td><td className="num">{fmtH(i.hours)}</td>
-                  <td className="num">{i.amount !== undefined ? money(i.amount, i.currency ?? 'GBP') : ''}</td><td>{i.issuedAt ? fmtDate(i.issuedAt.slice(0, 10)) : ''}</td>
+                  <td className="num">{i.amount !== undefined ? money(i.amount, i.currency ?? BASE_CURRENCY) : ''}</td><td>{i.issuedAt ? fmtDate(i.issuedAt.slice(0, 10)) : ''}</td>
                   <td className={!i.paidAt && i.dueOn && i.dueOn < localDay() ? 'warn' : ''}>{i.dueOn ? fmtDate(i.dueOn) : ''}</td>
                   <td><PaidCell i={i} onDone={done} /></td></tr>
                 {open === i.id && <tr className="hr-open"><td colSpan={8}><Lines i={i} onDone={done} /><InvoiceMoney i={i} onDone={done} />{i.note && <p className="small muted">{i.note}</p>}</td></tr>}
@@ -503,7 +503,7 @@ function InvoiceItem({ i, open, toggle, onDone }: { i: InvoiceRow; open: boolean
         <span>{span(i.periodFrom, i.periodTo)} · {i.entries} {i.entries === 1 ? 'entry' : 'entries'}</span>
         <span className="muted small">Drafted {fmtDate(i.createdAt.slice(0, 10))}</span>
       </div>
-      <b className="ho-h">{fmtH(i.hours)} h{i.amount !== undefined && <small className="muted"> · {money(i.amount, i.currency ?? 'GBP')}</small>}</b>
+      <b className="ho-h">{fmtH(i.hours)} h{i.amount !== undefined && <small className="muted"> · {money(i.amount, i.currency ?? BASE_CURRENCY)}</small>}</b>
       <div className="ho-btns"><button className="link" aria-expanded={open} onClick={toggle}>{open ? 'Close' : 'Open'}</button><button className="link danger" onClick={remove}>Delete</button></div>
       {open && (
         <div className="ho-full">

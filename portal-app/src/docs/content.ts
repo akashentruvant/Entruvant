@@ -160,8 +160,12 @@ On Home, **Who has seen your family's information** lists every time someone at 
 ![profile]
 
 - **Photograph**: choose a clear photograph of your face. It is cropped to a square, and hidden details such as where it was taken are removed before it is saved. Change or remove it at any time.
-- **A line about you**: a sentence in your own words.
-- **Who sees it**: your family and the Entruvant team. You may also let other Entruvant families see your name, photograph, title, this line and your badges, for the community. Never your phone, where you live, your answers or anything else.
+- **Edit one part at a time**: the top of the page, About and Contact each have their own **Edit**.
+- **How to say your name**: written as it sounds, so nobody has to guess. It shows under your name.
+- **A line about you, and your languages**: a sentence in your own words, and the languages you speak.
+- **See it as**: preview your profile as your family and the team see it, or as other families do. Nothing changes while you preview.
+- **Your advisor's profile** shows the days and hours they work in their own time zone, and says when they are outside them and when they are back.
+- **Who sees it**: your family and the Entruvant team. You may also let other Entruvant families see your name, photograph, title, the line about you and your badges, for the community. Never your phone, where you live, your answers or anything else.
 `,
         },
       ],

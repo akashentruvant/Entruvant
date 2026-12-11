@@ -7,7 +7,7 @@ import { STAGES } from '../../content';
 import { fmtDate, localDay, useLoad } from '../../ui/hooks';
 import { Crumbs, Loading, PageHead } from '../../ui/bits';
 import { BusyButton } from '../../ui/stars';
-import { lineTotal, maxDiscount, money, quoteTotal } from '../../finance';
+import { BASE_CURRENCY, lineTotal, maxDiscount, money, quoteTotal } from '../../finance';
 import { DateInput } from '../../ui/DateField';
 
 // Quotes and proposals (G1). Sales and Operations build a scenario from the rate card, compare versions,
@@ -38,12 +38,13 @@ export default function Quotes() {
   const go = (id: string | null) => setSp(id ? { q: id } : {}, { replace: false });
   const shown = data.quotes.filter((q) => filter === 'all' || ['draft', 'sent'].includes(q.status));
   const limit = data.settings?.discountNeedsOpsOver ?? 10;
+  const base = data.settings?.currency ?? BASE_CURRENCY;
 
   if (open) {
     return (
       <div className="qt">
         <Crumbs items={[{ label: 'Quotes', onClick: () => go(null) }, { label: open === 'new' ? 'New quote' : `${open.familyName ?? open.prospect}: ${open.title}` }]} />
-        <QuoteView key={open === 'new' ? 'new' : `${open.id}${open.updatedAt}`} quote={open === 'new' ? null : open} rates={data.rates} families={data.families}
+        <QuoteView key={open === 'new' ? 'new' : `${open.id}${open.updatedAt}`} quote={open === 'new' ? null : open} rates={data.rates} base={base} families={data.families}
           limit={limit} ops={ops} onSaved={(id) => { reload(); go(id); }} onClosed={() => { reload(); go(null); }} onChange={reload} />
       </div>
     );
@@ -57,7 +58,7 @@ export default function Quotes() {
       </PageHead>
       <section className="ho-kpis" aria-label="Headlines">
         <div className="ho-kpi"><b>{data.quotes.filter((q) => q.status === 'draft').length}</b><span>drafts</span></div>
-        <div className="ho-kpi"><b>{waiting.length}</b><span>waiting for a family</span><small>{money(waiting.reduce((n, q) => n + q.total, 0), 'GBP', true)}</small></div>
+        <div className="ho-kpi"><b>{waiting.length}</b><span>waiting for a family</span><small>{money(waiting.reduce((n, q) => n + q.total, 0), base, true)}</small></div>
         <div className="ho-kpi"><b className={toAgree.length ? 'warn' : ''}>{toAgree.length}</b><span>discounts to agree</span><small>above {limit}% needs Operations</small></div>
         <div className="ho-kpi"><b>{data.quotes.filter((q) => q.status === 'accepted').length}</b><span>accepted</span></div>
       </section>
@@ -86,15 +87,15 @@ export default function Quotes() {
   );
 }
 
-function QuoteView({ quote, rates, families, limit, ops, onSaved, onClosed, onChange }: {
-  quote: Quote | null; rates: Rate[]; families: Family[]; limit: number; ops: boolean;
+function QuoteView({ quote, rates, base, families, limit, ops, onSaved, onClosed, onChange }: {
+  quote: Quote | null; rates: Rate[]; base: string; families: Family[]; limit: number; ops: boolean;
   onSaved: (id: string) => void; onClosed: () => void; onChange: () => void;
 }) {
   const editable = !quote || quote.status === 'draft';
   const [d, setD] = useState<QuoteDraft>(() => quote
     ? { familyId: quote.familyId, prospect: quote.prospect, dealRef: quote.dealRef, title: quote.title, intro: quote.intro, terms: quote.terms, currency: quote.currency,
         discountPct: quote.discountPct, validUntil: quote.validUntil, lines: quote.lines.map((l) => ({ ...l })) }
-    : { prospect: '', title: 'Your Entruvant Journey', intro: '', terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: 'GBP', discountPct: 0,
+    : { prospect: '', title: 'Your Entruvant Journey', intro: '', terms: 'Fees for each stage are invoiced when the stage begins. Travel is charged at cost.', currency: base, discountPct: 0,
         validUntil: localDay(30), lines: [] });
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
   const [sending, setSending] = useState(false);

@@ -536,6 +536,8 @@ export interface PortalApi {
   profileCard(userId: string): Promise<ProfileCard>;
   /** Your own card. "public" only counts for family members. */
   saveMyCard(card: ProfileCardFields): Promise<void>;
+  /** The team, for the "Reports to" choice. Empty for anyone who is not on the team. */
+  teamPeople(): Promise<{ id: string; name: string }[]>;
   /** Your photograph: a JPEG data URL the app has already shrunk, or null to remove it. */
   setMyPhoto(jpegDataUrl: string | null): Promise<void>;
   /** Photograph links for people in a list; only those the caller may see. */

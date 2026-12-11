@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AccessDenied, MAX_FILE_BYTES, type PortalApi } from './api';
 import { stageIndex } from '../content';
 import { cleanQuiz, cleanResources } from '../academy';
+import { LINKEDIN } from '../profile';
 import type { CharityGift, CharityUpdate, VolunteerSlot, DdItem, DdItemKind, StaffCharity, CharityProfile, CharityProfileFields, CharityMessage, ReportRequest, ReportOutcome, CharityReport, GivingVisit, VisitRequest } from './types';
 import type { PartnerWorkspace, PartnerPlanItem, PartnerImpact, PartnerDoc, PartnerDocKind, StaffPartner } from './types';
 import type { InsightMark, InsightCount } from '../insightTypes';
@@ -1751,13 +1752,22 @@ export class SupabaseBackend implements PortalApi {
     const urls = await this.signed([r.photoPath], 'avatars');
     const u = <T,>(v: T | null) => v ?? undefined;
     return { ...r, teamRole: u(r.teamRole), relation: u(r.relation), email: u(r.email), statusUntil: u(r.statusUntil), public: u(r.public),
-      org: u(r.org), familyId: u(r.familyId), advises: u(r.advises), openTasks: u(r.openTasks), photo: r.photoPath ? urls.get(r.photoPath) : undefined } as ProfileCard;
+      org: u(r.org), familyId: u(r.familyId), advises: u(r.advises), openTasks: u(r.openTasks), photo: r.photoPath ? urls.get(r.photoPath) : undefined,
+      pronunciation: r.pronunciation ?? '', languages: r.languages ?? [], expertise: r.expertise ?? [], linkedin: r.linkedin ?? '', workDays: r.workDays ?? [],
+      startDate: u(r.startDate), reportsTo: u(r.reportsTo), workStart: u(r.workStart), workEnd: u(r.workEnd) } as ProfileCard;
   }
 
   async saveMyCard(card: ProfileCardFields): Promise<void> {
     this.me();
     if (card.about.trim().length > 280) throw new Error('Keep the line about you to 280 characters.');
-    check(await this.sb.rpc('save_my_card', { card: { ...card, statusUntil: card.status.trim() ? card.statusUntil ?? '' : '' } }));
+    if (card.linkedin.trim() && !LINKEDIN.test(card.linkedin.trim())) throw new Error('Use the address of a LinkedIn profile, like https://www.linkedin.com/in/your-name');
+    check(await this.sb.rpc('save_my_card', { card: { ...card, statusUntil: card.status.trim() ? card.statusUntil ?? '' : '',
+      startDate: card.startDate ?? '', reportsTo: card.reportsTo ?? '', workStart: card.workStart ?? '', workEnd: card.workEnd ?? '', linkedin: card.linkedin.trim() } }));
+  }
+
+  async teamPeople(): Promise<{ id: string; name: string }[]> {
+    this.me();
+    return check(await this.sb.rpc('team_people')) as { id: string; name: string }[];
   }
 
   async setMyPhoto(jpegDataUrl: string | null): Promise<void> {
