@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'US tax and mileage rules',
     titles: { family: 'Your proposal total' },
     changes: [
