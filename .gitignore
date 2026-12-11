@@ -1,0 +1,13 @@
+# Never commit secrets or data, wherever they sit in the repository.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql.gz
+*.dump
+service-account*.json
+credentials*.json
+.DS_Store

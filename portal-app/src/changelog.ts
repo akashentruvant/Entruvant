@@ -31,6 +31,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Security: router update',
+    changes: [
+      { audience: 'team', text: 'Security maintenance: the page router is updated to a version that fixes a published redirect weakness. Nothing changes on screen.' },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'US tax and mileage rules',
     titles: { family: 'Your proposal total' },
