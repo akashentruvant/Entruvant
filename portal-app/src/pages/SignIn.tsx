@@ -28,7 +28,7 @@ const PORTAL: Record<Portal, { name: string; sub: string; label: string; h1: str
     icon: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
   },
   advisor: {
-    name: 'Entruvant team', sub: 'The advisor console', label: 'Entruvant team',
+    name: 'Entruvant team', sub: 'Advisors and staff', label: 'Entruvant team',
     h1: 'The advisor console.', p: 'Families, tasks, giving and the firm, in one place.',
     foot: 'Staff accounts only.', demo: 'bob@entruvant.com',
     icon: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
@@ -44,7 +44,7 @@ const Glyph = ({ d, size = 22 }: { d: string; size?: number }) => (
 );
 
 /**
- * Sign in: choose your portal (Family, Partner or Charity; the team's is a quieter link), then sign in.
+ * Sign in: choose your portal (Family, Partner, Charity or the Entruvant team), then sign in.
  * The choice is remembered on this device, so next time the form opens straight away; "All portals"
  * goes back to the choice. Signed out for inactivity: the form opens with a note saying why.
  */
@@ -77,13 +77,13 @@ export default function SignIn() {
 
   if (choosing || !portal) {
     return (
-      <AuthShell label="Private client portal" title="Building legacy through leadership." text="One private place for each family’s journey, and for those who walk it with them.">
+      <AuthShell>
         <div className="auth-choose">
           <h2>Welcome back</h2>
           <p className="muted">Choose your portal to continue.</p>
           {why && <p className="signedout" role="status">{why === 'max' ? 'You were signed out after 12 hours, as everyone is. Please sign in again.' : 'You were signed out after 30 minutes without activity. Anything you were typing has been kept in this tab.'}</p>}
           <ul className="auth-portals">
-            {(['family', 'partner', 'charity'] as Portal[]).map((p) => (
+            {(['family', 'partner', 'charity', 'advisor'] as Portal[]).map((p) => (
               <li key={p}>
                 <button type="button" className="auth-portal" onClick={() => pick(p)}>
                   <span className="auth-portal-ic"><Glyph d={PORTAL[p].icon} /></span>
@@ -93,8 +93,7 @@ export default function SignIn() {
               </li>
             ))}
           </ul>
-          <p className="auth-team"><button type="button" className="link" onClick={() => pick('advisor')}>Entruvant team sign in</button></p>
-          <p className="muted small">Have an invitation code? <Link to="/invite">Accept your invitation</Link></p>
+          <p className="muted small auth-team">Have an invitation code? <Link to="/invite">Accept your invitation</Link></p>
         </div>
       </AuthShell>
     );
@@ -102,13 +101,14 @@ export default function SignIn() {
 
   const c = PORTAL[portal];
   return (
-    <AuthShell label={c.label} title={c.h1} text={c.p}>
+    <AuthShell>
       <form className="auth-form" onSubmit={submit} noValidate>
         <button type="button" className="auth-back link" onClick={() => setChoosing(true)}>← All portals</button>
         <div className="auth-head">
           <span className="auth-portal-ic"><Glyph d={c.icon} /></span>
           <div><h2>Sign in</h2><p className="muted small">{c.label}</p></div>
         </div>
+        <p className="muted auth-intro">{c.p}</p>
         {why && <p className="signedout" role="status">{why === 'max' ? 'You were signed out after 12 hours, as everyone is. Please sign in again.' : 'You were signed out after 30 minutes without activity. Anything you were typing has been kept in this tab.'}</p>}
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
         <label>Password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>

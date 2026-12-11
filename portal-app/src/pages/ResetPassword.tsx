@@ -34,7 +34,7 @@ export default function ResetPassword() {
       run(() => api.completePasswordReset(token, pw));
     };
     return (
-      <AuthShell label="Password reset" title="Choose a new password." text="Use at least 10 characters. A short sentence you will remember works well.">
+      <AuthShell>
         {done ? (
           <div>
             <h2>Password changed</h2>
@@ -44,6 +44,7 @@ export default function ResetPassword() {
         ) : (
           <form onSubmit={submit} noValidate>
             <h2>New password</h2>
+            <p className="muted auth-intro">Use at least 10 characters. A short sentence you will remember works well.</p>
             <label>New password<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
             <label>Confirm new password<input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
             <p className="err" role="alert">{err}</p>
@@ -60,7 +61,7 @@ export default function ResetPassword() {
     run(() => api.requestPasswordReset(email));
   };
   return (
-    <AuthShell label="Password reset" title="Forgotten your password?" text="Enter the email address you sign in with. We will send a link to choose a new one.">
+    <AuthShell>
       {done ? (
         <div>
           <h2>Check your inbox</h2>
@@ -71,6 +72,7 @@ export default function ResetPassword() {
       ) : (
         <form onSubmit={submit} noValidate>
           <h2>Reset your password</h2>
+          <p className="muted auth-intro">Enter the email address you sign in with. We will send a link to choose a new one.</p>
           <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <p className="err" role="alert">{err}</p>
           <button className="btn" disabled={busy || !email.includes('@')}>{busy ? 'Sending…' : 'Send me a link'}</button>

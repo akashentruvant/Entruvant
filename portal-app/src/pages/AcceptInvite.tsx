@@ -34,9 +34,10 @@ export default function AcceptInvite() {
   }
 
   return (
-    <AuthShell label="Invitation" title="Welcome. Your advisor has opened a place for you." text="Set a password and you are in. What you write is private to you and your advisor unless you choose to share it.">
+    <AuthShell>
       <form className="auth-form" onSubmit={submit} noValidate>
             <h2>Accept your invitation</h2>
+            <p className="muted auth-intro">Your advisor has opened a place for you. Set a password and you are in. What you write is private to you and your advisor unless you choose to share it.</p>
             <label>Invitation code<input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. AB12-CD34" /></label>
             {who ? <p className="ok">Invitation for <b>{who.name}</b> ({who.email})</p> : code.length >= 6 && <p className="muted small">No open invitation with that code.</p>}
             <label>Choose a password<input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>

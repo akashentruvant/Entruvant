@@ -31,6 +31,17 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Sign-in: the full logo, and the team as a fourth portal',
+    titles: { family: 'A clearer sign-in page', partner: 'A clearer sign-in page', charity: 'A clearer sign-in page' },
+    changes: [
+      { audience: 'team', text: 'The sign-in panel now shows the full Entruvant logo, centred, with the motto on one line. The Entruvant team is a fourth portal card beside Family, Partner and Charity. Each screen\u2019s instructions now sit with its form.' },
+      { audience: 'family', text: 'The sign-in page now shows the full Entruvant logo, and each step\u2019s instructions sit beside the form.', docs: [] },
+      { audience: 'partner', text: 'The sign-in page now shows the full Entruvant logo, and each step\u2019s instructions sit beside the form.', docs: [] },
+      { audience: 'charity', text: 'The sign-in page now shows the full Entruvant logo, and each step\u2019s instructions sit beside the form.', docs: [] },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'A new sign-in experience',
     changes: [

@@ -67,15 +67,15 @@ main{max-width:1200px;margin:0 auto;padding:36px 28px 64px;display:flex;flex-dir
 .auth{min-height:calc(100vh - 38px);display:grid;grid-template-columns:minmax(360px,5fr) 7fr;background:var(--ivory)}
 .auth-brand{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 100%,#0F2F57 0%,var(--deep) 60%);color:var(--ivory);padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
 .auth-ring{position:absolute;width:640px;height:640px;right:-380px;top:-330px;fill:none;stroke:rgba(224,168,69,.16);stroke-width:1.2;pointer-events:none}
-.auth-mark{display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:var(--ivory);position:relative;align-self:flex-start}
-.auth-mark img{display:block;height:44px;width:auto;box-sizing:content-box;padding:9px 11px;border-radius:14px;background:#FBF7EF}
-.auth-mark span{font-family:'Lora',Georgia,serif;font-size:30px;letter-spacing:.01em}
-.auth-words{position:relative;max-width:460px}
-.auth-lbl{margin:0 0 14px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2);font-weight:700}
-.auth-words h1{color:var(--ivory);font-size:40px;line-height:1.15;margin:0}
-.auth-text{color:#C9D3DE;font-size:17px;line-height:1.6;margin:16px 0 0}
+.auth-mark{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:24px 0}
+.auth-mark img{display:block;width:min(100%,420px);height:auto}
+.auth-intro{margin:-6px 0 4px;line-height:1.55}
 .auth-foot{position:relative;display:flex;flex-direction:column;gap:18px}
-.auth-motto{margin:0;font-family:'Lora',Georgia,serif;font-style:italic;font-size:16px;color:#E8DCC4;max-width:360px;line-height:1.5;padding-top:18px;border-top:1px solid rgba(255,255,255,.14)}
+.auth-foot{container-type:inline-size}
+@media (max-width:1200px){.auth-brand{padding:40px 36px}}
+.auth-motto{margin:0;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:center;align-items:center;white-space:nowrap;font-family:'Lora',Georgia,serif;font-style:italic;font-size:clamp(9px,2.95cqi,15.5px);letter-spacing:.01em;color:#E8DCC4}
+.auth-motto span{display:inline-flex;align-items:center}
+.auth-dot{display:inline-block;width:5px;height:5px;margin:0 .95em;background:var(--gold2);transform:rotate(45deg);opacity:.85}
 .auth-links{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .auth-links a{color:#C9D3DE;font-size:14px}
 main.auth-main{max-width:none;margin:0;padding:56px 32px;display:flex;align-items:center;justify-content:center}
@@ -94,7 +94,7 @@ main.auth-main{max-width:none;margin:0;padding:56px 32px;display:flex;align-item
 .auth-portal-txt b{font-size:16.5px}
 .auth-portal-txt span{font-size:14px;color:var(--mute)}
 .auth-portal>svg{color:var(--mute)}
-.auth-team{margin:6px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:14px}
+.auth-team{margin:6px 0 0}
 .auth-back{align-self:flex-start;font-size:14px}
 .auth-head{display:flex;align-items:center;gap:14px}
 .auth-head p{margin:2px 0 0}
@@ -145,8 +145,7 @@ blockquote{margin:0;padding:10px 14px;border-left:3px solid var(--gold2);backgro
   .auth{grid-template-columns:1fr;min-height:0}
   .auth-brand{padding:22px 22px 26px;gap:16px}
   .auth-ring{display:none}
-  .auth-mark img{height:30px;padding:6px 8px;border-radius:10px}.auth-mark span{font-size:22px}
-  .auth-lbl{margin-bottom:8px}.auth-words h1{font-size:23px}.auth-text{display:none}
+  .auth-mark{padding:8px 0}.auth-mark img{width:min(100%,260px)}
   .auth-foot{display:none}
   main.auth-main{padding:28px 20px 40px;align-items:flex-start}
   .track{grid-template-columns:repeat(2,1fr)}

@@ -29,8 +29,9 @@ export default function TwoStep() {
 
   if (session.pending === 'two-step-setup') {
     return (
-      <AuthShell label="Two-step verification" title="One more step to protect our families." text="Entruvant team accounts can see private family information, so each sign-in needs your password and a code from your phone.">
+      <AuthShell>
         <h2>Set up two-step verification</h2>
+        <p className="muted auth-intro">Entruvant team accounts can see private family information, so each sign-in needs your password and a code from your phone.</p>
         <TwoStepSetup onDone={(s) => nav(resumeTo(HOME[s.user.role]))} />
         {cancel}
       </AuthShell>
@@ -51,12 +52,13 @@ export default function TwoStep() {
   }
 
   const keys = passkeysSupported() ? status?.passkeys ?? [] : [];
-  if (!status && !useCode) return <AuthShell label="Two-step verification" title="Just checking it’s you." text=""><p className="muted">One moment…</p></AuthShell>;
+  if (!status && !useCode) return <AuthShell><p className="muted">One moment…</p></AuthShell>;
   if (keys.length > 0 && !useCode) {
     return (
-      <AuthShell label="Two-step verification" title="Just checking it’s you." text="Confirm with the passkey on your device: Face ID, Touch ID, Windows Hello or your security key.">
+      <AuthShell>
         <div>
           <h2>Use your passkey</h2>
+          <p className="muted auth-intro">Confirm with the passkey on your device: Face ID, Touch ID, Windows Hello or your security key.</p>
           {keys.map((k) => (
             <p key={k.id}><button className="btn" disabled={busy} onClick={() => passkey(k.id)}>{busy ? 'Waiting for your device…' : keys.length > 1 ? `Use passkey: ${k.name}` : 'Use my passkey'}</button></p>
           ))}
@@ -84,9 +86,10 @@ export default function TwoStep() {
   }
 
   return (
-    <AuthShell label="Two-step verification" title="Just checking it’s you." text="Open your authenticator app and enter the 6-digit code for Entruvant.">
+    <AuthShell>
       <form onSubmit={submit} noValidate>
         <h2>Enter your code</h2>
+        <p className="muted auth-intro">Open your authenticator app and enter the 6-digit code for Entruvant.</p>
         <label>6-digit code
           <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus value={code} onChange={(e) => setCode(e.target.value)} />
         </label>
