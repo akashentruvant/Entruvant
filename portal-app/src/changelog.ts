@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'The sign-in page shows its form again',
     changes: [
       { audience: 'team', text: 'Fixed: since the new sidebar, the sign-in page showed only its left panel, with no form, so anyone signed out could not sign back in.' },
