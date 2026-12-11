@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'Fuller profiles, and US dollars as the base currency',
     titles: { family: 'A fuller profile' },
     changes: [
