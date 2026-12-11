@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'A clearer Pipeline page',
     changes: [
       { audience: 'team', text: 'Pipeline redesigned: open deals, open value, families already in the portal and deals gone quiet at the top; a bar for each stage (click to jump to it); find a family; value per stage; empty stages fold away; each card shows its owner, how long since it moved, and a flag when it has been quiet for 14 days. The list view is now a proper table.' },
