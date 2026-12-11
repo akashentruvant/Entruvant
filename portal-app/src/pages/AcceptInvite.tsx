@@ -34,7 +34,7 @@ export default function AcceptInvite() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell back>
       <form className="auth-form" onSubmit={submit} noValidate>
             <h2>Accept your invitation</h2>
             <p className="muted auth-intro">Your advisor has opened a place for you. Set a password and you are in. What you write is private to you and your advisor unless you choose to share it.</p>

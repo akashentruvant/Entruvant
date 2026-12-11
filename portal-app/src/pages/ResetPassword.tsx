@@ -34,7 +34,7 @@ export default function ResetPassword() {
       run(() => api.completePasswordReset(token, pw));
     };
     return (
-      <AuthShell>
+      <AuthShell back>
         {done ? (
           <div>
             <h2>Password changed</h2>
@@ -61,7 +61,7 @@ export default function ResetPassword() {
     run(() => api.requestPasswordReset(email));
   };
   return (
-    <AuthShell>
+    <AuthShell back>
       {done ? (
         <div>
           <h2>Check your inbox</h2>
@@ -76,7 +76,6 @@ export default function ResetPassword() {
           <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <p className="err" role="alert">{err}</p>
           <button className="btn" disabled={busy || !email.includes('@')}>{busy ? 'Sending…' : 'Send me a link'}</button>
-          <p className="small"><Link to="/">Back to sign in</Link></p>
         </form>
       )}
     </AuthShell>

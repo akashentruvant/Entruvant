@@ -8,7 +8,7 @@ import { ShareBar } from '../ui/motion';
  * navy panel, and the form on ivory. Each screen's own words sit with its form.
  * On a phone the panel shrinks to a header above the form.
  */
-export default function AuthShell({ children }: { children: ReactNode }) {
+export default function AuthShell({ back, children }: { back?: boolean; children: ReactNode }) {
   const base = import.meta.env.BASE_URL;
   return (
     <>
@@ -32,7 +32,10 @@ export default function AuthShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
         <main className="auth-main">
-          <div className="auth-card">{children}</div>
+          <div className="auth-card">
+            {back && <Link to="/" className="auth-back auth-back-top">← Back to sign in</Link>}
+            {children}
+          </div>
         </main>
       </div>
     </>

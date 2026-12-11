@@ -64,7 +64,7 @@ header nav a.active{background:var(--sand)}
 main{max-width:1200px;margin:0 auto;padding:36px 28px 64px;display:flex;flex-direction:column;gap:24px}
 
 /* Sign in, invitation, two-step and reset (AuthShell) */
-.auth{min-height:calc(100vh - 38px);display:grid;grid-template-columns:minmax(360px,5fr) 7fr;background:var(--ivory)}
+.auth{min-height:100vh;display:grid;grid-template-columns:minmax(360px,5fr) 7fr;background:var(--ivory)}
 .auth-brand{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 100%,#0F2F57 0%,var(--deep) 60%);color:var(--ivory);padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
 .auth-ring{position:absolute;width:640px;height:640px;right:-380px;top:-330px;fill:none;stroke:rgba(224,168,69,.16);stroke-width:1.2;pointer-events:none}
 .auth-mark{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:24px 0}
@@ -96,6 +96,8 @@ main.auth-main{max-width:none;margin:0;padding:56px 32px;display:flex;align-item
 .auth-portal>svg{color:var(--mute)}
 .auth-team{margin:6px 0 0}
 .auth-back{align-self:flex-start;font-size:14px}
+.auth-back-top{display:inline-block;margin-bottom:20px}
+.demo+.auth{min-height:calc(100vh - 38px)}
 .auth-head{display:flex;align-items:center;gap:14px}
 .auth-head p{margin:2px 0 0}
 .auth-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0}
