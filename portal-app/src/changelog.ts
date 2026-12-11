@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'Sign-in: the full logo, and the team as a fourth portal',
     titles: { family: 'A clearer sign-in page', partner: 'A clearer sign-in page', charity: 'A clearer sign-in page' },
     changes: [
