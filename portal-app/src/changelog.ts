@@ -31,7 +31,7 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
-    date: 'next',
+    date: '2026-12-11',
     title: 'A new sign-in experience',
     changes: [
       { audience: 'team', text: 'Sign-in redesigned: choose your portal (Family, Partner or Charity) on one calm page, with the team sign-in below. The portal you chose is remembered next time. Password reset, invitations and the two-step code share the same look.' },
