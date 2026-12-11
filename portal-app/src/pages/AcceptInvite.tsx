@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../data';
-import { MockBanner } from '../ui/Layout';
+import AuthShell from './AuthShell';
 import { landing } from '../App';
 import { mock } from '../data';
 
@@ -34,20 +34,8 @@ export default function AcceptInvite() {
   }
 
   return (
-    <>
-      <MockBanner />
-      <div className="login family">
-        <div className="login-side">
-          <Link to="/"><img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" style={{ height: 36 }} /></Link>
-          <div>
-            <p className="lbl" style={{ color: 'var(--gold2)' }}>Invitation</p>
-            <h1>Welcome. Your advisor has opened a place for you.</h1>
-            <p>Set a password and you are in. What you write is private to you and your advisor unless you choose to share it.</p>
-          </div>
-          <span />
-        </div>
-        <div className="form">
-          <form onSubmit={submit} noValidate>
+    <AuthShell label="Invitation" title="Welcome. Your advisor has opened a place for you." text="Set a password and you are in. What you write is private to you and your advisor unless you choose to share it.">
+      <form className="auth-form" onSubmit={submit} noValidate>
             <h2>Accept your invitation</h2>
             <label>Invitation code<input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. AB12-CD34" /></label>
             {who ? <p className="ok">Invitation for <b>{who.name}</b> ({who.email})</p> : code.length >= 6 && <p className="muted small">No open invitation with that code.</p>}
@@ -57,8 +45,6 @@ export default function AcceptInvite() {
             <button className="btn" disabled={!who}>Create my account</button>
             {mock && <div className="hint"><b>Demo:</b> code GRACE-2027 signs you in as Grace Avery.</div>}
           </form>
-        </div>
-      </div>
-    </>
+    </AuthShell>
   );
 }

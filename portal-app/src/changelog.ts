@@ -31,6 +31,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'A new sign-in experience',
+    changes: [
+      { audience: 'team', text: 'Sign-in redesigned: choose your portal (Family, Partner or Charity) on one calm page, with the team sign-in below. The portal you chose is remembered next time. Password reset, invitations and the two-step code share the same look.' },
+      { audience: 'family', text: 'A new sign-in page: choose Family, and next time it opens straight to your sign-in.', docs: [] },
+      { audience: 'partner', text: 'A new sign-in page: choose Partner, and next time it opens straight to your sign-in.', docs: [] },
+      { audience: 'charity', text: 'A new sign-in page: choose Charity, and next time it opens straight to your sign-in.', docs: [] },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'The sign-in page shows its form again',
     changes: [
