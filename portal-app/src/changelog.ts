@@ -31,6 +31,16 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'The sign-in page shows its form again',
+    changes: [
+      { audience: 'team', text: 'Fixed: since the new sidebar, the sign-in page showed only its left panel, with no form, so anyone signed out could not sign back in.' },
+      { audience: 'family', text: 'Fixed: the sign-in page could show without its form. You can sign in again as usual.', docs: [] },
+      { audience: 'partner', text: 'Fixed: the sign-in page could show without its form. You can sign in again as usual.', docs: [] },
+      { audience: 'charity', text: 'Fixed: the sign-in page could show without its form. You can sign in again as usual.', docs: [] },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'Channels for the team, and a notification centre',
     titles: { family: 'More you can do with notifications', charity: 'More you can do with notifications' },

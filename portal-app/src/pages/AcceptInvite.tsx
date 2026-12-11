@@ -37,7 +37,7 @@ export default function AcceptInvite() {
     <>
       <MockBanner />
       <div className="login family">
-        <div className="side">
+        <div className="login-side">
           <Link to="/"><img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" style={{ height: 36 }} /></Link>
           <div>
             <p className="lbl" style={{ color: 'var(--gold2)' }}>Invitation</p>

@@ -8,7 +8,7 @@ export default function AuthShell({ label, title, text, children }: { label: str
     <>
       <MockBanner />
       <div className="login family">
-        <div className="side">
+        <div className="login-side">
           <Link to="/"><img src={`${import.meta.env.BASE_URL}logo-light.webp`} alt="Entruvant" style={{ height: 36 }} /></Link>
           <div>
             <p className="lbl" style={{ color: 'var(--gold2)' }}>{label}</p>
