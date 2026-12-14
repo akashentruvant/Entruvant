@@ -31,6 +31,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    date: 'next',
+    title: 'Demo logins for showing the portal',
+    changes: [
+      { audience: 'team', text: 'Demo logins: a team member can have a family, a partner and a charity login that see only invented TEST records, emailed as invitations, for showing the portal to prospects without real families on screen.' },
+    ],
+  },
+  {
     date: '2026-12-11',
     title: 'Security: router update',
     changes: [

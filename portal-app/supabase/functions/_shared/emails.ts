@@ -127,6 +127,40 @@ export function teamInvitationEmail(o: { name: string; fromName: string; fromEma
   };
 }
 
+// ---------- demo invitation (a team member's login to a TEST family, partner or charity, for showing the portal)
+
+export function demoInvitationEmail(o: { name: string; portalName: string; fromName: string; fromEmail: string; code: string; portalUrl: string }): Email {
+  const portal = esc(o.portalUrl.replace(/\/$/, ''));
+  const first = esc(o.name.split(' ')[0]), which = esc(o.portalName), from = esc(o.fromName), fromEmail = esc(o.fromEmail), code = esc(o.code);
+  const url = `${portal}/invite/${encodeURIComponent(o.code)}`;
+  return {
+    subject: `Your demo login: the ${o.portalName}`,
+    html: layout({
+      preheader: `A demo login to the ${o.portalName}, for showing it to prospects.`,
+      heading: `${first}, your demo login to the ${which} is ready.`,
+      paras: [
+        `This login opens the ${which} as a demo account. It sees only invented TEST records, never a real family, so it is safe to show on screen to prospective clients and partners.`,
+        'Sign in with this login, not your team account, whenever someone else can see your screen: your team account shows real families.',
+      ],
+      cta: { label: 'Accept your invitation', url },
+      steps: {
+        title: 'Getting started',
+        steps: [
+          '<b>Accept and choose a password.</b> At least 10 characters.',
+          '<b>Use a private browser window</b> for each demo login, so it does not sign you out of your team account.',
+        ],
+      },
+      sign: ['Any questions, reply to this email.', '', `<b>${from}</b>`, `Entruvant · <a href="mailto:${fromEmail}" style="color:${NAVY}">${fromEmail}</a>`],
+      after: [
+        `Button not working? Go to ${portal}/invite and enter this code: <b style="color:${NAVY};letter-spacing:.06em">${code}</b>`,
+        'This invitation can be used once. Entruvant will never ask for your password or a verification code.',
+      ],
+      why: 'You are receiving this because the Entruvant team set up a demo login for you. Accounts are by invitation only.',
+    }),
+    text: `${o.name.split(' ')[0]},\n\nYour demo login to the ${o.portalName} is ready. It sees only invented TEST records, never a real family, so it is safe to show to prospects. Use it, not your team account, whenever someone else can see your screen.\n\nAccept your invitation: ${url}\n(or go to ${o.portalUrl.replace(/\/$/, '')}/invite and enter the code ${o.code})\n\nTip: use a private browser window for each demo login.\n\n${o.fromName}\nEntruvant · ${o.fromEmail}`,
+  };
+}
+
 // ---------- document published
 
 interface DocParts { first: string; advisor: string; portal: string }
