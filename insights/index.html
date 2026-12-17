@@ -1020,23 +1020,28 @@ document.querySelectorAll('.vz-stats .vz-st>div').forEach(function(d){
 <style id="hp-css">
 nav.toc{display:none!important}
 header.site .bar{position:relative}
-.hp{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}header.site .bar>*:not(.hp):not(.hl){position:relative;z-index:1}
-.hp i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(var(--p,0));background:linear-gradient(90deg,rgba(226,171,85,.10),rgba(200,135,31,.28));box-shadow:inset -2px 0 0 rgba(200,135,31,.7);transition:transform .15s linear}
+.hp{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible}
+.hp svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.hp .tk{fill:none;stroke:rgba(200,135,31,.18);stroke-width:2}
+.hp .pr{fill:none;stroke:url(#hpg);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;transition:stroke-dashoffset .15s linear;filter:drop-shadow(0 0 4px rgba(200,135,31,.45))}
 .hl{position:absolute;left:50%;top:calc(100% + 10px);transform:translate(-50%,-4px);font:italic 400 14.5px/1 var(--serif);color:var(--goldd);background:rgba(252,250,246,.94);padding:7px 15px;border-radius:99px;border:1px solid rgba(200,135,31,.22);box-shadow:0 8px 22px -14px rgba(7,27,51,.45);opacity:0;transition:opacity .35s ease,transform .35s ease;white-space:nowrap;pointer-events:none}
 .hl.on{opacity:1;transform:translate(-50%,0)}
 @media (max-width:860px){.hl{display:none}}
 </style>
 <script id="hp-js">(function(){
-var bar=document.querySelector('header.site .bar');if(!bar)return;
-var hp=document.createElement('div');hp.className='hp';hp.setAttribute('aria-hidden','true');hp.innerHTML='<i></i>';
+var bar=document.querySelector('header.site .bar');if(!bar)return;var NS='http://www.w3.org/2000/svg';
+var hp=document.createElement('div');hp.className='hp';hp.setAttribute('aria-hidden','true');
+hp.innerHTML='<svg xmlns="'+NS+'"><defs><linearGradient id="hpg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2ab55"/><stop offset="1" stop-color="#c8871f"/></linearGradient></defs><rect class="tk" pathLength="100"/><rect class="pr" pathLength="100"/></svg>';
 var hl=document.createElement('div');hl.className='hl';hl.setAttribute('aria-hidden','true');bar.appendChild(hp);bar.appendChild(hl);
-var tick=false;
-function up(){tick=false;var H=document.documentElement.scrollHeight-innerHeight,y=scrollY;hp.style.setProperty('--p',H>0?Math.min(1,y/H):0);
+var svg=hp.firstChild,rs=svg.querySelectorAll('rect'),pr=rs[1],tick=false;
+function size(){var w=bar.offsetWidth,h=bar.offsetHeight,r=parseFloat(getComputedStyle(bar).borderTopLeftRadius)||h/2;svg.setAttribute('viewBox','0 0 '+w+' '+h);[].forEach.call(rs,function(x){x.setAttribute('x',1);x.setAttribute('y',1);x.setAttribute('width',Math.max(0,w-2));x.setAttribute('height',Math.max(0,h-2));x.setAttribute('rx',Math.min(r,(h-2)/2));x.setAttribute('ry',Math.min(r,(h-2)/2))})}
+function up(){tick=false;var H=document.documentElement.scrollHeight-innerHeight,y=scrollY,p=H>0?Math.min(1,y/H):0;pr.style.strokeDashoffset=(100-p*100).toFixed(2);
  var pg=document.querySelector('.page:not([hidden])'),t='';
  if(pg&&y>innerHeight*.5){[].forEach.call(pg.querySelectorAll(':scope > section'),function(s){var l=s.querySelector('.lbl');if(l&&s.getBoundingClientRect().top<innerHeight*.35)t=l.textContent.trim()})}
  if(t){if(hl.textContent!==t)hl.textContent=t;hl.classList.add('on')}else hl.classList.remove('on')}
-addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(up)}},{passive:true});addEventListener('resize',up);
-addEventListener('popstate',function(){setTimeout(up,50)});addEventListener('hashchange',function(){setTimeout(up,50)});up();
+addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(up)}},{passive:true});
+addEventListener('resize',function(){size();up()});if(window.ResizeObserver)new ResizeObserver(size).observe(bar);
+addEventListener('popstate',function(){setTimeout(up,50)});addEventListener('hashchange',function(){setTimeout(up,50)});size();up();
 })();</script>
 
 <style id="gap-css">
